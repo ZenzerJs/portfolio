@@ -148,6 +148,34 @@ describe("Command Palette Logic (@/components/layout/commandPaletteLogic)", () =
       expect(upFromHigh.nextIndex).toBeLessThan(3);
     }
   });
+
+  it("matches ambient motion pause commands by motion, pause, stop, and accessibility keywords", () => {
+    const motionItems: CommandSearchItem[] = [
+      {
+        id: "toggle-motion",
+        group: "atmosphere",
+        label: "Pause Ambient Motion",
+        subtitle: "Pause or resume aurora, snow, and smoke",
+        keywords: [
+          "motion",
+          "pause",
+          "resume",
+          "play",
+          "stop",
+          "animation",
+          "animations",
+          "reduced",
+          "accessibility",
+          "a11y",
+          "atmosphere",
+        ],
+      },
+    ];
+
+    for (const query of ["motion", "pause", "stop", "accessibility", "atmosphere motion"]) {
+      expect(filterCommandItems(motionItems, query)).toHaveLength(1);
+    }
+  });
 });
 
 describe("TechIcon Mapping & Contrast Guard (@/components/ui/TechIcon)", () => {

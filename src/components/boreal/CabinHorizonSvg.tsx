@@ -6,6 +6,7 @@ export interface CabinHorizonSvgProps {
   aurora?: "quiet" | "balanced" | "vivid";
   auroraStrength?: number;
   stoked?: boolean;
+  motionPaused?: boolean;
   onStokeCabin?: () => void;
   className?: string;
 }
@@ -460,6 +461,8 @@ const SCENE_CSS = `
 .boreal-svg-cabin-zone:has(.boreal-svg-stoke:focus-visible) .boreal-svg-spill{opacity:min(1,calc(var(--boreal-svg-spill,0.6) + 0.16))}
 .boreal-svg-smoke-puff{transform-box:fill-box;transform-origin:50% 50%;animation:boreal-svg-smoke-drift 6.4s ease-in-out infinite alternate}
 .boreal-svg-ember{transform-box:fill-box;transform-origin:50% 50%;animation:boreal-svg-ember-rise 2.8s cubic-bezier(0.22,1,0.36,1) infinite}
+[data-boreal-horizon][data-motion-paused="true"] .boreal-svg-smoke-puff,
+[data-boreal-horizon][data-motion-paused="true"] .boreal-svg-ember{animation-play-state:paused}
 @keyframes boreal-svg-smoke-drift{0%{transform:translate(0,0) scale(1);opacity:.9}100%{transform:translate(-7px,-9px) scale(1.14);opacity:.5}}
 @keyframes boreal-svg-ember-rise{0%{transform:translate(0,0);opacity:1}100%{transform:translate(-6px,-24px);opacity:.12}}
 @media (prefers-reduced-motion: reduce){
@@ -953,6 +956,7 @@ export function CabinHorizonSvg({
   aurora = "balanced",
   auroraStrength = 60,
   stoked = false,
+  motionPaused = false,
   onStokeCabin,
   className = "",
 }: CabinHorizonSvgProps) {
@@ -969,6 +973,7 @@ export function CabinHorizonSvg({
       data-boreal-horizon=""
       data-aurora={aurora}
       data-stoked={stoked ? "true" : "false"}
+      data-motion-paused={motionPaused ? "true" : "false"}
     >
       <style href="boreal-svg-cabin-horizon" precedence="default">
         {SCENE_CSS}

@@ -274,6 +274,8 @@ export function BorealBackdropCanvas() {
     stokedRef,
     snow,
     auroraTintRef,
+    motionPaused,
+    motionPausedRef,
   } = useBorealAtmosphere();
 
   const glCanvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -281,12 +283,18 @@ export function BorealBackdropCanvas() {
   const snowRef = useRef(snow);
   const isHomeRef = useRef(isHome);
   const redrawStaticRef = useRef<(() => void) | null>(null);
+  const startOrRenderStaticRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     snowRef.current = snow;
     isHomeRef.current = isHome;
     redrawStaticRef.current?.();
   }, [auroraStrength, stoked, snow, pathname, isHome]);
+
+  useEffect(() => {
+    motionPausedRef.current = motionPaused;
+    startOrRenderStaticRef.current?.();
+  }, [motionPaused, motionPausedRef]);
 
   useEffect(() => {
     const glCanvas = glCanvasRef.current;
@@ -587,7 +595,7 @@ export function BorealBackdropCanvas() {
     };
 
     const loop = (now: number) => {
-      if (document.hidden || motionQuery.matches) {
+      if (document.hidden || motionPausedRef.current || motionQuery.matches) {
         rafId = 0;
         return;
       }
@@ -601,7 +609,7 @@ export function BorealBackdropCanvas() {
         rafId = 0;
       }
       lastTime = performance.now();
-      if (motionQuery.matches) {
+      if (motionPausedRef.current || motionQuery.matches) {
         render(lastTime, true);
       } else if (!document.hidden) {
         rafId = requestAnimationFrame(loop);
@@ -646,8 +654,10 @@ export function BorealBackdropCanvas() {
       startOrRenderStatic();
     };
 
+    startOrRenderStaticRef.current = startOrRenderStatic;
+
     redrawStaticRef.current = () => {
-      if (motionQuery.matches) {
+      if (motionPausedRef.current || motionQuery.matches) {
         render(performance.now(), true);
       }
     };
@@ -672,6 +682,7 @@ export function BorealBackdropCanvas() {
     }
 
     return () => {
+      startOrRenderStaticRef.current = null;
       redrawStaticRef.current = null;
       if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener("resize", onResize);
@@ -693,7 +704,7 @@ export function BorealBackdropCanvas() {
         if (glProgram) gl.deleteProgram(glProgram);
       }
     };
-  }, [auroraStrengthRef, auroraTintRef, stokedRef]);
+  }, [auroraStrengthRef, auroraTintRef, motionPausedRef, stokedRef]);
 
   return (
     <div

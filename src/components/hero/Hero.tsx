@@ -8,7 +8,7 @@ import { SlotRollText } from "@/components/ui/SlotRollText";
 import { links, profile } from "@/data/portfolio";
 
 export function Hero() {
-  const { aurora, auroraStrength, snow, stoked, toggleStoked } =
+  const { aurora, auroraStrength, snow, stoked, toggleStoked, motionPaused } =
     useBorealAtmosphere();
 
   const handleWorkClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
@@ -25,6 +25,7 @@ export function Hero() {
       auroraStrength={auroraStrength}
       snow={snow}
       stoked={stoked}
+      motionPaused={motionPaused}
       onStokeCabin={toggleStoked}
       className="min-h-[100svh]"
       contentClassName="pt-20 pb-56 sm:pb-52 lg:pt-14 lg:pb-52"

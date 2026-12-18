@@ -23,6 +23,8 @@ import {
   Linkedin,
   Mail,
   Menu,
+  Pause,
+  Play,
   Search,
   Snowflake,
   Sparkles,
@@ -142,6 +144,9 @@ export function SidebarNav() {
     toggleSnow,
     stoked,
     toggleStoked,
+    motionPaused,
+    osReducedMotion,
+    toggleMotionPaused,
   } = useBorealAtmosphere();
 
   const [activeId, setActiveId] = useState<string>("top");
@@ -489,6 +494,55 @@ export function SidebarNav() {
             </span>
           </button>
         </div>
+
+        <button
+          type="button"
+          onClick={toggleMotionPaused}
+          aria-pressed={motionPaused}
+          aria-disabled={osReducedMotion || undefined}
+          title={
+            osReducedMotion
+              ? "Ambient motion is paused by your system reduced-motion setting"
+              : motionPaused
+                ? "Resume ambient background animations"
+                : "Pause ambient background animations"
+          }
+          className={`mt-1.5 flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left transition-colors ${
+            osReducedMotion ? "cursor-not-allowed" : "cursor-pointer"
+          } ${
+            motionPaused
+              ? "border-accent/30 bg-accent/10 text-foreground"
+              : "border-white/10 bg-white/[0.03] text-muted hover:border-white/20 hover:text-foreground"
+          }`}
+        >
+          <span className="inline-flex items-center gap-1.5 text-[12px] font-medium leading-tight">
+            {motionPaused ? (
+              <Pause
+                size={13}
+                className="shrink-0 text-accent"
+                aria-hidden="true"
+              />
+            ) : (
+              <Play
+                size={13}
+                className="shrink-0 text-muted"
+                aria-hidden="true"
+              />
+            )}
+            <span>Motion</span>
+          </span>
+          <span
+            className={`font-mono text-[11px] leading-tight ${
+              motionPaused ? "text-accent" : "text-muted"
+            }`}
+          >
+            {osReducedMotion
+              ? "Paused (OS)"
+              : motionPaused
+                ? "Paused"
+                : "Playing"}
+          </span>
+        </button>
       </div>
     );
   };
