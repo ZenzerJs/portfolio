@@ -511,7 +511,6 @@ export function SidebarNav() {
         <div className="flex shrink-0 items-center gap-1.5">
           <button
             type="button"
-            aria-label="Open command palette"
             onClick={() => {
               closeMenu(false);
               openCommandPalette();
@@ -522,6 +521,7 @@ export function SidebarNav() {
             <kbd className="whitespace-nowrap font-mono text-[12px] text-muted">
               {shortcutLabel}
             </kbd>
+            <span className="sr-only">{" Open command palette"}</span>
           </button>
 
           <button
