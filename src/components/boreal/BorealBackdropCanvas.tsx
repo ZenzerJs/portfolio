@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import {
   DEFAULT_AURORA_TINT,
-  useBorealAtmosphere,
+  useBorealAtmosphereActions,
 } from "@/components/boreal/BorealAtmosphereContext";
 import { scrollBus } from "@/components/boreal/SmoothScrollProvider";
 
@@ -268,25 +268,22 @@ export function BorealBackdropCanvas() {
   const isHome = pathname === "/";
 
   const {
-    auroraStrength,
     auroraStrengthRef,
-    stoked,
     stokedRef,
-    snow,
+    snowRef,
     auroraTintRef,
-  } = useBorealAtmosphere();
+    subscribeAtmosphereChange,
+  } = useBorealAtmosphereActions();
 
   const glCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const skyCanvasRef = useRef<HTMLCanvasElement | null>(null);
-  const snowRef = useRef(snow);
   const isHomeRef = useRef(isHome);
   const redrawStaticRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
-    snowRef.current = snow;
     isHomeRef.current = isHome;
     redrawStaticRef.current?.();
-  }, [auroraStrength, stoked, snow, pathname, isHome]);
+  }, [pathname, isHome]);
 
   useEffect(() => {
     const glCanvas = glCanvasRef.current;
@@ -652,6 +649,10 @@ export function BorealBackdropCanvas() {
       }
     };
 
+    const unsubscribeAtmosphere = subscribeAtmosphereChange(() => {
+      redrawStaticRef.current?.();
+    });
+
     const onResize = () => {
       resize();
       redrawStaticRef.current?.();
@@ -672,6 +673,7 @@ export function BorealBackdropCanvas() {
     }
 
     return () => {
+      unsubscribeAtmosphere();
       redrawStaticRef.current = null;
       if (rafId) cancelAnimationFrame(rafId);
       window.removeEventListener("resize", onResize);
@@ -693,7 +695,13 @@ export function BorealBackdropCanvas() {
         if (glProgram) gl.deleteProgram(glProgram);
       }
     };
-  }, [auroraStrengthRef, auroraTintRef, stokedRef]);
+  }, [
+    auroraStrengthRef,
+    auroraTintRef,
+    snowRef,
+    stokedRef,
+    subscribeAtmosphereChange,
+  ]);
 
   return (
     <div
