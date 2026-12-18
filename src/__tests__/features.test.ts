@@ -7,10 +7,20 @@ import {
   getProjectAuroraTint,
 } from "@/components/boreal/types";
 import {
+  FOCUSABLE_ELEMENT_SELECTOR,
+  getFocusableElements,
+} from "@/components/layout/CommandPaletteDialog";
+import {
   filterCommandItems,
   resolveCommandPaletteKeyAction,
   type CommandSearchItem,
 } from "@/components/layout/commandPaletteLogic";
+import {
+  applyInertToElements,
+  resolveFocusTrapTarget,
+  shouldRestoreMenuFocus,
+  type InertableElement,
+} from "@/components/layout/sidebarNavLogic";
 import { getTechIconInfo } from "@/components/ui/TechIcon";
 import { projects, toProjectCardSummary } from "@/content/projects";
 import {
@@ -151,6 +161,54 @@ describe("Command Palette Logic (@/components/layout/commandPaletteLogic)", () =
       expect(upFromHigh.nextIndex).toBeGreaterThanOrEqual(0);
       expect(upFromHigh.nextIndex).toBeLessThan(3);
     }
+  });
+
+  it("excludes tabindex=-1 listbox options from focusable modal elements while preserving active controls", () => {
+    for (const part of FOCUSABLE_ELEMENT_SELECTOR.split(",").map((s) => s.trim())) {
+      expect(part).toContain(':not([tabindex="-1"])');
+    }
+
+    const comboboxInput = {
+      tagName: "INPUT",
+      tabIndex: 0,
+      getAttribute: (name: string) => (name === "role" ? "combobox" : null),
+    } as unknown as HTMLElement;
+
+    const clearButton = {
+      tagName: "BUTTON",
+      tabIndex: 0,
+      getAttribute: (name: string) => (name === "aria-label" ? "Clear search" : null),
+    } as unknown as HTMLElement;
+
+    const optionButtonByAttr = {
+      tagName: "BUTTON",
+      tabIndex: 0,
+      getAttribute: (name: string) =>
+        name === "tabindex" ? "-1" : name === "role" ? "option" : null,
+    } as unknown as HTMLElement;
+
+    const optionButtonByProp = {
+      tagName: "BUTTON",
+      tabIndex: -1,
+      getAttribute: (name: string) => (name === "role" ? "option" : null),
+    } as unknown as HTMLElement;
+
+    let receivedSelector = "";
+    const mockDialog = {
+      querySelectorAll: ((selector: string) => {
+        receivedSelector = selector;
+        return [
+          comboboxInput,
+          clearButton,
+          optionButtonByAttr,
+          optionButtonByProp,
+        ];
+      }) as unknown as HTMLElement["querySelectorAll"],
+    };
+
+    const focusables = getFocusableElements(mockDialog);
+    expect(receivedSelector).toBe(FOCUSABLE_ELEMENT_SELECTOR);
+    expect(focusables).toEqual([comboboxInput, clearButton]);
   });
 });
 
@@ -377,5 +435,64 @@ describe("Slim DTO Projection & CommandPalette 5-Field Search Index", () => {
     expect(source).not.toContain("laurierCourses");
     expect(source).not.toContain("whatIBuilt");
     expect(source).not.toContain("overview");
+  });
+});
+
+describe("SidebarNav Mobile Drawer Logic (@/components/layout/sidebarNavLogic)", () => {
+  it("cycles focus within the drawer including the leading close button on Tab and Shift+Tab", () => {
+    const focusables = ["close-btn", "nav-top", "nav-work", "resume-link"];
+
+    // Empty container returns null
+    expect(resolveFocusTrapTarget([], null, false)).toBeNull();
+
+    // Outside focus pulls into first (Tab) or last (Shift+Tab)
+    expect(resolveFocusTrapTarget(focusables, null, false)).toBe("close-btn");
+    expect(resolveFocusTrapTarget(focusables, null, true)).toBe("resume-link");
+    expect(resolveFocusTrapTarget(focusables, "outside-el", false)).toBe("close-btn");
+    expect(resolveFocusTrapTarget(focusables, "outside-el", true)).toBe("resume-link");
+
+    // Boundary wrapping
+    expect(resolveFocusTrapTarget(focusables, "close-btn", true)).toBe("resume-link");
+    expect(resolveFocusTrapTarget(focusables, "resume-link", false)).toBe("close-btn");
+
+    // Middle items allow default browser traversal
+    expect(resolveFocusTrapTarget(focusables, "close-btn", false)).toBeNull();
+    expect(resolveFocusTrapTarget(focusables, "nav-top", false)).toBeNull();
+    expect(resolveFocusTrapTarget(focusables, "nav-work", true)).toBeNull();
+    expect(resolveFocusTrapTarget(focusables, "resume-link", true)).toBeNull();
+  });
+
+  it("marks occluded landmarks inert and idempotently restores their prior inert state", () => {
+    const siteShell: InertableElement = { inert: false };
+    const skipLink: InertableElement = { inert: false };
+    const alreadyInert: InertableElement = { inert: true };
+
+    const restore = applyInertToElements([
+      siteShell,
+      skipLink,
+      siteShell, // duplicate should not overwrite saved prior state
+      alreadyInert,
+    ]);
+
+    expect(siteShell.inert).toBe(true);
+    expect(skipLink.inert).toBe(true);
+    expect(alreadyInert.inert).toBe(true);
+
+    restore();
+    expect(siteShell.inert).toBe(false);
+    expect(skipLink.inert).toBe(false);
+    expect(alreadyInert.inert).toBe(true);
+
+    // Subsequent restore calls are no-ops and do not clobber later mutations
+    siteShell.inert = true;
+    restore();
+    expect(siteShell.inert).toBe(true);
+  });
+
+  it("restores focus to the mobile menu button only when requested on mobile viewports", () => {
+    expect(shouldRestoreMenuFocus(true, false)).toBe(true);
+    expect(shouldRestoreMenuFocus(true, true)).toBe(false);
+    expect(shouldRestoreMenuFocus(false, false)).toBe(false);
+    expect(shouldRestoreMenuFocus(false, true)).toBe(false);
   });
 });

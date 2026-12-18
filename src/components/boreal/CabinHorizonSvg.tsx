@@ -130,16 +130,6 @@ function smoothThrough(p: Pt[]): string {
   return d;
 }
 
-function interpY(p: Pt[], x: number): number {
-  for (let i = 0; i < p.length - 1; i++) {
-    if (x >= p[i].x && x <= p[i + 1].x) {
-      const t = (x - p[i].x) / (p[i + 1].x - p[i].x);
-      return p[i].y + (p[i + 1].y - p[i].y) * t;
-    }
-  }
-  return p[p.length - 1].y;
-}
-
 /* ------------------------------------------------------------------ */
 /* Spruce generator                                                     */
 /* ------------------------------------------------------------------ */
@@ -224,41 +214,6 @@ function buildSpruce(t: TreeSpec, rand: () => number): TreeGeo {
   return { body, shade, snowLit: strips(L), snowShade: strips(R) };
 }
 
-function scatterTrees(
-  seed: number,
-  x0: number,
-  x1: number,
-  step: number,
-  heightAt: (x: number, r: number) => number,
-  baseAt: (x: number) => number,
-  opts: { widthRatio?: number; snow?: number } = {},
-): TreeGeo[] {
-  const rand = rng(seed);
-  const out: TreeGeo[] = [];
-  let x = x0 + rand() * step * 0.5;
-  while (x < x1) {
-    const h = heightAt(x, rand());
-    const w = h * (opts.widthRatio ?? 0.42) * (0.85 + rand() * 0.3);
-    const tiers = Math.max(3, Math.min(9, Math.round(h / 12)));
-    out.push(
-      buildSpruce(
-        {
-          x: f(x),
-          y: f(baseAt(x) + rand() * 4),
-          h,
-          w,
-          tiers,
-          jitter: 0.18,
-          snow: opts.snow ?? Math.max(0.9, h * 0.02),
-        },
-        rand,
-      ),
-    );
-    x += step * (0.6 + rand() * 0.8);
-  }
-  return out;
-}
-
 /* ------------------------------------------------------------------ */
 /* Static scene geometry (computed once at module load)                */
 /* ------------------------------------------------------------------ */
@@ -308,39 +263,13 @@ function rangeGeo(range: Pt[], capBelow: number) {
 const BACK_GEO = rangeGeo(BACK_RANGE, 232);
 const FRONT_GEO = rangeGeo(FRONT_RANGE, 280);
 
-// Mid ridge + forest ------------------------------------------------
+// Mid ridge (trees externalized to public/boreal/mid-forest-trees.svg) -
 const MID_RIDGE = pts([
   [-60, 352], [200, 346], [420, 348], [640, 334], [800, 318], [920, 302],
   [1000, 296], [1100, 292], [1200, 296], [1300, 288], [1380, 286], [1500, 292],
 ]);
 const MID_RIDGE_TOP = `M${P(MID_RIDGE[0])}${smoothThrough(MID_RIDGE)}`;
 const MID_RIDGE_BODY = `${MID_RIDGE_TOP}L1500 440L-60 440Z`;
-const ridgeY = (x: number) => interpY(MID_RIDGE, x);
-
-const MID_BACK_TREES: TreeGeo[] = [
-  ...scatterTrees(11, -30, 640, 22, (_x, r) => 12 + r * 18, (x) => ridgeY(x) + 6),
-  ...scatterTrees(
-    12,
-    640,
-    1010,
-    18,
-    (x, r) => 26 + ((x - 640) / 370) * 38 + (r - 0.5) * 22,
-    (x) => ridgeY(x) + 6,
-  ),
-  ...scatterTrees(13, 1210, 1480, 20, (_x, r) => 50 + r * 46, (x) => ridgeY(x) + 6),
-];
-const MID_FRONT_TREES: TreeGeo[] = [
-  ...scatterTrees(21, -30, 620, 46, (_x, r) => 18 + r * 20, (x) => ridgeY(x) + 22),
-  ...scatterTrees(
-    22,
-    700,
-    1000,
-    22,
-    (x, r) => 40 + ((x - 700) / 300) * 56 + (r - 0.5) * 18,
-    (x) => ridgeY(x) + 22,
-  ),
-  ...scatterTrees(23, 1224, 1480, 24, (_x, r) => 70 + r * 62, (x) => ridgeY(x) + 22),
-];
 
 // Clearing slope ----------------------------------------------------
 const SLOPE = pts([
@@ -358,36 +287,6 @@ const CLEARING_TREES: TreeGeo[] = (() => {
     { x: 1240, y: 324, h: 56, w: 25 },
   ].map((t) =>
     buildSpruce({ ...t, tiers: 7, jitter: 0.16, snow: 2 }, rand),
-  );
-})();
-
-// Foreground spruces ------------------------------------------------
-const FG_LEFT_TREES: TreeGeo[] = (() => {
-  const rand = rng(41);
-  return [
-    { x: 262, h: 120 },
-    { x: 205, h: 190 },
-    { x: 118, h: 270 },
-    { x: 8, h: 360 },
-  ].map((t) =>
-    buildSpruce(
-      { x: t.x, y: 434, h: t.h, w: t.h * 0.44, tiers: Math.round(t.h / 27), jitter: 0.22, snow: 3.4 },
-      rand,
-    ),
-  );
-})();
-
-const FG_RIGHT_TREES: TreeGeo[] = (() => {
-  const rand = rng(51);
-  return [
-    { x: 1300, h: 230 },
-    { x: 1452, h: 380 },
-    { x: 1384, h: 320 },
-  ].map((t) =>
-    buildSpruce(
-      { x: t.x, y: 434, h: t.h, w: t.h * 0.43, tiers: Math.round(t.h / 27), jitter: 0.22, snow: 3.4 },
-      rand,
-    ),
   );
 })();
 
@@ -481,6 +380,9 @@ const SVG_PROPS = {
 } as const;
 
 const LAYER_CLASS = "pointer-events-none absolute inset-0";
+const PARALLAX_TARGET_CLASS = "absolute inset-0 h-full w-full";
+const STATIC_LAYER_IMG_CLASS =
+  "absolute inset-0 h-full w-full object-cover object-right-bottom select-none";
 
 /** Maps a viewBox-unit length to CSS px under xMaxYMax slice scaling. */
 const vb = (n: number) => `calc(${n} * max(100cqw / 1440, 100cqh / 420))`;
@@ -583,10 +485,10 @@ const FarMountains = memo(function FarMountains({
 });
 
 /* ------------------------------------------------------------------ */
-/* Layer 2 — mid forest                                                 */
+/* Layer 2 — mid forest ridge (dynamic aurora tint; trees are static)  */
 /* ------------------------------------------------------------------ */
 
-const MidForest = memo(function MidForest({
+const MidForestRidge = memo(function MidForestRidge({
   p,
   k,
   uid,
@@ -613,13 +515,6 @@ const MidForest = memo(function MidForest({
       <path d={MID_RIDGE_BODY} fill={`url(#${id("ridge")})`} />
       <path d={MID_RIDGE_BODY} fill={`url(#${id("tint")})`} className="boreal-svg-fade" />
       <path d={MID_RIDGE_TOP} fill="none" stroke={p.ridgeRim} strokeOpacity={0.45} strokeWidth={1.2} />
-
-      {MID_BACK_TREES.map((g, i) => (
-        <Tree key={`b${i}`} geo={g} fill={p.treeBack} shade={p.treeBackShade} snow={p.treeSnow} snowOpacity={0.55} />
-      ))}
-      {MID_FRONT_TREES.map((g, i) => (
-        <Tree key={`f${i}`} geo={g} fill={p.treeFront} shade={p.treeFrontShade} snow={p.treeSnow} snowOpacity={0.7} />
-      ))}
     </svg>
   );
 });
@@ -881,67 +776,26 @@ const ClearingScene = memo(function ClearingScene({
 });
 
 /* ------------------------------------------------------------------ */
-/* Layers 4 & 5 — foreground framing                                    */
+/* Static SVG layer image helper                                        */
 /* ------------------------------------------------------------------ */
 
-const ForegroundLeft = memo(function ForegroundLeft({ p, uid }: { p: Palette; uid: string }) {
-  const id = `boreal-svg-${uid}-fgl-bank`;
+const StaticSvgLayerImage = memo(function StaticSvgLayerImage({
+  src,
+}: {
+  src: string;
+}) {
   return (
-    <svg {...SVG_PROPS}>
-      <defs>
-        <linearGradient id={id} x1="0" y1="376" x2="0" y2="420" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor={p.fgBank} />
-          <stop offset="1" stopColor={p.ground} />
-        </linearGradient>
-      </defs>
-      {FG_LEFT_TREES.map((g, i) => (
-        <Tree key={i} geo={g} fill={p.fgLit} shade={p.fgShade} snow={p.fgSnow} snowOpacity={0.5} />
-      ))}
-      {/* Snow-crested low bough reaching in from the edge */}
-      <path
-        d="M-40 352C20 346 90 350 170 364L150 366L162 372L132 370L140 377L108 372L112 380L80 373L80 381L50 372L46 380L18 370L10 378L-40 372Z"
-        fill={p.fgShade}
-      />
-      <path d="M-40 350C20 344 90 348 170 362C110 354 40 352 -40 356Z" fill={p.fgSnow} opacity={0.55} />
-      <path d="M-600 440V382C-100 378 120 372 240 386C300 394 340 404 390 440Z" fill={`url(#${id})`} />
-      <path d="M-100 380C60 374 160 374 240 386" fill="none" stroke={p.fgSnow} strokeOpacity={0.35} strokeWidth={1.2} />
-    </svg>
-  );
-});
-
-const ForegroundRight = memo(function ForegroundRight({ p, uid }: { p: Palette; uid: string }) {
-  const id = (n: string) => `boreal-svg-${uid}-fgr-${n}`;
-  return (
-    <svg {...SVG_PROPS}>
-      <defs>
-        <linearGradient id={id("bank")} x1="0" y1="368" x2="0" y2="418" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor={p.fgBank} />
-          <stop offset="1" stopColor={p.ground} />
-        </linearGradient>
-        <linearGradient id={id("fade")} x1="0" y1="394" x2="0" y2="416" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor={p.ground} stopOpacity="0" />
-          <stop offset="1" stopColor={p.ground} />
-        </linearGradient>
-      </defs>
-      {/* Foreground snowbank floor */}
-      <path
-        d="M-600 520V404C200 400 700 402 1000 398C1200 394 1320 380 1480 372H2040V520Z"
-        fill={`url(#${id("bank")})`}
-      />
-      <path
-        d="M1000 398C1200 394 1320 380 1480 372"
-        fill="none"
-        stroke={p.fgSnow}
-        strokeOpacity={0.4}
-        strokeWidth={1.2}
-      />
-      {FG_RIGHT_TREES.map((g, i) => (
-        <Tree key={i} geo={g} fill={p.fgLit} shade={p.fgShade} snow={p.fgSnow} snowOpacity={0.5} />
-      ))}
-      {/* Seamless hand-off into the page ground colour */}
-      <rect x="-600" y="394" width="2640" height="26" fill={`url(#${id("fade")})`} />
-      <rect x="-600" y="416" width="2640" height="120" fill={p.ground} />
-    </svg>
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt=""
+      aria-hidden="true"
+      width={1440}
+      height={420}
+      decoding="async"
+      draggable={false}
+      className={STATIC_LAYER_IMG_CLASS}
+    />
   );
 });
 
@@ -979,7 +833,10 @@ export function CabinHorizonSvg({
       </div>
 
       <div data-parallax-layer="mid-forest" className={LAYER_CLASS}>
-        <MidForest p={p} k={k} uid={uid} />
+        <div data-parallax-target="" className={PARALLAX_TARGET_CLASS}>
+          <MidForestRidge p={p} k={k} uid={uid} />
+          <StaticSvgLayerImage src="/boreal/mid-forest-trees.svg" />
+        </div>
       </div>
 
       <div
@@ -999,8 +856,6 @@ export function CabinHorizonSvg({
           <button
             type="button"
             onClick={onStokeCabin}
-            aria-label="Stoke cabin fireplace"
-            aria-pressed={stoked}
             className="boreal-svg-stoke group pointer-events-auto absolute flex min-h-11 min-w-11 cursor-pointer items-start justify-center rounded-xl border-0 bg-transparent p-0 outline-offset-4 focus-visible:outline-2 focus-visible:outline-[#fcd34d]"
             style={{
               right: vb(248),
@@ -1009,11 +864,9 @@ export function CabinHorizonSvg({
               height: vb(154),
             }}
           >
-            <span
-              aria-hidden="true"
-              className="pointer-events-none -translate-y-2 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-[#080b12]/80 px-2.5 py-1 text-[11px] font-medium tracking-wide text-[#eef2ff] opacity-0 shadow-md backdrop-blur-md transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
-            >
+            <span className="pointer-events-none -translate-y-2 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-[#080b12]/80 px-2.5 py-1 text-[11px] font-medium tracking-wide text-[#eef2ff] opacity-0 shadow-md backdrop-blur-md transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none">
               <span
+                aria-hidden="true"
                 className={`h-1.5 w-1.5 shrink-0 rounded-full ${
                   stoked
                     ? "bg-violet shadow-[0_0_6px_rgba(167,139,250,0.85)]"
@@ -1021,17 +874,22 @@ export function CabinHorizonSvg({
                 }`}
               />
               <span>{stoked ? "Rest hearth" : "Stoke hearth"}</span>
+              <span className="sr-only">{" — cabin fireplace"}</span>
             </span>
           </button>
         ) : null}
       </div>
 
       <div data-parallax-layer="foreground-left" className={LAYER_CLASS}>
-        <ForegroundLeft p={p} uid={uid} />
+        <div data-parallax-target="" className={PARALLAX_TARGET_CLASS}>
+          <StaticSvgLayerImage src="/boreal/foreground-left.svg" />
+        </div>
       </div>
 
       <div data-parallax-layer="foreground-right" className={LAYER_CLASS}>
-        <ForegroundRight p={p} uid={uid} />
+        <div data-parallax-target="" className={PARALLAX_TARGET_CLASS}>
+          <StaticSvgLayerImage src="/boreal/foreground-right.svg" />
+        </div>
       </div>
     </div>
   );

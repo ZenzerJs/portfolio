@@ -4,7 +4,7 @@ import { useEffect, ViewTransition, type FocusEvent, type ReactNode } from "reac
 import Link from "next/link";
 import { ArrowUpRight, ExternalLink, Github } from "lucide-react";
 import type { ProjectCardSummary } from "@/content/projects";
-import { useBorealAtmosphere } from "@/components/boreal/BorealAtmosphereContext";
+import { useBorealAtmosphereActions } from "@/components/boreal/BorealAtmosphereContext";
 import { PROJECT_AURORA_TINTS } from "@/components/boreal/types";
 import { SlotRollText } from "@/components/ui/SlotRollText";
 
@@ -23,7 +23,7 @@ export function ProjectCard({
   visual,
   techTags,
 }: ProjectCardProps) {
-  const { setAuroraTint } = useBorealAtmosphere();
+  const { setAuroraTint } = useBorealAtmosphereActions();
   const hasVisual = Boolean(visual);
   const Heading = headingAs;
   const projectTint = PROJECT_AURORA_TINTS[project.slug] ?? null;
