@@ -39,9 +39,15 @@ import {
 } from "@/components/boreal/SmoothScrollProvider";
 import type { AuroraIntensity } from "@/components/boreal/types";
 import { openCommandPalette } from "@/components/layout/CommandPalette";
+import {
+  applyInertToElements,
+  resolveFocusTrapTarget,
+  shouldRestoreMenuFocus,
+} from "@/components/layout/sidebarNavLogic";
 import { links, navSections, profile } from "@/data/portfolio";
 
 const MENU_PANEL_ID = "mobile-menu-panel";
+const DESKTOP_MEDIA_QUERY = "(min-width: 1024px)";
 
 const AURORA_PRESET_LABELS: Record<AuroraIntensity, string> = {
   quiet: "Quiet",
@@ -161,14 +167,46 @@ export function SidebarNav() {
   const sliderIdBase = useId();
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const restoreInertRef = useRef<(() => void) | null>(null);
+  const restoreFocusRafRef = useRef<number | null>(null);
 
-  const closeMenu = useCallback((restoreFocus = false) => {
-    setMenuOpen(false);
-    if (restoreFocus) {
-      requestAnimationFrame(() => {
-        menuButtonRef.current?.focus();
-      });
-    }
+  const clearInertLandmarks = useCallback(() => {
+    restoreInertRef.current?.();
+    restoreInertRef.current = null;
+  }, []);
+
+  const closeMenu = useCallback(
+    (restoreFocus = false) => {
+      clearInertLandmarks();
+      setMenuOpen(false);
+
+      if (restoreFocusRafRef.current !== null) {
+        cancelAnimationFrame(restoreFocusRafRef.current);
+        restoreFocusRafRef.current = null;
+      }
+
+      if (restoreFocus) {
+        restoreFocusRafRef.current = requestAnimationFrame(() => {
+          restoreFocusRafRef.current = null;
+          const isDesktop =
+            typeof window !== "undefined" &&
+            window.matchMedia(DESKTOP_MEDIA_QUERY).matches;
+          if (shouldRestoreMenuFocus(true, isDesktop)) {
+            menuButtonRef.current?.focus();
+          }
+        });
+      }
+    },
+    [clearInertLandmarks],
+  );
+
+  useEffect(() => {
+    return () => {
+      if (restoreFocusRafRef.current !== null) {
+        cancelAnimationFrame(restoreFocusRafRef.current);
+        restoreFocusRafRef.current = null;
+      }
+    };
   }, []);
 
   useEffect(() => {
@@ -238,6 +276,14 @@ export function SidebarNav() {
     document.body.style.overflow = "hidden";
     pauseSmoothScroll();
 
+    const occludedLandmarks = Array.from(
+      document.querySelectorAll<HTMLElement>(".site-shell, .skip-link"),
+    ).filter((element) => {
+      const dialog = dialogRef.current;
+      return !dialog || !element.contains(dialog);
+    });
+    restoreInertRef.current = applyInertToElements(occludedLandmarks);
+
     const focusRaf = requestAnimationFrame(() => {
       const dialog = dialogRef.current;
       if (!dialog) return;
@@ -257,31 +303,23 @@ export function SidebarNav() {
       const dialog = dialogRef.current;
       if (!dialog) return;
       const focusables = getFocusableElements(dialog);
-      if (focusables.length === 0) return;
-
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
       const active = document.activeElement as HTMLElement | null;
+      const nextTarget = resolveFocusTrapTarget(
+        focusables,
+        active,
+        event.shiftKey,
+      );
 
-      if (!active || !dialog.contains(active)) {
+      if (nextTarget) {
         event.preventDefault();
-        (event.shiftKey ? last : first).focus();
-        return;
-      }
-
-      if (event.shiftKey && active === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && active === last) {
-        event.preventDefault();
-        first.focus();
+        nextTarget.focus();
       }
     };
 
-    const mq = window.matchMedia("(min-width: 1024px)");
+    const mq = window.matchMedia(DESKTOP_MEDIA_QUERY);
     const onViewportChange = (event: MediaQueryListEvent) => {
       if (event.matches) {
-        setMenuOpen(false);
+        closeMenu(false);
       }
     };
 
@@ -290,12 +328,13 @@ export function SidebarNav() {
 
     return () => {
       cancelAnimationFrame(focusRaf);
+      clearInertLandmarks();
       document.body.style.overflow = previousOverflow;
       resumeSmoothScroll();
       window.removeEventListener("keydown", onKeyDown);
       mq.removeEventListener("change", onViewportChange);
     };
-  }, [menuOpen, closeMenu]);
+  }, [menuOpen, closeMenu, clearInertLandmarks]);
 
   const handleSectionClick = (
     event: React.MouseEvent<HTMLAnchorElement>,
@@ -585,7 +624,7 @@ export function SidebarNav() {
             aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
             aria-expanded={menuOpen}
             aria-controls={MENU_PANEL_ID}
-            onClick={() => setMenuOpen((open) => !open)}
+            onClick={() => (menuOpen ? closeMenu(true) : setMenuOpen(true))}
             className="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-transparent text-soft transition-colors hover:border-white/10 hover:bg-white/[0.05] hover:text-foreground"
           >
             {menuOpen ? (
@@ -606,7 +645,18 @@ export function SidebarNav() {
           aria-label="Site navigation"
           className="fixed inset-x-0 bottom-0 top-14 z-40 flex flex-col overflow-y-auto bg-[#070b14]/92 px-5 py-6 backdrop-blur-xl lg:hidden"
         >
-          <div className="mb-5">{renderAvailabilityPill()}</div>
+          <div className="mb-5 flex items-center justify-between gap-3">
+            {renderAvailabilityPill()}
+            <button
+              type="button"
+              aria-label="Close navigation menu"
+              onClick={() => closeMenu(true)}
+              className="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] px-3 text-[13px] font-medium text-soft transition-colors hover:border-border-hover hover:bg-white/[0.08] hover:text-foreground"
+            >
+              <X size={16} aria-hidden="true" />
+              <span>Close</span>
+            </button>
+          </div>
 
           <nav className="flex flex-col gap-1" aria-label="Mobile primary">
             {renderNavLinks()}

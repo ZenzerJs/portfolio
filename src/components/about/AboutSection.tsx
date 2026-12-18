@@ -27,7 +27,7 @@ export function AboutSection() {
                         key={item}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background/55 px-2.5 py-1 text-[13px] font-medium text-soft"
                       >
-                        <TechIcon name={item} size={13} />
+                        <TechIcon name={item} size={13} useSprite />
                         <span>{item}</span>
                       </li>
                     ))}

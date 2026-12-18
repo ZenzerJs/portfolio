@@ -97,27 +97,37 @@ function getFalseServerSnapshot(): boolean {
   return false;
 }
 
-interface BorealAtmosphereContextValue {
+export interface BorealAtmosphereStateValue {
+  motionPaused: boolean;
+  osReducedMotion: boolean;
   auroraStrength: number;
+  aurora: AuroraIntensity;
+  snow: SnowMode;
+  stoked: boolean;
+}
+
+export interface BorealAtmosphereActionsValue {
   setAuroraStrength: (value: number) => void;
   auroraStrengthRef: MutableRefObject<number>;
-  aurora: AuroraIntensity;
   cycleAurora: () => void;
-  snow: SnowMode;
   toggleSnow: () => void;
-  stoked: boolean;
   toggleStoked: () => void;
+  toggleMotionPaused: () => void;
+  motionPausedRef: MutableRefObject<boolean>;
   auroraTintRef: MutableRefObject<RgbColor>;
   setAuroraTint: (rgb: RgbColor | null, owner?: string) => void;
   stokedRef: MutableRefObject<boolean>;
-  motionPaused: boolean;
-  motionPausedRef: MutableRefObject<boolean>;
-  osReducedMotion: boolean;
-  toggleMotionPaused: () => void;
+  snowRef: MutableRefObject<SnowMode>;
+  subscribeAtmosphereChange: (listener: () => void) => () => void;
 }
 
-const BorealAtmosphereContext =
-  createContext<BorealAtmosphereContextValue | null>(null);
+type BorealAtmosphereContextValue = BorealAtmosphereStateValue &
+  BorealAtmosphereActionsValue;
+
+const BorealAtmosphereStateContext =
+  createContext<BorealAtmosphereStateValue | null>(null);
+const BorealAtmosphereActionsContext =
+  createContext<BorealAtmosphereActionsValue | null>(null);
 
 export function BorealAtmosphereProvider({
   children,
@@ -140,28 +150,43 @@ export function BorealAtmosphereProvider({
   );
   const motionPaused = userMotionPaused || osReducedMotion;
 
+  const motionPausedRef = useRef(motionPaused);
+  const osReducedMotionRef = useRef(osReducedMotion);
   const auroraStrengthRef = useRef<number>(60);
   const auroraTintRef = useRef<RgbColor>([...DEFAULT_AURORA_TINT]);
   const tintOwnerRef = useRef<string | null>(null);
   const stokedRef = useRef(false);
-  const motionPausedRef = useRef(false);
-  const osReducedMotionRef = useRef(false);
+  const snowRef = useRef<SnowMode>("flurry");
+  const listenersRef = useRef<Set<() => void>>(new Set());
+  const isFirstAtmosphereEffectRef = useRef(true);
+
+  const notifyListeners = useCallback(() => {
+    for (const listener of listenersRef.current) {
+      listener();
+    }
+  }, []);
+
+  const subscribeAtmosphereChange = useCallback((listener: () => void) => {
+    listenersRef.current.add(listener);
+    return () => {
+      listenersRef.current.delete(listener);
+    };
+  }, []);
 
   useEffect(() => {
     auroraStrengthRef.current = auroraStrength;
-  }, [auroraStrength]);
-
-  useEffect(() => {
-    stokedRef.current = stoked;
-  }, [stoked]);
-
-  useEffect(() => {
     motionPausedRef.current = motionPaused;
-  }, [motionPaused]);
-
-  useEffect(() => {
     osReducedMotionRef.current = osReducedMotion;
-  }, [osReducedMotion]);
+    snowRef.current = snow;
+    stokedRef.current = stoked;
+
+    if (isFirstAtmosphereEffectRef.current) {
+      isFirstAtmosphereEffectRef.current = false;
+      return;
+    }
+
+    notifyListeners();
+  }, [auroraStrength, snow, stoked, motionPaused, osReducedMotion, notifyListeners]);
 
   const setAuroraStrength = useCallback((value: number) => {
     const clamped = Math.max(0, Math.min(100, Math.round(value)));
@@ -181,7 +206,11 @@ export function BorealAtmosphereProvider({
   }, []);
 
   const toggleSnow = useCallback(() => {
-    setSnow((prev) => (prev === "flurry" ? "still" : "flurry"));
+    setSnow((prev) => {
+      const next = prev === "flurry" ? "still" : "flurry";
+      snowRef.current = next;
+      return next;
+    });
   }, []);
 
   const toggleStoked = useCallback(() => {
@@ -199,71 +228,97 @@ export function BorealAtmosphereProvider({
     writeStoredMotionPaused(next);
   }, []);
 
-  const setAuroraTint = useCallback((rgb: RgbColor | null, owner?: string) => {
-    if (rgb === null) {
-      // Prevent an unmounting card from clearing a page-owned tint.
-      if (owner && tintOwnerRef.current && tintOwnerRef.current !== owner) {
+  const setAuroraTint = useCallback(
+    (rgb: RgbColor | null, owner?: string) => {
+      if (rgb === null) {
+        // Prevent an unmounting card from clearing a page-owned tint.
+        if (owner && tintOwnerRef.current && tintOwnerRef.current !== owner) {
+          return;
+        }
+        auroraTintRef.current = [...DEFAULT_AURORA_TINT];
+        tintOwnerRef.current = null;
+        notifyListeners();
         return;
       }
-      auroraTintRef.current = [...DEFAULT_AURORA_TINT];
-      tintOwnerRef.current = null;
-      return;
-    }
 
-    auroraTintRef.current = [rgb[0], rgb[1], rgb[2]];
-    tintOwnerRef.current = owner ?? null;
-  }, []);
+      auroraTintRef.current = [rgb[0], rgb[1], rgb[2]];
+      tintOwnerRef.current = owner ?? null;
+      notifyListeners();
+    },
+    [notifyListeners],
+  );
 
   const aurora = getAuroraPreset(auroraStrength);
 
-  const value = useMemo<BorealAtmosphereContextValue>(
+  const stateValue = useMemo<BorealAtmosphereStateValue>(
     () => ({
       auroraStrength,
+      aurora,
+      snow,
+      stoked,
+      motionPaused,
+      osReducedMotion,
+    }),
+    [auroraStrength, aurora, snow, stoked, motionPaused, osReducedMotion],
+  );
+
+  const actionsValue = useMemo<BorealAtmosphereActionsValue>(
+    () => ({
       setAuroraStrength,
       auroraStrengthRef,
-      aurora,
       cycleAurora,
-      snow,
       toggleSnow,
-      stoked,
       toggleStoked,
+      toggleMotionPaused,
       auroraTintRef,
       setAuroraTint,
       stokedRef,
-      motionPaused,
+      snowRef,
       motionPausedRef,
-      osReducedMotion,
-      toggleMotionPaused,
+      subscribeAtmosphereChange,
     }),
     [
-      auroraStrength,
       setAuroraStrength,
-      aurora,
       cycleAurora,
-      snow,
       toggleSnow,
-      stoked,
       toggleStoked,
-      setAuroraTint,
-      motionPaused,
-      osReducedMotion,
       toggleMotionPaused,
+      setAuroraTint,
+      subscribeAtmosphereChange,
     ],
   );
 
   return (
-    <BorealAtmosphereContext.Provider value={value}>
-      {children}
-    </BorealAtmosphereContext.Provider>
+    <BorealAtmosphereActionsContext.Provider value={actionsValue}>
+      <BorealAtmosphereStateContext.Provider value={stateValue}>
+        {children}
+      </BorealAtmosphereStateContext.Provider>
+    </BorealAtmosphereActionsContext.Provider>
   );
 }
 
-export function useBorealAtmosphere() {
-  const ctx = useContext(BorealAtmosphereContext);
+export function useBorealAtmosphereState(): BorealAtmosphereStateValue {
+  const ctx = useContext(BorealAtmosphereStateContext);
   if (!ctx) {
     throw new Error(
-      "useBorealAtmosphere must be used inside BorealAtmosphereProvider",
+      "useBorealAtmosphereState must be used inside BorealAtmosphereProvider",
     );
   }
   return ctx;
+}
+
+export function useBorealAtmosphereActions(): BorealAtmosphereActionsValue {
+  const ctx = useContext(BorealAtmosphereActionsContext);
+  if (!ctx) {
+    throw new Error(
+      "useBorealAtmosphereActions must be used inside BorealAtmosphereProvider",
+    );
+  }
+  return ctx;
+}
+
+export function useBorealAtmosphere(): BorealAtmosphereContextValue {
+  const state = useBorealAtmosphereState();
+  const actions = useBorealAtmosphereActions();
+  return useMemo(() => ({ ...state, ...actions }), [state, actions]);
 }

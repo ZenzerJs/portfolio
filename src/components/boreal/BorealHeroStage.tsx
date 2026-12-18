@@ -244,19 +244,19 @@ export function BorealHeroStage({
 
       scrubTl.to(copyEl, { y: -36, ease: "none" }, 0);
 
-      // Beat 3: Subtle desktop pointer depth on inner SVGs
+      // Beat 3: Subtle desktop pointer depth on inner SVG / static layer wrappers
       if (finePointer) {
-        const farSvg = horizonEl.querySelector(
-          '[data-parallax-layer="far-mountains"] > svg',
+        const farTarget = horizonEl.querySelector(
+          '[data-parallax-layer="far-mountains"] > [data-parallax-target], [data-parallax-layer="far-mountains"] > svg',
         );
-        const midSvg = horizonEl.querySelector(
-          '[data-parallax-layer="mid-forest"] > svg',
+        const midTarget = horizonEl.querySelector(
+          '[data-parallax-layer="mid-forest"] > [data-parallax-target], [data-parallax-layer="mid-forest"] > svg',
         );
-        const fgLeftSvg = horizonEl.querySelector(
-          '[data-parallax-layer="foreground-left"] > svg',
+        const fgLeftTarget = horizonEl.querySelector(
+          '[data-parallax-layer="foreground-left"] > [data-parallax-target], [data-parallax-layer="foreground-left"] > svg',
         );
-        const fgRightSvg = horizonEl.querySelector(
-          '[data-parallax-layer="foreground-right"] > svg',
+        const fgRightTarget = horizonEl.querySelector(
+          '[data-parallax-layer="foreground-right"] > [data-parallax-target], [data-parallax-layer="foreground-right"] > svg',
         );
 
         const quickOpts = { duration: 0.8, ease: "power3.out" } as const;
@@ -267,34 +267,34 @@ export function BorealHeroStage({
           ampY: number;
         }> = [];
 
-        if (farSvg) {
+        if (farTarget) {
           movers.push({
-            xTo: gsap.quickTo(farSvg, "x", quickOpts),
-            yTo: gsap.quickTo(farSvg, "y", quickOpts),
+            xTo: gsap.quickTo(farTarget, "x", quickOpts),
+            yTo: gsap.quickTo(farTarget, "y", quickOpts),
             ampX: 6,
             ampY: 3,
           });
         }
-        if (midSvg) {
+        if (midTarget) {
           movers.push({
-            xTo: gsap.quickTo(midSvg, "x", quickOpts),
-            yTo: gsap.quickTo(midSvg, "y", quickOpts),
+            xTo: gsap.quickTo(midTarget, "x", quickOpts),
+            yTo: gsap.quickTo(midTarget, "y", quickOpts),
             ampX: 10,
             ampY: 5,
           });
         }
-        if (fgLeftSvg) {
+        if (fgLeftTarget) {
           movers.push({
-            xTo: gsap.quickTo(fgLeftSvg, "x", quickOpts),
-            yTo: gsap.quickTo(fgLeftSvg, "y", quickOpts),
+            xTo: gsap.quickTo(fgLeftTarget, "x", quickOpts),
+            yTo: gsap.quickTo(fgLeftTarget, "y", quickOpts),
             ampX: 14,
             ampY: 6,
           });
         }
-        if (fgRightSvg) {
+        if (fgRightTarget) {
           movers.push({
-            xTo: gsap.quickTo(fgRightSvg, "x", quickOpts),
-            yTo: gsap.quickTo(fgRightSvg, "y", quickOpts),
+            xTo: gsap.quickTo(fgRightTarget, "x", quickOpts),
+            yTo: gsap.quickTo(fgRightTarget, "y", quickOpts),
             ampX: 14,
             ampY: 6,
           });

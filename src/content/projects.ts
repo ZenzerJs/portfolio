@@ -35,6 +35,37 @@ export interface Project {
   whatIBuilt: string[];
 }
 
+export type ProjectCardSummary = Pick<
+  Project,
+  | "slug"
+  | "title"
+  | "oneLiner"
+  | "domain"
+  | "metric"
+  | "architectureMoat"
+  | "tags"
+  | "repoUrl"
+  | "liveUrl"
+  | "image"
+  | "diagram"
+>;
+
+export function toProjectCardSummary(project: Project): ProjectCardSummary {
+  return {
+    slug: project.slug,
+    title: project.title,
+    oneLiner: project.oneLiner,
+    domain: project.domain,
+    metric: project.metric,
+    architectureMoat: project.architectureMoat,
+    tags: [...project.tags],
+    ...(project.repoUrl ? { repoUrl: project.repoUrl } : {}),
+    ...(project.liveUrl ? { liveUrl: project.liveUrl } : {}),
+    ...(project.image ? { image: project.image } : {}),
+    ...(project.diagram ? { diagram: project.diagram } : {}),
+  };
+}
+
 export const HOMEPAGE_SLUGS = [
   "clinical-license-tracker",
   "resumeforge",

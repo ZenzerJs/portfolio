@@ -183,14 +183,57 @@ function renderFallbackIcon(
   return <Layers {...props} />;
 }
 
+export function TechIconSprite({
+  names,
+}: {
+  names: readonly string[];
+}): React.JSX.Element | null {
+  const uniqueIcons = new Map<string, { slug: string; path: string }>();
+
+  for (const name of names) {
+    const info = getTechIconInfo(name);
+    if (info.matched && info.slug && info.path && !uniqueIcons.has(info.slug)) {
+      uniqueIcons.set(info.slug, { slug: info.slug, path: info.path });
+    }
+  }
+
+  if (uniqueIcons.size === 0) {
+    return null;
+  }
+
+  return (
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      width={0}
+      height={0}
+      className="pointer-events-none absolute h-0 w-0 overflow-hidden"
+    >
+      <defs>
+        {Array.from(uniqueIcons.values()).map((icon) => (
+          <symbol
+            key={icon.slug}
+            id={`tech-icon-${icon.slug}`}
+            viewBox="0 0 24 24"
+          >
+            <path d={icon.path} />
+          </symbol>
+        ))}
+      </defs>
+    </svg>
+  );
+}
+
 export function TechIcon({
   name,
   size = 14,
   className = "",
+  useSprite = false,
 }: {
   name: string;
   size?: number;
   className?: string;
+  useSprite?: boolean;
 }): React.JSX.Element {
   const info = getTechIconInfo(name);
 
@@ -204,7 +247,11 @@ export function TechIcon({
         aria-hidden="true"
         className={`shrink-0 ${className}`.trim()}
       >
-        <path d={info.path} />
+        {useSprite && info.slug ? (
+          <use href={`#tech-icon-${info.slug}`} />
+        ) : (
+          <path d={info.path} />
+        )}
       </svg>
     );
   }
