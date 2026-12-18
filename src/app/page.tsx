@@ -4,17 +4,24 @@ import { EducationSection } from "@/components/education/EducationSection";
 import { ExperienceList } from "@/components/experience/ExperienceList";
 import { FeaturedProjects } from "@/components/FeaturedProjects";
 import { Hero } from "@/components/hero/Hero";
-import { HeroWorkBridge } from "@/components/hero/HeroWorkBridge";
+import {
+  HERO_CORE_STACK,
+  HeroWorkBridge,
+} from "@/components/hero/HeroWorkBridge";
 import { ContactSection } from "@/components/layout/ContactSection";
 import { Footer } from "@/components/layout/Footer";
 import { SidebarNav } from "@/components/layout/SidebarNav";
 import { SkillChips } from "@/components/SkillChips";
 import { SectionHeader } from "@/components/ui/SectionHeader";
+import { TechIconSprite } from "@/components/ui/TechIcon";
+import { getHomepageProjects } from "@/content/projects";
 import {
+  aboutContent,
   educationEntries,
   experiences,
   links,
   profile,
+  skillGroups,
 } from "@/data/portfolio";
 import { siteConfig } from "@/lib/site";
 
@@ -28,9 +35,19 @@ const structuredData = {
   sameAs: [links.github, links.linkedin],
 };
 
+const homeSpriteNames = [
+  ...HERO_CORE_STACK,
+  ...getHomepageProjects().flatMap((project) => project.tags.slice(0, 3)),
+  ...skillGroups.flatMap((group) => group.skills),
+  ...(aboutContent.facts
+    .find((fact) => fact.label === "Primary Stack")
+    ?.value.split(" · ") ?? []),
+];
+
 export default function HomePage() {
   return (
     <div className="site-page">
+      <TechIconSprite names={homeSpriteNames} />
       <SidebarNav />
 
       <div className="site-shell">

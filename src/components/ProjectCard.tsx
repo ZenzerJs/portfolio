@@ -1,30 +1,30 @@
 "use client";
 
-import { useEffect, ViewTransition } from "react";
+import { useEffect, ViewTransition, type FocusEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowUpRight, ExternalLink, Github } from "lucide-react";
-import type { Project } from "@/content/projects";
-import { ProjectVisual } from "@/components/ProjectVisual";
+import type { ProjectCardSummary } from "@/content/projects";
 import { useBorealAtmosphere } from "@/components/boreal/BorealAtmosphereContext";
 import { PROJECT_AURORA_TINTS } from "@/components/boreal/types";
 import { SlotRollText } from "@/components/ui/SlotRollText";
-import { TechIcon } from "@/components/ui/TechIcon";
 
 interface ProjectCardProps {
-  project: Project;
+  project: ProjectCardSummary;
   featuredLead?: boolean;
-  priority?: boolean;
   headingAs?: "h2" | "h3";
+  visual?: ReactNode;
+  techTags: ReactNode;
 }
 
 export function ProjectCard({
   project,
   featuredLead = false,
-  priority = false,
   headingAs = "h3",
+  visual,
+  techTags,
 }: ProjectCardProps) {
   const { setAuroraTint } = useBorealAtmosphere();
-  const hasVisual = Boolean(project.image || project.diagram);
+  const hasVisual = Boolean(visual);
   const Heading = headingAs;
   const projectTint = PROJECT_AURORA_TINTS[project.slug] ?? null;
 
@@ -48,7 +48,7 @@ export function ProjectCard({
     }
   };
 
-  const handleBlur = (event: React.FocusEvent<HTMLElement>) => {
+  const handleBlur = (event: FocusEvent<HTMLElement>) => {
     if (event.currentTarget.contains(event.relatedTarget as Node | null)) {
       return;
     }
@@ -91,15 +91,7 @@ export function ProjectCard({
             share="morph"
             default="none"
           >
-            <ProjectVisual
-              project={project}
-              priority={priority}
-              sizes={
-                featuredLead
-                  ? "(max-width: 1024px) 100vw, 560px"
-                  : "(max-width: 768px) 100vw, 460px"
-              }
-            />
+            {visual}
           </ViewTransition>
         </div>
       ) : null}
@@ -164,15 +156,7 @@ export function ProjectCard({
             aria-label="Technologies"
             className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1"
           >
-            {project.tags.slice(0, 3).map((tag) => (
-              <li
-                key={tag}
-                className="inline-flex items-center gap-1.5 text-[13px]"
-              >
-                <TechIcon name={tag} size={13} />
-                <span>{tag}</span>
-              </li>
-            ))}
+            {techTags}
           </ul>
           <span className="inline-flex shrink-0 items-center gap-1.5 text-soft transition-colors group-hover:text-accent">
             <SlotRollText>Case study</SlotRollText>
