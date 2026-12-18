@@ -1004,8 +1004,6 @@ export function CabinHorizonSvg({
           <button
             type="button"
             onClick={onStokeCabin}
-            aria-label="Stoke cabin fireplace"
-            aria-pressed={stoked}
             className="boreal-svg-stoke group pointer-events-auto absolute flex min-h-11 min-w-11 cursor-pointer items-start justify-center rounded-xl border-0 bg-transparent p-0 outline-offset-4 focus-visible:outline-2 focus-visible:outline-[#fcd34d]"
             style={{
               right: vb(248),
@@ -1014,11 +1012,9 @@ export function CabinHorizonSvg({
               height: vb(154),
             }}
           >
-            <span
-              aria-hidden="true"
-              className="pointer-events-none -translate-y-2 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-[#080b12]/80 px-2.5 py-1 text-[11px] font-medium tracking-wide text-[#eef2ff] opacity-0 shadow-md backdrop-blur-md transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none"
-            >
+            <span className="pointer-events-none -translate-y-2 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-[#080b12]/80 px-2.5 py-1 text-[11px] font-medium tracking-wide text-[#eef2ff] opacity-0 shadow-md backdrop-blur-md transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none">
               <span
+                aria-hidden="true"
                 className={`h-1.5 w-1.5 shrink-0 rounded-full ${
                   stoked
                     ? "bg-violet shadow-[0_0_6px_rgba(167,139,250,0.85)]"
@@ -1026,6 +1022,7 @@ export function CabinHorizonSvg({
                 }`}
               />
               <span>{stoked ? "Rest hearth" : "Stoke hearth"}</span>
+              <span className="sr-only">{" — cabin fireplace"}</span>
             </span>
           </button>
         ) : null}
