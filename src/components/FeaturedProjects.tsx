@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { getHomepageProjects } from "@/content/projects";
+import { getHomepageProjects, toProjectCardSummary } from "@/content/projects";
 import { ProjectCard } from "@/components/ProjectCard";
+import {
+  renderProjectTechTags,
+  renderProjectVisualSlot,
+} from "@/components/ProjectGrid";
 import {
   EditorialReveal,
   StaggerGrid,
@@ -9,14 +13,22 @@ import {
 import { SlotRollText } from "@/components/ui/SlotRollText";
 
 export function FeaturedProjects() {
-  const featured = getHomepageProjects();
+  const featured = getHomepageProjects().map(toProjectCardSummary);
   const [lead, ...rest] = featured;
 
   return (
     <div className="space-y-8">
       {lead ? (
         <EditorialReveal>
-          <ProjectCard project={lead} featuredLead priority />
+          <ProjectCard
+            project={lead}
+            featuredLead
+            visual={renderProjectVisualSlot(lead, {
+              featuredLead: true,
+              priority: true,
+            })}
+            techTags={renderProjectTechTags(lead.tags, 3, { useSprite: true })}
+          />
         </EditorialReveal>
       ) : null}
 
@@ -27,7 +39,15 @@ export function FeaturedProjects() {
               key={project.slug}
               className={index % 2 === 1 ? "md:mt-12" : ""}
             >
-              <ProjectCard project={project} priority={index === 0} />
+              <ProjectCard
+                project={project}
+                visual={renderProjectVisualSlot(project, {
+                  priority: index === 0,
+                })}
+                techTags={renderProjectTechTags(project.tags, 3, {
+                  useSprite: true,
+                })}
+              />
             </div>
           ))}
         </StaggerGrid>

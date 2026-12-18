@@ -141,7 +141,7 @@ describe("BorealAtmosphereContext split & static SVG layers", () => {
           <StrengthController />
           <StateObserver />
           <Profiler id="project-card" onRender={projectCardRenders}>
-            <ProjectCard project={sampleProject} />
+            <ProjectCard project={sampleProject} techTags={null} />
           </Profiler>
           <Profiler id="atmosphere-sync" onRender={syncRenders}>
             <ProjectAtmosphereSync slug={sampleProject.slug} />

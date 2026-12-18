@@ -1,8 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import type { Project, ProjectDomain } from "@/content/projects";
-import { ProjectGrid } from "@/components/ProjectGrid";
+import { Fragment, useState, type ReactNode } from "react";
+import type { ProjectDomain } from "@/content/projects";
 
 type Filter = "all" | ProjectDomain;
 
@@ -14,15 +13,25 @@ const filters: { value: Filter; label: string }[] = [
   { value: "Coursework", label: "Coursework" },
 ];
 
-interface ProjectsFilterProps {
-  projects: Project[];
+export interface ProjectFilterItem {
+  slug: string;
+  domain: ProjectDomain;
+  hasVisual: boolean;
+  node: ReactNode;
 }
 
-export function ProjectsFilter({ projects }: ProjectsFilterProps) {
+interface ProjectsFilterProps {
+  items: ProjectFilterItem[];
+}
+
+export function ProjectsFilter({ items }: ProjectsFilterProps) {
   const [filter, setFilter] = useState<Filter>("all");
 
   const filtered =
-    filter === "all" ? projects : projects.filter((p) => p.domain === filter);
+    filter === "all" ? items : items.filter((item) => item.domain === filter);
+  const visualItems = filtered.filter((item) => item.hasVisual);
+  const textOnlyItems = filtered.filter((item) => !item.hasVisual);
+  const showDivider = visualItems.length > 0 && textOnlyItems.length > 0;
 
   return (
     <>
@@ -35,8 +44,8 @@ export function ProjectsFilter({ projects }: ProjectsFilterProps) {
           const isActive = filter === value;
           const count =
             value === "all"
-              ? projects.length
-              : projects.filter((p) => p.domain === value).length;
+              ? items.length
+              : items.filter((item) => item.domain === value).length;
 
           return (
             <button
@@ -60,7 +69,37 @@ export function ProjectsFilter({ projects }: ProjectsFilterProps) {
       </div>
 
       {filtered.length > 0 ? (
-        <ProjectGrid projects={filtered} />
+        <div className="space-y-12">
+          {visualItems.length > 0 ? (
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+              {visualItems.map((item) => (
+                <Fragment key={item.slug}>{item.node}</Fragment>
+              ))}
+            </div>
+          ) : null}
+
+          {textOnlyItems.length > 0 ? (
+            <div>
+              {showDivider ? (
+                <div className="mb-5 flex items-center gap-4">
+                  <span className="shrink-0 font-mono text-[13px] font-medium uppercase tracking-[0.08em] text-muted">
+                    Additional Projects &amp; Coursework
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="h-px flex-1 bg-gradient-to-r from-border via-border/60 to-transparent"
+                  />
+                </div>
+              ) : null}
+
+              <div className="space-y-3">
+                {textOnlyItems.map((item) => (
+                  <Fragment key={item.slug}>{item.node}</Fragment>
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </div>
       ) : (
         <div className="editorial-surface p-8 text-center">
           <p className="text-base text-muted">

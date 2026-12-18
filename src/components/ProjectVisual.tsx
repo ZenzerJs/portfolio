@@ -3,7 +3,7 @@ import { ArrowRight } from "lucide-react";
 import type { Project } from "@/content/projects";
 
 interface ProjectVisualProps {
-  project: Project;
+  project: Pick<Project, "title" | "image" | "diagram">;
   priority?: boolean;
   framed?: boolean;
   sizes?: string;

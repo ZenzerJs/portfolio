@@ -1,10 +1,20 @@
 import { ViewTransition } from "react";
 import type { Metadata } from "next";
-import { projects } from "@/content/projects";
-import { ProjectsFilter } from "@/components/ProjectsFilter";
+import { projects, toProjectCardSummary } from "@/content/projects";
+import { ProjectCard } from "@/components/ProjectCard";
+import {
+  renderProjectTechTags,
+  renderProjectVisualSlot,
+} from "@/components/ProjectGrid";
+import { ProjectTextRow } from "@/components/ProjectTextRow";
+import {
+  ProjectsFilter,
+  type ProjectFilterItem,
+} from "@/components/ProjectsFilter";
 import { Footer } from "@/components/layout/Footer";
 import { SidebarNav } from "@/components/layout/SidebarNav";
 import { SectionHeader } from "@/components/ui/SectionHeader";
+import { TechIconSprite } from "@/components/ui/TechIcon";
 import { siteConfig } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -28,8 +38,40 @@ export const metadata: Metadata = {
 };
 
 export default function ProjectsPage() {
+  const summaries = projects.map(toProjectCardSummary);
+  const spriteNames = summaries.flatMap((summary) =>
+    summary.tags.slice(0, summary.image || summary.diagram ? 3 : 4),
+  );
+
+  const filterItems: ProjectFilterItem[] = summaries.map((summary) => {
+    const hasVisual = Boolean(summary.image || summary.diagram);
+
+    return {
+      slug: summary.slug,
+      domain: summary.domain,
+      hasVisual,
+      node: hasVisual ? (
+        <ProjectCard
+          project={summary}
+          headingAs="h2"
+          visual={renderProjectVisualSlot(summary)}
+          techTags={renderProjectTechTags(summary.tags, 3, { useSprite: true })}
+        />
+      ) : (
+        <ProjectTextRow
+          project={summary}
+          techTags={renderProjectTechTags(summary.tags, 4, {
+            useSprite: true,
+            compact: true,
+          })}
+        />
+      ),
+    };
+  });
+
   return (
     <div className="site-page">
+      <TechIconSprite names={spriteNames} />
       <SidebarNav />
 
       <div className="site-shell">
@@ -53,7 +95,7 @@ export default function ProjectsPage() {
                 title="Projects"
                 subtitle="Complete index of shipped systems, active research, and computer science coursework."
               />
-              <ProjectsFilter projects={projects} />
+              <ProjectsFilter items={filterItems} />
             </div>
           </main>
         </ViewTransition>
