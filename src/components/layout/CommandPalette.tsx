@@ -51,6 +51,7 @@ export function openCommandPalette() {
 
 interface CommandPaletteItem extends CommandSearchItem {
   action: () => void;
+  keepsOpen?: boolean;
   badge?: string;
   badgeTone?: "accent" | "error";
   icon: React.ReactNode;
@@ -71,11 +72,18 @@ const AURORA_LABELS = {
   vivid: "Vivid",
 } as const;
 
-function getFocusableElements(container: HTMLElement): HTMLElement[] {
+export const FOCUSABLE_ELEMENT_SELECTOR =
+  'a[href]:not([tabindex="-1"]), button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])';
+
+export function getFocusableElements(
+  container: Pick<HTMLElement, "querySelectorAll">,
+): HTMLElement[] {
   return Array.from(
-    container.querySelectorAll<HTMLElement>(
-      'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
-    ),
+    container.querySelectorAll<HTMLElement>(FOCUSABLE_ELEMENT_SELECTOR),
+  ).filter(
+    (element) =>
+      element.getAttribute?.("tabindex") !== "-1" &&
+      (typeof element.tabIndex !== "number" || element.tabIndex >= 0),
   );
 }
 
@@ -83,6 +91,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const pathname = usePathname();
   const listboxId = useId();
+  const inputId = useId();
 
   const {
     aurora,
@@ -98,6 +107,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [copyStatus, setCopyStatus] = useState<CopyStatus>("idle");
 
+  const overlayRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
 
@@ -117,6 +127,23 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     const prevFocus = document.activeElement as HTMLElement | null;
     const prevOverflow = document.body.style.overflow;
+    const overlay = overlayRef.current;
+    const modifiedInertElements: HTMLElement[] = [];
+
+    if (overlay) {
+      for (const child of Array.from(document.body.children)) {
+        if (
+          child instanceof HTMLElement &&
+          child !== overlay &&
+          !child.contains(overlay) &&
+          !child.inert
+        ) {
+          child.inert = true;
+          modifiedInertElements.push(child);
+        }
+      }
+    }
+
     document.body.style.overflow = "hidden";
     pauseSmoothScroll();
 
@@ -128,6 +155,9 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
       cancelAnimationFrame(rafId);
       document.body.style.overflow = prevOverflow;
       resumeSmoothScroll();
+      for (const element of modifiedInertElements) {
+        element.inert = false;
+      }
       if (prevFocus && prevFocus.isConnected) {
         prevFocus.focus();
       }
@@ -162,6 +192,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
             <Mail size={16} aria-hidden="true" />
           ),
         action: handleCopyEmail,
+        keepsOpen: true,
       },
       {
         id: "open-resume",
@@ -253,6 +284,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
         icon: <Sparkles size={16} aria-hidden="true" />,
         badge: `${AURORA_LABELS[aurora]} · ${auroraStrength}%`,
         action: cycleAurora,
+        keepsOpen: true,
       },
       {
         id: "toggle-snow",
@@ -263,6 +295,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
         icon: <Snowflake size={16} aria-hidden="true" />,
         badge: snow === "flurry" ? "On" : "Off",
         action: toggleSnow,
+        keepsOpen: true,
       },
       {
         id: "stoke-hearth",
@@ -273,6 +306,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
         icon: <Flame size={16} aria-hidden="true" />,
         badge: stoked ? "Stoked" : "Calm",
         action: toggleStoked,
+        keepsOpen: true,
       },
     ];
 
@@ -313,6 +347,13 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
     document.getElementById(activeOptionId)?.scrollIntoView({ block: "nearest" });
   }, [activeOptionId]);
 
+  const executeItem = (item: CommandPaletteItem) => {
+    item.action();
+    if (item.keepsOpen) {
+      inputRef.current?.focus();
+    }
+  };
+
   const handleInputKeyDown = (e: React.KeyboardEvent) => {
     const action = resolveCommandPaletteKeyAction(
       e.key,
@@ -328,7 +369,10 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
       setActiveIndex(action.nextIndex);
     } else if (action.type === "select") {
       e.preventDefault();
-      filteredItems[action.index]?.action();
+      const selected = filteredItems[action.index];
+      if (selected) {
+        executeItem(selected);
+      }
     }
   };
 
@@ -367,6 +411,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <div
+      ref={overlayRef}
       className="fixed inset-0 z-[70] flex items-start justify-center bg-[#050a14]/72 px-4 pt-[min(14vh,7rem)] backdrop-blur-sm"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
@@ -396,8 +441,12 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
             className="shrink-0 text-muted"
             aria-hidden="true"
           />
+          <label htmlFor={inputId} className="sr-only">
+            Search commands, projects, and sections
+          </label>
           <input
             ref={inputRef}
+            id={inputId}
             role="combobox"
             aria-expanded="true"
             aria-controls={listboxId}
@@ -452,9 +501,19 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
 
               if (groupItems.length === 0) return null;
 
+              const groupLabelId = `${listboxId}-group-${group.id}`;
+
               return (
-                <div key={group.id} className="mb-2 last:mb-0">
-                  <div className="px-3 pb-1 pt-2 font-mono text-[13px] font-medium uppercase tracking-wider text-muted">
+                <div
+                  key={group.id}
+                  role="group"
+                  aria-labelledby={groupLabelId}
+                  className="mb-2 last:mb-0"
+                >
+                  <div
+                    id={groupLabelId}
+                    className="px-3 pb-1 pt-2 font-mono text-[13px] font-medium uppercase tracking-wider text-muted"
+                  >
                     {group.label}
                   </div>
                   <div className="flex flex-col gap-1">
@@ -465,9 +524,11 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
                           key={item.id}
                           type="button"
                           role="option"
+                          tabIndex={-1}
                           id={`cmd-option-${item.id}`}
                           aria-selected={isActive}
-                          onClick={() => item.action()}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => executeItem(item)}
                           onMouseEnter={() => setActiveIndex(flatIndex)}
                           className={`group flex min-h-11 w-full cursor-pointer items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition-colors ${
                             isActive
