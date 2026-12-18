@@ -37,10 +37,10 @@ describe("Unified focus-ring architecture", () => {
     expect(hoverMediaMatch![1]).not.toContain(":focus-visible");
   });
 
-  it("wires focus-ring-container and focus-ring-target on ProjectCard, ProjectGrid, and ProjectShowcaseStage", () => {
+  it("wires focus-ring-container and focus-ring-target on ProjectCard, ProjectTextRow, and ProjectShowcaseStage", () => {
     for (const file of [
       "src/components/ProjectCard.tsx",
-      "src/components/ProjectGrid.tsx",
+      "src/components/ProjectTextRow.tsx",
       "src/components/case-studies/ProjectShowcaseStage.tsx",
     ]) {
       const source = readSource(file);
@@ -58,7 +58,7 @@ describe("Unified focus-ring architecture", () => {
 
   it("removes focus:outline-none from CommandPalette combobox input", () => {
     const commandPalette = readSource(
-      "src/components/layout/CommandPalette.tsx",
+      "src/components/layout/CommandPaletteDialog.tsx",
     );
     expect(commandPalette).not.toContain("focus:outline-none");
     expect(commandPalette).toContain("command-palette-input");

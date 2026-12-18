@@ -22,7 +22,11 @@ import {
   type InertableElement,
 } from "@/components/layout/sidebarNavLogic";
 import { getTechIconInfo } from "@/components/ui/TechIcon";
-import { projects } from "@/content/projects";
+import { projects, toProjectCardSummary } from "@/content/projects";
+import {
+  commandPaletteProjects,
+  toCommandPaletteProject,
+} from "@/content/projectSearchIndex";
 import {
   aboutContent,
   educationEntries,
@@ -350,6 +354,87 @@ describe("Verified Projects & Portfolio Data Integrity", () => {
         ).not.toMatch(/\blive\b/i);
       }
     }
+  });
+});
+
+describe("Slim DTO Projection & CommandPalette 5-Field Search Index", () => {
+  const ALLOWED_CARD_KEYS = new Set([
+    "slug",
+    "title",
+    "oneLiner",
+    "domain",
+    "metric",
+    "architectureMoat",
+    "tags",
+    "repoUrl",
+    "liveUrl",
+    "image",
+    "diagram",
+  ]);
+  const EXCLUDED_CARD_KEYS = [
+    "overview",
+    "highlights",
+    "whatIBuilt",
+    "stackSummary",
+    "bohrUrl",
+    "calendarUrl",
+  ] as const;
+
+  it("projects only allowed card fields and strips case-study narrative and course URL fields", () => {
+    for (const project of projects) {
+      const summary = toProjectCardSummary(project);
+      const keys = Object.keys(summary);
+
+      for (const key of keys) {
+        expect(
+          ALLOWED_CARD_KEYS.has(key),
+          `Unexpected key "${key}" in ProjectCardSummary for ${project.slug}`,
+        ).toBe(true);
+      }
+
+      for (const excluded of EXCLUDED_CARD_KEYS) {
+        expect(
+          excluded in summary,
+          `Excluded key "${excluded}" leaked into ProjectCardSummary for ${project.slug}`,
+        ).toBe(false);
+      }
+
+      expect(summary.slug).toBe(project.slug);
+      expect(summary.title).toBe(project.title);
+      expect(summary.oneLiner).toBe(project.oneLiner);
+      expect(summary.domain).toBe(project.domain);
+      expect(summary.metric).toBe(project.metric);
+      expect(summary.architectureMoat).toBe(project.architectureMoat);
+      expect(summary.tags).toEqual(project.tags);
+    }
+  });
+
+  it("keeps standalone 5-field commandPaletteProjects strictly synced with projects without importing courses.ts", () => {
+    expect(commandPaletteProjects).toHaveLength(projects.length);
+
+    for (let i = 0; i < projects.length; i += 1) {
+      const entry = commandPaletteProjects[i];
+      const expected = toCommandPaletteProject(projects[i]);
+
+      expect(Object.keys(entry).sort()).toEqual([
+        "domain",
+        "metric",
+        "slug",
+        "tags",
+        "title",
+      ]);
+      expect(entry).toEqual(expected);
+    }
+
+    const searchIndexPath = path.resolve(
+      process.cwd(),
+      "src/content/projectSearchIndex.ts",
+    );
+    const source = fs.readFileSync(searchIndexPath, "utf8");
+    expect(source).not.toContain("data/courses");
+    expect(source).not.toContain("laurierCourses");
+    expect(source).not.toContain("whatIBuilt");
+    expect(source).not.toContain("overview");
   });
 });
 
