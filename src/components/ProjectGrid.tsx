@@ -42,7 +42,7 @@ export function ProjectGrid({ projects }: ProjectGridProps) {
             {textOnlyProjects.map((project) => (
               <article
                 key={project.slug}
-                className="editorial-surface slot-trigger group relative flex flex-col gap-4 overflow-hidden p-5 transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-border-hover sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6 sm:py-5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
+                className="editorial-surface focus-ring-container slot-trigger group relative flex flex-col gap-4 overflow-hidden p-5 transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-border-hover sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6 sm:py-5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
               >
                 <span
                   aria-hidden="true"
@@ -52,7 +52,7 @@ export function ProjectGrid({ projects }: ProjectGridProps) {
                 <Link
                   href={`/projects/${project.slug}`}
                   transitionTypes={["nav-forward"]}
-                  className="absolute inset-0 z-10 rounded-[inherit]"
+                  className="focus-ring-target absolute inset-0 z-10 rounded-[inherit]"
                   aria-label={`Read case study: ${project.title}`}
                 />
 

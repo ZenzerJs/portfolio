@@ -411,7 +411,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
             }}
             onKeyDown={handleInputKeyDown}
             placeholder="Search commands, projects, sections..."
-            className="min-h-12 w-full bg-transparent px-3 text-sm text-foreground placeholder:text-muted focus:outline-none"
+            className="command-palette-input min-h-12 w-full bg-transparent px-3 text-sm text-foreground placeholder:text-muted"
           />
           {query ? (
             <button
