@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowUpRight, ExternalLink, Github } from "lucide-react";
 import type { Project } from "@/content/projects";
 import { ProjectVisual } from "@/components/ProjectVisual";
-import { useBorealAtmosphere } from "@/components/boreal/BorealAtmosphereContext";
+import { useBorealAtmosphereActions } from "@/components/boreal/BorealAtmosphereContext";
 import { PROJECT_AURORA_TINTS } from "@/components/boreal/types";
 import { SlotRollText } from "@/components/ui/SlotRollText";
 import { TechIcon } from "@/components/ui/TechIcon";
@@ -23,7 +23,7 @@ export function ProjectCard({
   priority = false,
   headingAs = "h3",
 }: ProjectCardProps) {
-  const { setAuroraTint } = useBorealAtmosphere();
+  const { setAuroraTint } = useBorealAtmosphereActions();
   const hasVisual = Boolean(project.image || project.diagram);
   const Heading = headingAs;
   const projectTint = PROJECT_AURORA_TINTS[project.slug] ?? null;
