@@ -61,7 +61,7 @@ export function ProjectCard({
       onFocus={handleActivateTint}
       onMouseLeave={handleResetTint}
       onBlur={handleBlur}
-      className={`project-card slot-trigger group relative flex flex-col overflow-hidden transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
+      className={`project-card focus-ring-container slot-trigger group relative flex flex-col overflow-hidden transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
         featuredLead && hasVisual ? "lg:grid lg:grid-cols-[1.15fr_1fr]" : ""
       }`}
     >
@@ -74,7 +74,7 @@ export function ProjectCard({
       <Link
         href={`/projects/${project.slug}`}
         transitionTypes={["nav-forward"]}
-        className="absolute inset-0 z-10 rounded-[inherit]"
+        className="focus-ring-target absolute inset-0 z-10 rounded-[inherit]"
         aria-label={`Read case study: ${project.title}`}
       />
 

@@ -47,7 +47,7 @@ export function ProjectShowcaseStage({ project }: ProjectShowcaseStageProps) {
   );
 
   return (
-    <div className="glass-panel overflow-hidden rounded-xl">
+    <div className="glass-panel focus-ring-container overflow-hidden rounded-xl">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-white/[0.03] px-4 py-2.5">
         <div className="flex min-w-0 items-center gap-2.5">
           <span
@@ -73,7 +73,7 @@ export function ProjectShowcaseStage({ project }: ProjectShowcaseStageProps) {
           href={targetUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="group/stage block cursor-pointer"
+          className="focus-ring-target group/stage block cursor-pointer"
         >
           <div aria-hidden="true">{visualNode}</div>
           <div className="flex min-h-11 items-center justify-between gap-3 border-t border-white/10 bg-white/[0.03] px-4 py-2.5 font-mono text-[13px] text-soft transition-colors group-hover/stage:text-accent">

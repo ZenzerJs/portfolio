@@ -13,7 +13,7 @@ interface ProjectTextRowProps {
 
 export function ProjectTextRow({ project, techTags }: ProjectTextRowProps) {
   return (
-    <article className="editorial-surface slot-trigger group relative flex flex-col gap-4 overflow-hidden p-5 transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-border-hover sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6 sm:py-5 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+    <article className="editorial-surface focus-ring-container slot-trigger group relative flex flex-col gap-4 overflow-hidden p-5 transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-border-hover sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6 sm:py-5 motion-reduce:transition-none motion-reduce:hover:translate-y-0">
       <span
         aria-hidden="true"
         className="card-top-sheen pointer-events-none absolute inset-x-0 top-0 z-20 h-px group-hover:opacity-100 group-focus-within:opacity-100"
@@ -22,7 +22,7 @@ export function ProjectTextRow({ project, techTags }: ProjectTextRowProps) {
       <Link
         href={`/projects/${project.slug}`}
         transitionTypes={["nav-forward"]}
-        className="absolute inset-0 z-10 rounded-[inherit]"
+        className="focus-ring-target absolute inset-0 z-10 rounded-[inherit]"
         aria-label={`Read case study: ${project.title}`}
       />
 
