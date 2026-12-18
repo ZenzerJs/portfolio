@@ -11,6 +11,12 @@ import {
   resolveCommandPaletteKeyAction,
   type CommandSearchItem,
 } from "@/components/layout/commandPaletteLogic";
+import {
+  applyInertToElements,
+  resolveFocusTrapTarget,
+  shouldRestoreMenuFocus,
+  type InertableElement,
+} from "@/components/layout/sidebarNavLogic";
 import { getTechIconInfo } from "@/components/ui/TechIcon";
 import { projects } from "@/content/projects";
 import {
@@ -292,5 +298,64 @@ describe("Verified Projects & Portfolio Data Integrity", () => {
         ).not.toMatch(/\blive\b/i);
       }
     }
+  });
+});
+
+describe("SidebarNav Mobile Drawer Logic (@/components/layout/sidebarNavLogic)", () => {
+  it("cycles focus within the drawer including the leading close button on Tab and Shift+Tab", () => {
+    const focusables = ["close-btn", "nav-top", "nav-work", "resume-link"];
+
+    // Empty container returns null
+    expect(resolveFocusTrapTarget([], null, false)).toBeNull();
+
+    // Outside focus pulls into first (Tab) or last (Shift+Tab)
+    expect(resolveFocusTrapTarget(focusables, null, false)).toBe("close-btn");
+    expect(resolveFocusTrapTarget(focusables, null, true)).toBe("resume-link");
+    expect(resolveFocusTrapTarget(focusables, "outside-el", false)).toBe("close-btn");
+    expect(resolveFocusTrapTarget(focusables, "outside-el", true)).toBe("resume-link");
+
+    // Boundary wrapping
+    expect(resolveFocusTrapTarget(focusables, "close-btn", true)).toBe("resume-link");
+    expect(resolveFocusTrapTarget(focusables, "resume-link", false)).toBe("close-btn");
+
+    // Middle items allow default browser traversal
+    expect(resolveFocusTrapTarget(focusables, "close-btn", false)).toBeNull();
+    expect(resolveFocusTrapTarget(focusables, "nav-top", false)).toBeNull();
+    expect(resolveFocusTrapTarget(focusables, "nav-work", true)).toBeNull();
+    expect(resolveFocusTrapTarget(focusables, "resume-link", true)).toBeNull();
+  });
+
+  it("marks occluded landmarks inert and idempotently restores their prior inert state", () => {
+    const siteShell: InertableElement = { inert: false };
+    const skipLink: InertableElement = { inert: false };
+    const alreadyInert: InertableElement = { inert: true };
+
+    const restore = applyInertToElements([
+      siteShell,
+      skipLink,
+      siteShell, // duplicate should not overwrite saved prior state
+      alreadyInert,
+    ]);
+
+    expect(siteShell.inert).toBe(true);
+    expect(skipLink.inert).toBe(true);
+    expect(alreadyInert.inert).toBe(true);
+
+    restore();
+    expect(siteShell.inert).toBe(false);
+    expect(skipLink.inert).toBe(false);
+    expect(alreadyInert.inert).toBe(true);
+
+    // Subsequent restore calls are no-ops and do not clobber later mutations
+    siteShell.inert = true;
+    restore();
+    expect(siteShell.inert).toBe(true);
+  });
+
+  it("restores focus to the mobile menu button only when requested on mobile viewports", () => {
+    expect(shouldRestoreMenuFocus(true, false)).toBe(true);
+    expect(shouldRestoreMenuFocus(true, true)).toBe(false);
+    expect(shouldRestoreMenuFocus(false, false)).toBe(false);
+    expect(shouldRestoreMenuFocus(false, true)).toBe(false);
   });
 });
