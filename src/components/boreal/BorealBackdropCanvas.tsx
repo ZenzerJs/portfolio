@@ -292,6 +292,7 @@ export function BorealBackdropCanvas() {
     auroraStrengthRef,
     stokedRef,
     snowRef,
+    motionPausedRef,
     auroraTintRef,
     subscribeAtmosphereChange,
   } = useBorealAtmosphereActions();
@@ -725,7 +726,7 @@ export function BorealBackdropCanvas() {
     };
 
     const loop = (now: number) => {
-      if (document.hidden || motionQuery.matches) {
+      if (document.hidden || motionPausedRef.current || motionQuery.matches) {
         rafId = 0;
         return;
       }
@@ -743,7 +744,7 @@ export function BorealBackdropCanvas() {
       }
       lastTime = performance.now();
       lastRenderTime = -Infinity;
-      if (motionQuery.matches) {
+      if (motionPausedRef.current || motionQuery.matches) {
         render(lastTime, true);
       } else if (!document.hidden) {
         rafId = requestAnimationFrame(loop);
@@ -789,12 +790,18 @@ export function BorealBackdropCanvas() {
     };
 
     redrawStaticRef.current = () => {
-      if (motionQuery.matches) {
+      if (motionPausedRef.current || motionQuery.matches) {
         render(performance.now(), true);
       }
     };
 
+    let wasPaused = motionPausedRef.current;
     const unsubscribeAtmosphere = subscribeAtmosphereChange(() => {
+      if (wasPaused !== motionPausedRef.current) {
+        wasPaused = motionPausedRef.current;
+        startOrRenderStatic();
+        return;
+      }
       redrawStaticRef.current?.();
     });
 
@@ -844,6 +851,7 @@ export function BorealBackdropCanvas() {
     auroraStrengthRef,
     auroraTintRef,
     snowRef,
+    motionPausedRef,
     stokedRef,
     subscribeAtmosphereChange,
   ]);

@@ -18,6 +18,7 @@ export interface BorealHeroStageProps {
   auroraStrength: number;
   snow: SnowMode;
   stoked: boolean;
+  motionPaused?: boolean;
   onStokeCabin: () => void;
   children: ReactNode;
   className?: string;
@@ -54,6 +55,7 @@ export function BorealHeroStage({
   auroraStrength,
   snow,
   stoked,
+  motionPaused = false,
   onStokeCabin,
   children,
   className = "",
@@ -66,6 +68,7 @@ export function BorealHeroStage({
 
   const snowRef = useRef(snow);
   const stokedStateRef = useRef(stoked);
+  const motionPausedRef = useRef(motionPaused);
   const isStageVisibleRef = useRef(true);
   const syncFgSnowRef = useRef<(() => void) | null>(null);
   const hasInteractedStokeRef = useRef(false);
@@ -78,6 +81,11 @@ export function BorealHeroStage({
     snowRef.current = snow;
     syncFgSnowRef.current?.();
   }, [snow]);
+
+  useEffect(() => {
+    motionPausedRef.current = motionPaused;
+    syncFgSnowRef.current?.();
+  }, [motionPaused]);
 
   useEffect(() => {
     stokedStateRef.current = stoked;
@@ -358,6 +366,7 @@ export function BorealHeroStage({
       snowRef.current === "flurry" &&
       isStageVisibleRef.current &&
       !document.hidden &&
+      !motionPausedRef.current &&
       !motionQuery.matches;
 
     const stopLoop = () => {
@@ -606,6 +615,7 @@ export function BorealHeroStage({
           aurora={aurora}
           auroraStrength={auroraStrength}
           stoked={stoked}
+          motionPaused={motionPaused}
           onStokeCabin={handleStokeCabin}
           className="h-full w-full"
         />

@@ -163,6 +163,34 @@ describe("Command Palette Logic (@/components/layout/commandPaletteLogic)", () =
     }
   });
 
+  it("matches ambient motion pause commands by motion, pause, stop, and accessibility keywords", () => {
+    const motionItems: CommandSearchItem[] = [
+      {
+        id: "toggle-motion",
+        group: "atmosphere",
+        label: "Pause Ambient Motion",
+        subtitle: "Pause or resume aurora, snow, and smoke",
+        keywords: [
+          "motion",
+          "pause",
+          "resume",
+          "play",
+          "stop",
+          "animation",
+          "animations",
+          "reduced",
+          "accessibility",
+          "a11y",
+          "atmosphere",
+        ],
+      },
+    ];
+
+    for (const query of ["motion", "pause", "stop", "accessibility", "atmosphere motion"]) {
+      expect(filterCommandItems(motionItems, query)).toHaveLength(1);
+    }
+  });
+
   it("excludes tabindex=-1 listbox options from focusable modal elements while preserving active controls", () => {
     for (const part of FOCUSABLE_ELEMENT_SELECTOR.split(",").map((s) => s.trim())) {
       expect(part).toContain(':not([tabindex="-1"])');

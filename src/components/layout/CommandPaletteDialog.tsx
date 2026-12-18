@@ -20,6 +20,8 @@ import {
   Hash,
   Linkedin,
   Mail,
+  Pause,
+  Play,
   Search,
   Snowflake,
   Sparkles,
@@ -79,6 +81,9 @@ export function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
     toggleSnow,
     stoked,
     toggleStoked,
+    motionPaused,
+    osReducedMotion,
+    toggleMotionPaused,
   } = useBorealAtmosphere();
 
   const [query, setQuery] = useState("");
@@ -288,6 +293,39 @@ export function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
         action: toggleStoked,
         keepsOpen: true,
       },
+      {
+        id: "toggle-motion",
+        group: "atmosphere",
+        label: motionPaused ? "Resume Ambient Motion" : "Pause Ambient Motion",
+        subtitle: osReducedMotion
+          ? "Paused by system reduced-motion setting"
+          : "Pause or resume aurora, snow, and smoke",
+        keywords: [
+          "motion",
+          "pause",
+          "resume",
+          "play",
+          "stop",
+          "animation",
+          "animations",
+          "reduced",
+          "accessibility",
+          "a11y",
+          "atmosphere",
+        ],
+        icon: motionPaused ? (
+          <Pause size={16} aria-hidden="true" />
+        ) : (
+          <Play size={16} aria-hidden="true" />
+        ),
+        badge: osReducedMotion
+          ? "Paused (OS)"
+          : motionPaused
+            ? "Paused"
+            : "Playing",
+        action: toggleMotionPaused,
+        keepsOpen: true,
+      },
     ];
 
     const allItems: CommandPaletteItem[] = [
@@ -304,6 +342,9 @@ export function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
     copyStatus,
     cycleAurora,
     handleCopyEmail,
+    motionPaused,
+    osReducedMotion,
+    toggleMotionPaused,
     onClose,
     pathname,
     query,
