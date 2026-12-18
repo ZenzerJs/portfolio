@@ -7,6 +7,10 @@ import {
   getProjectAuroraTint,
 } from "@/components/boreal/types";
 import {
+  FOCUSABLE_ELEMENT_SELECTOR,
+  getFocusableElements,
+} from "@/components/layout/CommandPalette";
+import {
   filterCommandItems,
   resolveCommandPaletteKeyAction,
   type CommandSearchItem,
@@ -147,6 +151,54 @@ describe("Command Palette Logic (@/components/layout/commandPaletteLogic)", () =
       expect(upFromHigh.nextIndex).toBeGreaterThanOrEqual(0);
       expect(upFromHigh.nextIndex).toBeLessThan(3);
     }
+  });
+
+  it("excludes tabindex=-1 listbox options from focusable modal elements while preserving active controls", () => {
+    for (const part of FOCUSABLE_ELEMENT_SELECTOR.split(",").map((s) => s.trim())) {
+      expect(part).toContain(':not([tabindex="-1"])');
+    }
+
+    const comboboxInput = {
+      tagName: "INPUT",
+      tabIndex: 0,
+      getAttribute: (name: string) => (name === "role" ? "combobox" : null),
+    } as unknown as HTMLElement;
+
+    const clearButton = {
+      tagName: "BUTTON",
+      tabIndex: 0,
+      getAttribute: (name: string) => (name === "aria-label" ? "Clear search" : null),
+    } as unknown as HTMLElement;
+
+    const optionButtonByAttr = {
+      tagName: "BUTTON",
+      tabIndex: 0,
+      getAttribute: (name: string) =>
+        name === "tabindex" ? "-1" : name === "role" ? "option" : null,
+    } as unknown as HTMLElement;
+
+    const optionButtonByProp = {
+      tagName: "BUTTON",
+      tabIndex: -1,
+      getAttribute: (name: string) => (name === "role" ? "option" : null),
+    } as unknown as HTMLElement;
+
+    let receivedSelector = "";
+    const mockDialog = {
+      querySelectorAll: ((selector: string) => {
+        receivedSelector = selector;
+        return [
+          comboboxInput,
+          clearButton,
+          optionButtonByAttr,
+          optionButtonByProp,
+        ];
+      }) as unknown as HTMLElement["querySelectorAll"],
+    };
+
+    const focusables = getFocusableElements(mockDialog);
+    expect(receivedSelector).toBe(FOCUSABLE_ELEMENT_SELECTOR);
+    expect(focusables).toEqual([comboboxInput, clearButton]);
   });
 });
 
