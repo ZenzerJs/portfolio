@@ -91,3 +91,19 @@ export function resolveCommandPaletteKeyAction(
       return { type: "none" };
   }
 }
+
+export const FOCUSABLE_ELEMENT_SELECTOR =
+  'a[href]:not([tabindex="-1"]), button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])';
+
+export function getFocusableElements(
+  container: Pick<HTMLElement, "querySelectorAll">,
+): HTMLElement[] {
+  return Array.from(
+    container.querySelectorAll<HTMLElement>(FOCUSABLE_ELEMENT_SELECTOR),
+  ).filter(
+    (element) =>
+      element.getAttribute?.("tabindex") !== "-1" &&
+      (typeof element.tabIndex !== "number" || element.tabIndex >= 0),
+  );
+}
+

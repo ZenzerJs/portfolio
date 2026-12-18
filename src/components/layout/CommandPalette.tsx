@@ -2,6 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
+export {
+  FOCUSABLE_ELEMENT_SELECTOR,
+  getFocusableElements,
+} from "./commandPaletteLogic";
 
 export const OPEN_COMMAND_PALETTE_EVENT = "boreal:open-command-palette";
 
