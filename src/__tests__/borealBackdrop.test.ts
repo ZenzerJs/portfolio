@@ -1,0 +1,100 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  FRAG_SHADER,
+  GL_RESOLUTION_SCALE,
+  MIN_FRAME_INTERVAL_MS,
+  SNOW_ALPHA_STYLES,
+  SNOW_LINE_WIDTHS,
+  STAR_ALPHA_BUCKETS,
+  STAR_TINTS,
+  TARGET_FPS,
+} from "@/components/boreal/BorealBackdropCanvas";
+
+describe("BorealBackdropCanvas performance budget", () => {
+  it("renders WebGL at 0.5x CSS resolution (518,400 pixels at 1920x1080)", () => {
+    expect(GL_RESOLUTION_SCALE).toBe(0.5);
+    const width = Math.round(1920 * GL_RESOLUTION_SCALE);
+    const height = Math.round(1080 * GL_RESOLUTION_SCALE);
+    expect(width).toBe(960);
+    expect(height).toBe(540);
+    expect(width * height).toBe(518_400);
+  });
+
+  it("uses 3 FBM octaves and stays at or below 14.0M noise() calls per 1080p frame and 420M/s at 30fps", () => {
+    const octaveMatch = FRAG_SHADER.match(
+      /for\s*\(\s*int\s+i\s*=\s*0\s*;\s*i\s*<\s*(\d+)\s*;\s*i\+\+\s*\)/,
+    );
+    expect(octaveMatch).not.toBeNull();
+    const octaves = Number(octaveMatch![1]);
+    expect(octaves).toBe(3);
+
+    // 3 direct fbm() calls in main() + 2 inside waveRibbon() invoked 3 times = 9 fbm() calls/pixel
+    const fbmCallsInWaveRibbon = (
+      FRAG_SHADER.split("float waveRibbon")[1]
+        .split("void main")[0]
+        .match(/\bfbm\(/g) ?? []
+    ).length;
+    const mainBody = FRAG_SHADER.split("void main")[1];
+    const directFbmCallsInMain = (mainBody.match(/\bfbm\(/g) ?? []).length;
+    const waveRibbonCallsInMain = (mainBody.match(/\bwaveRibbon\(/g) ?? [])
+      .length;
+    const totalFbmPerPixel =
+      directFbmCallsInMain + waveRibbonCallsInMain * fbmCallsInWaveRibbon;
+
+    expect(totalFbmPerPixel).toBe(9);
+
+    const noisePerPixel = totalFbmPerPixel * octaves;
+    expect(noisePerPixel).toBe(27);
+
+    const pixels1080p =
+      Math.round(1920 * GL_RESOLUTION_SCALE) *
+      Math.round(1080 * GL_RESOLUTION_SCALE);
+    const noisePerFrame = pixels1080p * noisePerPixel;
+    expect(noisePerFrame).toBe(13_996_800);
+    expect(noisePerFrame).toBeLessThan(15_000_000);
+
+    const noisePerSecondAt30Fps = noisePerFrame * TARGET_FPS;
+    expect(noisePerSecondAt30Fps).toBeLessThanOrEqual(420_000_000);
+  });
+
+  it("caps animation loop at 30fps (minimum 33.3ms interval)", () => {
+    expect(TARGET_FPS).toBe(30);
+    expect(MIN_FRAME_INTERVAL_MS).toBeGreaterThanOrEqual(33.3);
+  });
+
+  it("bounds worst-case desktop hero 2D particle draw calls to 20 or fewer with precomputed snow styles", () => {
+    const maxStarDraws = STAR_TINTS.length * STAR_ALPHA_BUCKETS.length;
+    const maxGlintDraws = 1;
+    const maxSnowStreakDraws =
+      SNOW_ALPHA_STYLES.length * SNOW_LINE_WIDTHS.length;
+    const maxSnowCircleDraws = SNOW_ALPHA_STYLES.length;
+
+    expect(maxStarDraws + maxGlintDraws + maxSnowStreakDraws).toBeLessThanOrEqual(
+      20,
+    );
+    expect(maxStarDraws + maxGlintDraws + maxSnowCircleDraws).toBeLessThanOrEqual(
+      20,
+    );
+
+    for (const style of SNOW_ALPHA_STYLES) {
+      expect(style).toMatch(/^rgba\(226, 239, 250, 0\.\d+\)$/);
+    }
+  });
+
+  it("caches glCanvas.style.display mutations and avoids per-flake rgba() template allocations", () => {
+    const sourcePath = path.resolve(
+      process.cwd(),
+      "src/components/boreal/BorealBackdropCanvas.tsx",
+    );
+    const source = fs.readFileSync(sourcePath, "utf8");
+
+    // Only setGlDisplay should assign glCanvas.style.display
+    const displayWrites = source.match(/glCanvas\.style\.display\s*=/g) ?? [];
+    expect(displayWrites).toHaveLength(1);
+
+    // No dynamic rgba(226, 239, 250, ${...}) template literal in the snowflake loop
+    expect(source).not.toMatch(/`rgba\(226,\s*239,\s*250,/);
+  });
+});

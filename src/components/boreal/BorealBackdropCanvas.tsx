@@ -8,6 +8,28 @@ import {
 } from "@/components/boreal/BorealAtmosphereContext";
 import { scrollBus } from "@/components/boreal/SmoothScrollProvider";
 
+export const GL_RESOLUTION_SCALE = 0.5;
+export const TARGET_FPS = 30;
+export const MIN_FRAME_INTERVAL_MS = 1000 / TARGET_FPS;
+
+export const STAR_TINTS = [
+  "#f8fafc",
+  "#e0f2fe",
+  "#dbeafe",
+  "#ede9fe",
+  "#ccfbf1",
+] as const;
+
+export const STAR_ALPHA_BUCKETS = [0.34, 0.78] as const;
+
+export const SNOW_ALPHA_STYLES = [
+  "rgba(226, 239, 250, 0.24)",
+  "rgba(226, 239, 250, 0.48)",
+  "rgba(226, 239, 250, 0.74)",
+] as const;
+
+export const SNOW_LINE_WIDTHS = [1.1, 1.95] as const;
+
 interface Star {
   x: number;
   y: number;
@@ -16,7 +38,7 @@ interface Star {
   phase: number;
   speed: number;
   depth: number;
-  tint: string;
+  tintIndex: number;
   glint: boolean;
 }
 
@@ -40,7 +62,7 @@ void main() {
 `;
 
 // Smooth domain-warped FBM Aurora Veil + sweeping Aurora Waves (zero vertical bars)
-const FRAG_SHADER = `
+export const FRAG_SHADER = `
 precision highp float;
 
 uniform float uTime;
@@ -74,7 +96,7 @@ float fbm(vec2 p) {
   float value = 0.0;
   float amp = 0.5;
   mat2 rot = mat2(0.84, -0.54, 0.54, 0.84);
-  for (int i = 0; i < 4; i++) {
+  for (int i = 0; i < 3; i++) {
     value += amp * noise(p);
     p = rot * p * 2.04 + vec2(1.7, 9.2);
     amp *= 0.5;
@@ -171,7 +193,6 @@ function mulberry32(seed: number) {
 
 function createStars(count: number): Star[] {
   const rand = mulberry32(20261119);
-  const tints = ["#f8fafc", "#e0f2fe", "#dbeafe", "#ede9fe", "#ccfbf1"];
   const stars: Star[] = [];
 
   for (let i = 0; i < count; i++) {
@@ -194,7 +215,7 @@ function createStars(count: number): Star[] {
       phase: rand() * Math.PI * 2,
       speed: 0.32 + rand() * 0.8,
       depth: bright ? 1.0 : mid ? 0.62 : 0.32,
-      tint: tints[i % tints.length],
+      tintIndex: i % STAR_TINTS.length,
       glint: bright && i % 2 === 0,
     });
   }
@@ -303,11 +324,41 @@ export function BorealBackdropCanvas() {
     const stars = createStars(isNarrow ? 72 : 132);
     const flakes = createFlakes(isNarrow ? 44 : 92);
 
+    // Preallocated particle batch buffers (zero per-frame allocations)
+    const starBucketCount = STAR_TINTS.length * STAR_ALPHA_BUCKETS.length;
+    const starBuckets = Array.from(
+      { length: starBucketCount },
+      () => new Float32Array(stars.length * 3),
+    );
+    const starBucketCounts = new Uint16Array(starBucketCount);
+    const glintBuffer = new Float32Array(stars.length * 3);
+
+    const snowStreakBucketCount =
+      SNOW_ALPHA_STYLES.length * SNOW_LINE_WIDTHS.length;
+    const snowStreakBuckets = Array.from(
+      { length: snowStreakBucketCount },
+      () => new Float32Array(flakes.length * 2),
+    );
+    const snowStreakCounts = new Uint16Array(snowStreakBucketCount);
+    const snowCircleBuckets = Array.from(
+      { length: SNOW_ALPHA_STYLES.length },
+      () => new Float32Array(flakes.length * 3),
+    );
+    const snowCircleCounts = new Uint16Array(SNOW_ALPHA_STYLES.length);
+
     let width = 0;
     let height = 0;
     let dpr = 1;
     let rafId = 0;
     let contextLost = false;
+    let glDisplay: "block" | "none" | "" = "";
+
+    const setGlDisplay = (next: "block" | "none") => {
+      if (glDisplay !== next) {
+        glDisplay = next;
+        glCanvas.style.display = next;
+      }
+    };
 
     const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
     const currentTint: [number, number, number] = [...DEFAULT_AURORA_TINT];
@@ -397,7 +448,7 @@ export function BorealBackdropCanvas() {
         uPointerLoc = ctx.getUniformLocation(program, "uPointer");
         uTintLoc = ctx.getUniformLocation(program, "uTintColor");
         uStokedLoc = ctx.getUniformLocation(program, "uStoked");
-        glCanvas.style.display = "block";
+        setGlDisplay("block");
         return true;
       } catch {
         return false;
@@ -411,7 +462,7 @@ export function BorealBackdropCanvas() {
       height = window.innerHeight;
       dpr = Math.min(window.devicePixelRatio || 1, 1.25);
 
-      const glScale = Math.min(dpr, 1.0);
+      const glScale = Math.min(dpr, 1.0) * GL_RESOLUTION_SCALE;
       glCanvas.width = Math.max(1, Math.round(width * glScale));
       glCanvas.height = Math.max(1, Math.round(height * glScale));
       if (gl && !contextLost) {
@@ -424,13 +475,15 @@ export function BorealBackdropCanvas() {
     };
 
     let lastTime = performance.now();
+    let lastRenderTime = -Infinity;
     const render = (now: number, isStatic: boolean) => {
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
       const t = isStatic ? 8.5 : now * 0.001;
 
-      pointer.x += (pointer.tx - pointer.x) * (isStatic ? 1 : 0.06);
-      pointer.y += (pointer.ty - pointer.y) * (isStatic ? 1 : 0.06);
+      const pointerLerp = isStatic ? 1 : Math.min(1, dt * 3.7);
+      pointer.x += (pointer.tx - pointer.x) * pointerLerp;
+      pointer.y += (pointer.ty - pointer.y) * pointerLerp;
 
       const targetTint = auroraTintRef.current;
       const tintLerp = isStatic ? 1 : Math.min(1, dt * 4.2);
@@ -452,7 +505,7 @@ export function BorealBackdropCanvas() {
       currentPurpleMix += (targetPurpleMix - currentPurpleMix) * strengthLerp;
 
       if (gl && glProgram && !contextLost) {
-        glCanvas.style.display = "block";
+        setGlDisplay("block");
         gl.useProgram(glProgram);
         gl.uniform1f(uTimeLoc, t);
         gl.uniform2f(uResLoc, glCanvas.width, glCanvas.height);
@@ -471,7 +524,7 @@ export function BorealBackdropCanvas() {
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         skyCtx.clearRect(0, 0, width, height);
       } else {
-        glCanvas.style.display = "none";
+        setGlDisplay("none");
         const sky = skyCtx.createLinearGradient(0, 0, 0, height);
         sky.addColorStop(0, "#050a14");
         sky.addColorStop(1, "#080b12");
@@ -497,7 +550,10 @@ export function BorealBackdropCanvas() {
         skyCtx.fillRect(0, 0, width, height);
       }
 
-      // Draw Stars + Blizzard-to-Airy Snow on 2D Overlay Canvas
+      // Draw Stars + Blizzard-to-Airy Snow on 2D Overlay Canvas (batched by tint & opacity)
+      starBucketCounts.fill(0);
+      let glintCount = 0;
+      const heroFade = 1 - hp * 0.26;
 
       for (let i = 0; i < stars.length; i++) {
         const s = stars[i];
@@ -511,25 +567,61 @@ export function BorealBackdropCanvas() {
           scrollBus.scroll * 0.014 * s.depth;
         if (sy < -6 || sy > height + 6) continue;
 
-        const starAlpha = s.baseAlpha * twinkle * (1 - hp * 0.26);
-        skyCtx.globalAlpha = starAlpha;
-        skyCtx.fillStyle = s.tint;
-        skyCtx.beginPath();
-        skyCtx.arc(sx, sy, s.radius, 0, Math.PI * 2);
-        skyCtx.fill();
+        const alphaBucket = s.baseAlpha * twinkle < 0.55 ? 0 : 1;
+        const bucketIdx = s.tintIndex * STAR_ALPHA_BUCKETS.length + alphaBucket;
+        const offset = starBucketCounts[bucketIdx] * 3;
+        const buf = starBuckets[bucketIdx];
+        buf[offset] = sx;
+        buf[offset + 1] = sy;
+        buf[offset + 2] = s.radius;
+        starBucketCounts[bucketIdx] += 1;
 
         if (s.glint) {
-          skyCtx.globalAlpha = starAlpha * 0.42;
-          skyCtx.strokeStyle = s.tint;
-          skyCtx.lineWidth = 0.75;
-          const arm = s.radius * 3.1;
+          const gOffset = glintCount * 3;
+          glintBuffer[gOffset] = sx;
+          glintBuffer[gOffset + 1] = sy;
+          glintBuffer[gOffset + 2] = s.radius * 3.1;
+          glintCount += 1;
+        }
+      }
+
+      for (let tIdx = 0; tIdx < STAR_TINTS.length; tIdx++) {
+        skyCtx.fillStyle = STAR_TINTS[tIdx];
+        for (let aIdx = 0; aIdx < STAR_ALPHA_BUCKETS.length; aIdx++) {
+          const bucketIdx = tIdx * STAR_ALPHA_BUCKETS.length + aIdx;
+          const count = starBucketCounts[bucketIdx];
+          if (count === 0) continue;
+          const buf = starBuckets[bucketIdx];
+          skyCtx.globalAlpha = STAR_ALPHA_BUCKETS[aIdx] * heroFade;
           skyCtx.beginPath();
+          for (let j = 0; j < count; j++) {
+            const offset = j * 3;
+            const sx = buf[offset];
+            const sy = buf[offset + 1];
+            const r = buf[offset + 2];
+            skyCtx.moveTo(sx + r, sy);
+            skyCtx.arc(sx, sy, r, 0, Math.PI * 2);
+          }
+          skyCtx.fill();
+        }
+      }
+
+      if (glintCount > 0) {
+        skyCtx.globalAlpha = 0.36 * heroFade;
+        skyCtx.strokeStyle = "#f8fafc";
+        skyCtx.lineWidth = 0.75;
+        skyCtx.beginPath();
+        for (let j = 0; j < glintCount; j++) {
+          const offset = j * 3;
+          const sx = glintBuffer[offset];
+          const sy = glintBuffer[offset + 1];
+          const arm = glintBuffer[offset + 2];
           skyCtx.moveTo(sx - arm, sy);
           skyCtx.lineTo(sx + arm, sy);
           skyCtx.moveTo(sx, sy - arm);
           skyCtx.lineTo(sx, sy + arm);
-          skyCtx.stroke();
         }
+        skyCtx.stroke();
       }
       skyCtx.globalAlpha = 1;
 
@@ -546,8 +638,14 @@ export function BorealBackdropCanvas() {
       const vy = baseVy;
       const activeThreshold = 1.0 - hp * 0.55; // 100% squall -> 45% airy snow
       const streakBlend = (1 - hp) * 0.65;
+      const isStreak = streakBlend > 0.08;
 
-      skyCtx.lineCap = "round";
+      if (isStreak) {
+        snowStreakCounts.fill(0);
+      } else {
+        snowCircleCounts.fill(0);
+      }
+
       for (let i = 0; i < flakes.length; i++) {
         const f = flakes[i];
         f.x += (vx * f.speedScale * dt) / Math.max(320, width);
@@ -566,21 +664,64 @@ export function BorealBackdropCanvas() {
         const py = f.y * height;
         const mask = readingColumnMask(px, width, hp);
         const alpha = f.alpha * mask;
+        const alphaBucket = alpha < 0.34 ? 0 : alpha < 0.58 ? 1 : 2;
 
-        if (streakBlend > 0.08) {
-          skyCtx.strokeStyle = `rgba(226, 239, 250, ${alpha.toFixed(3)})`;
-          skyCtx.lineWidth = Math.max(1, f.radius * 0.88);
-          skyCtx.beginPath();
-          skyCtx.moveTo(px, py);
-          skyCtx.lineTo(
-            px - vx * 0.017 * streakBlend,
-            py - vy * 0.017 * streakBlend,
-          );
-          skyCtx.stroke();
+        if (isStreak) {
+          const widthBucket = f.radius < 1.8 ? 0 : 1;
+          const bucketIdx = alphaBucket * SNOW_LINE_WIDTHS.length + widthBucket;
+          const offset = snowStreakCounts[bucketIdx] * 2;
+          const buf = snowStreakBuckets[bucketIdx];
+          buf[offset] = px;
+          buf[offset + 1] = py;
+          snowStreakCounts[bucketIdx] += 1;
         } else {
-          skyCtx.fillStyle = `rgba(226, 239, 250, ${alpha.toFixed(3)})`;
+          const offset = snowCircleCounts[alphaBucket] * 3;
+          const buf = snowCircleBuckets[alphaBucket];
+          buf[offset] = px;
+          buf[offset + 1] = py;
+          buf[offset + 2] = f.radius;
+          snowCircleCounts[alphaBucket] += 1;
+        }
+      }
+
+      if (isStreak) {
+        skyCtx.lineCap = "round";
+        const streakDx = vx * 0.017 * streakBlend;
+        const streakDy = vy * 0.017 * streakBlend;
+        for (let aIdx = 0; aIdx < SNOW_ALPHA_STYLES.length; aIdx++) {
+          skyCtx.strokeStyle = SNOW_ALPHA_STYLES[aIdx];
+          for (let wIdx = 0; wIdx < SNOW_LINE_WIDTHS.length; wIdx++) {
+            const bucketIdx = aIdx * SNOW_LINE_WIDTHS.length + wIdx;
+            const count = snowStreakCounts[bucketIdx];
+            if (count === 0) continue;
+            const buf = snowStreakBuckets[bucketIdx];
+            skyCtx.lineWidth = SNOW_LINE_WIDTHS[wIdx];
+            skyCtx.beginPath();
+            for (let j = 0; j < count; j++) {
+              const offset = j * 2;
+              const px = buf[offset];
+              const py = buf[offset + 1];
+              skyCtx.moveTo(px, py);
+              skyCtx.lineTo(px - streakDx, py - streakDy);
+            }
+            skyCtx.stroke();
+          }
+        }
+      } else {
+        for (let aIdx = 0; aIdx < SNOW_ALPHA_STYLES.length; aIdx++) {
+          const count = snowCircleCounts[aIdx];
+          if (count === 0) continue;
+          const buf = snowCircleBuckets[aIdx];
+          skyCtx.fillStyle = SNOW_ALPHA_STYLES[aIdx];
           skyCtx.beginPath();
-          skyCtx.arc(px, py, f.radius, 0, Math.PI * 2);
+          for (let j = 0; j < count; j++) {
+            const offset = j * 3;
+            const px = buf[offset];
+            const py = buf[offset + 1];
+            const r = buf[offset + 2];
+            skyCtx.moveTo(px + r, py);
+            skyCtx.arc(px, py, r, 0, Math.PI * 2);
+          }
           skyCtx.fill();
         }
       }
@@ -591,7 +732,10 @@ export function BorealBackdropCanvas() {
         rafId = 0;
         return;
       }
-      render(now, false);
+      if (now - lastRenderTime >= MIN_FRAME_INTERVAL_MS) {
+        lastRenderTime = now;
+        render(now, false);
+      }
       rafId = requestAnimationFrame(loop);
     };
 
@@ -601,6 +745,7 @@ export function BorealBackdropCanvas() {
         rafId = 0;
       }
       lastTime = performance.now();
+      lastRenderTime = -Infinity;
       if (motionQuery.matches) {
         render(lastTime, true);
       } else if (!document.hidden) {
