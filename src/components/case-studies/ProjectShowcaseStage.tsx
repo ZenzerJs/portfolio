@@ -73,12 +73,14 @@ export function ProjectShowcaseStage({ project }: ProjectShowcaseStageProps) {
           href={targetUrl}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={`Open ${project.title} (${hostLabel}) in a new tab`}
           className="group/stage block cursor-pointer"
         >
-          {visualNode}
+          <div aria-hidden="true">{visualNode}</div>
           <div className="flex min-h-11 items-center justify-between gap-3 border-t border-white/10 bg-white/[0.03] px-4 py-2.5 font-mono text-[13px] text-soft transition-colors group-hover/stage:text-accent">
             <span className="truncate">{`Click preview to launch ${hostLabel}`}</span>
+            <span className="sr-only">
+              {` — ${project.title} (opens in a new tab)`}
+            </span>
             <ExternalLink
               size={14}
               aria-hidden="true"

@@ -87,10 +87,10 @@ export function EducationSection({
                           href={course.bohrUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          aria-label={`${course.code} course page`}
                           className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 text-sm text-muted transition-colors hover:border-border-hover hover:bg-white/[0.08] hover:text-accent"
                         >
                           <span>Course page</span>
+                          <span className="sr-only">{` for ${course.code}`}</span>
                           <ExternalLink size={14} aria-hidden="true" />
                         </a>
                       ) : null}
@@ -99,10 +99,10 @@ export function EducationSection({
                           href={course.calendarUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          aria-label={`${course.code} Wilfrid Laurier calendar`}
                           className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-3 text-sm text-muted transition-colors hover:border-border-hover hover:bg-white/[0.08] hover:text-accent"
                         >
                           <span>WLU calendar</span>
+                          <span className="sr-only">{` for ${course.code}`}</span>
                           <ExternalLink size={14} aria-hidden="true" />
                         </a>
                       ) : null}
