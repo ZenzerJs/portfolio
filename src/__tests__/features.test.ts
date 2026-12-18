@@ -9,7 +9,7 @@ import {
 import {
   FOCUSABLE_ELEMENT_SELECTOR,
   getFocusableElements,
-} from "@/components/layout/CommandPaletteDialog";
+} from "@/components/layout/CommandPalette";
 import {
   filterCommandItems,
   resolveCommandPaletteKeyAction,

@@ -36,6 +36,7 @@ import { links, navSections, profile } from "@/data/portfolio";
 import { copyTextToClipboard } from "@/lib/clipboard";
 import {
   filterCommandItems,
+  getFocusableElements,
   resolveCommandPaletteKeyAction,
   type CommandGroupId,
   type CommandSearchItem,
@@ -63,21 +64,6 @@ const AURORA_LABELS = {
   balanced: "Balanced",
   vivid: "Vivid",
 } as const;
-
-export const FOCUSABLE_ELEMENT_SELECTOR =
-  'a[href]:not([tabindex="-1"]), button:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])';
-
-export function getFocusableElements(
-  container: Pick<HTMLElement, "querySelectorAll">,
-): HTMLElement[] {
-  return Array.from(
-    container.querySelectorAll<HTMLElement>(FOCUSABLE_ELEMENT_SELECTOR),
-  ).filter(
-    (element) =>
-      element.getAttribute?.("tabindex") !== "-1" &&
-      (typeof element.tabIndex !== "number" || element.tabIndex >= 0),
-  );
-}
 
 export function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
   const router = useRouter();
@@ -224,18 +210,20 @@ export function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
       },
     ];
 
-    const projectItems: CommandPaletteItem[] = commandPaletteProjects.map((project) => ({
-      id: `project-${project.slug}`,
-      group: "projects",
-      label: project.title,
-      subtitle: `${project.metric} · ${project.domain}`,
-      keywords: [project.domain, ...(project.tags ?? []), project.slug],
-      icon: <Code2 size={16} aria-hidden="true" />,
-      action: () => {
-        onClose();
-        router.push(`/projects/${project.slug}`);
-      },
-    }));
+    const projectItems: CommandPaletteItem[] = commandPaletteProjects.map(
+      (project) => ({
+        id: `project-${project.slug}`,
+        group: "projects",
+        label: project.title,
+        subtitle: `${project.metric} · ${project.domain}`,
+        keywords: [project.domain, ...(project.tags ?? []), project.slug],
+        icon: <Code2 size={16} aria-hidden="true" />,
+        action: () => {
+          onClose();
+          router.push(`/projects/${project.slug}`);
+        },
+      }),
+    );
 
     const sectionItems: CommandPaletteItem[] = navSections.map((section) => ({
       id: `section-${section.id}`,
