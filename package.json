@@ -6,9 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
+    "lint": "eslint --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "prepare": "node -e \"if(!process.env.CI && process.env.HUSKY!=='0' && require('node:fs').existsSync('.git') && require('node:fs').existsSync('node_modules/husky')) import('husky').then(m => m.default())\"",
     "generate:boreal-svgs": "node scripts/generate-boreal-svgs.mjs"
   },
   "dependencies": {
@@ -29,8 +30,15 @@
     "eslint": "^9",
     "eslint-config-next": "^16.4.6",
     "happy-dom": "^21.0.4",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0",
     "tailwindcss": "^4",
     "typescript": "^5",
     "vitest": "^5.1.1"
+  },
+  "lint-staged": {
+    "*.{js,jsx,mjs,ts,tsx}": [
+      "eslint --max-warnings 0 --no-warn-ignored"
+    ]
   }
 }
