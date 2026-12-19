@@ -30,37 +30,36 @@ export function ContactSection() {
     gsap.registerPlugin(ScrollTrigger);
 
     const ctx = gsap.context(() => {
-      gsap.fromTo(
+      const arrivalTl = gsap.timeline({
+        scrollTrigger: {
+          trigger: cardEl,
+          start: "top bottom",
+          end: "top 58%",
+          scrub: 0.6,
+          invalidateOnRefresh: true,
+        },
+      });
+
+      arrivalTl.fromTo(
         hairlineEl,
         { scaleX: 0.25, opacity: 0.35 },
         {
           scaleX: 1,
           opacity: 1,
           ease: "none",
-          scrollTrigger: {
-            trigger: cardEl,
-            start: "top bottom",
-            end: "top 58%",
-            scrub: 0.6,
-            invalidateOnRefresh: true,
-          },
         },
+        0,
       );
+
       if (washEl) {
-        gsap.fromTo(
+        arrivalTl.fromTo(
           washEl,
           { opacity: 0.2 },
           {
             opacity: 1,
             ease: "none",
-            scrollTrigger: {
-              trigger: cardEl,
-              start: "top bottom",
-              end: "top 58%",
-              scrub: 0.6,
-              invalidateOnRefresh: true,
-            },
           },
+          0,
         );
       }
     }, cardRef);

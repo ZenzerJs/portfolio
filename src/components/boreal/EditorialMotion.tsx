@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { observeRevealOnce } from "@/lib/revealObserver";
+
+const REVEAL_ROOT_MARGIN = "0px 0px -4% 0px";
 
 interface EditorialRevealProps {
   children: ReactNode;
@@ -23,24 +25,18 @@ export function EditorialReveal({
     const el = ref.current;
     if (!el) return;
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
       return;
     }
 
-    gsap.registerPlugin(ScrollTrigger);
-
-    // Elements already within or above the viewport on mount stay cleanly at rest.
-    const rect = el.getBoundingClientRect();
-    if (rect.top < window.innerHeight * 0.96) {
-      return;
-    }
-
-    const ctx = gsap.context(() => {
-      ScrollTrigger.create({
-        trigger: el,
-        start: "top 96%",
-        once: true,
-        onEnter: () => {
+    const ctx = gsap.context(() => {}, ref);
+    const unobserve = observeRevealOnce(el, {
+      rootMargin: REVEAL_ROOT_MARGIN,
+      onReveal: () => {
+        ctx.add(() => {
           gsap.fromTo(
             el,
             { y, opacity: 0.16 },
@@ -54,14 +50,12 @@ export function EditorialReveal({
               clearProps: "transform,opacity",
             },
           );
-        },
-        onLeave: () => {
-          gsap.set(el, { y: 0, opacity: 1, clearProps: "transform,opacity" });
-        },
-      });
-    }, ref);
+        });
+      },
+    });
 
     return () => {
+      unobserve();
       ctx.revert();
     };
   }, [delay, y]);
@@ -92,29 +86,24 @@ export function StaggerGrid({
     const grid = gridRef.current;
     if (!grid) return;
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
       return;
     }
-
-    gsap.registerPlugin(ScrollTrigger);
 
     const items = Array.from(grid.children).filter(
       (node): node is HTMLElement => node instanceof HTMLElement,
     );
     if (items.length === 0) return;
 
-    const ctx = gsap.context(() => {
-      items.forEach((item, index) => {
-        const rect = item.getBoundingClientRect();
-        if (rect.top < window.innerHeight * 0.96) {
-          return;
-        }
-
-        ScrollTrigger.create({
-          trigger: item,
-          start: "top 96%",
-          once: true,
-          onEnter: () => {
+    const ctx = gsap.context(() => {}, gridRef);
+    const unobserveFns = items.map((item, index) =>
+      observeRevealOnce(item, {
+        rootMargin: REVEAL_ROOT_MARGIN,
+        onReveal: () => {
+          ctx.add(() => {
             gsap.fromTo(
               item,
               { y, opacity: 0.16 },
@@ -128,15 +117,13 @@ export function StaggerGrid({
                 clearProps: "transform,opacity",
               },
             );
-          },
-          onLeave: () => {
-            gsap.set(item, { y: 0, opacity: 1, clearProps: "transform,opacity" });
-          },
-        });
-      });
-    }, gridRef);
+          });
+        },
+      }),
+    );
 
     return () => {
+      for (const unobserve of unobserveFns) unobserve();
       ctx.revert();
     };
   }, [stagger, y]);
