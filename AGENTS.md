@@ -7,3 +7,12 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Local Verification
+
+Before committing or opening a pull request, run the same verification commands executed by the CI `verify` job (`.github/workflows/ci.yml`), in order:
+
+1. `npm run typecheck` — TypeScript type checking (`tsc --noEmit`)
+2. `npm run lint` — ESLint with zero warnings allowed (`eslint --max-warnings 0`)
+3. `npm test` — Vitest unit test suite (`vitest run`)
+4. `npm run build` — Production Next.js build (`next build`)
