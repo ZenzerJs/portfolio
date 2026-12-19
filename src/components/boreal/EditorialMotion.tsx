@@ -1,16 +1,23 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import gsap from "gsap";
-import { observeRevealOnce } from "@/lib/revealObserver";
-
-const REVEAL_ROOT_MARGIN = "0px 0px -4% 0px";
+import {
+  observeOneShotReveal,
+  scheduleRevealCleanup,
+} from "@/lib/revealObserver";
 
 interface EditorialRevealProps {
   children: ReactNode;
   className?: string;
   delay?: number;
   y?: number;
+}
+
+function clearRevealStyles(el: HTMLElement) {
+  el.removeAttribute("data-reveal");
+  el.style.removeProperty("--reveal-y");
+  el.style.removeProperty("--reveal-duration");
+  el.style.removeProperty("--reveal-delay");
 }
 
 export function EditorialReveal({
@@ -25,38 +32,33 @@ export function EditorialReveal({
     const el = ref.current;
     if (!el) return;
 
-    if (
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
+    let cancelCleanup: (() => void) | null = null;
+    const durationMs = 460;
+    const delayMs = Math.round(delay * 1000);
+
+    const unobserve = observeOneShotReveal(
+      el,
+      () => {
+        el.dataset.reveal = "visible";
+        cancelCleanup = scheduleRevealCleanup(el, durationMs, delayMs, () => {
+          clearRevealStyles(el);
+        });
+      },
+      { rootMargin: "0px 0px -4% 0px" },
+    );
+
+    if (!unobserve) {
       return;
     }
 
-    const ctx = gsap.context(() => {}, ref);
-    const unobserve = observeRevealOnce(el, {
-      rootMargin: REVEAL_ROOT_MARGIN,
-      onReveal: () => {
-        ctx.add(() => {
-          gsap.fromTo(
-            el,
-            { y, opacity: 0.16 },
-            {
-              y: 0,
-              opacity: 1,
-              duration: 0.46,
-              delay,
-              ease: "power3.out",
-              overwrite: "auto",
-              clearProps: "transform,opacity",
-            },
-          );
-        });
-      },
-    });
+    el.style.setProperty("--reveal-y", `${y}px`);
+    el.style.setProperty("--reveal-duration", `${durationMs}ms`);
+    el.style.setProperty("--reveal-delay", `${delayMs}ms`);
 
     return () => {
       unobserve();
-      ctx.revert();
+      cancelCleanup?.();
+      clearRevealStyles(el);
     };
   }, [delay, y]);
 
@@ -86,45 +88,49 @@ export function StaggerGrid({
     const grid = gridRef.current;
     if (!grid) return;
 
-    if (
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      return;
-    }
-
     const items = Array.from(grid.children).filter(
       (node): node is HTMLElement => node instanceof HTMLElement,
     );
     if (items.length === 0) return;
 
-    const ctx = gsap.context(() => {}, gridRef);
-    const unobserveFns = items.map((item, index) =>
-      observeRevealOnce(item, {
-        rootMargin: REVEAL_ROOT_MARGIN,
-        onReveal: () => {
-          ctx.add(() => {
-            gsap.fromTo(
-              item,
-              { y, opacity: 0.16 },
-              {
-                y: 0,
-                opacity: 1,
-                duration: 0.46,
-                delay: (index % 2) * stagger,
-                ease: "power3.out",
-                overwrite: "auto",
-                clearProps: "transform,opacity",
-              },
-            );
-          });
+    const cleanups: Array<() => void> = [];
+    const durationMs = 460;
+
+    items.forEach((item, index) => {
+      const delayMs = Math.round((index % 2) * stagger * 1000);
+      let cancelCleanup: (() => void) | null = null;
+
+      const unobserve = observeOneShotReveal(
+        item,
+        () => {
+          item.dataset.reveal = "visible";
+          cancelCleanup = scheduleRevealCleanup(
+            item,
+            durationMs,
+            delayMs,
+            () => {
+              clearRevealStyles(item);
+            },
+          );
         },
-      }),
-    );
+        { rootMargin: "0px 0px -4% 0px" },
+      );
+
+      if (!unobserve) return;
+
+      item.style.setProperty("--reveal-y", `${y}px`);
+      item.style.setProperty("--reveal-duration", `${durationMs}ms`);
+      item.style.setProperty("--reveal-delay", `${delayMs}ms`);
+
+      cleanups.push(() => {
+        unobserve();
+        cancelCleanup?.();
+        clearRevealStyles(item);
+      });
+    });
 
     return () => {
-      for (const unobserve of unobserveFns) unobserve();
-      ctx.revert();
+      for (const fn of cleanups) fn();
     };
   }, [stagger, y]);
 

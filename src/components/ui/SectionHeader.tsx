@@ -1,16 +1,38 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import gsap from "gsap";
-import { observeRevealOnce } from "@/lib/revealObserver";
-
-const SECTION_HEADER_ROOT_MARGIN = "0px 0px -8% 0px";
+import {
+  observeOneShotReveal,
+  scheduleRevealCleanup,
+} from "@/lib/revealObserver";
 
 type SectionHeaderProps = {
   as?: "h1" | "h2";
   title: string;
   subtitle?: string;
 };
+
+function clearHeaderStyles(
+  lineEl: HTMLElement,
+  subEl: HTMLElement | null,
+  ruleEl: HTMLElement,
+) {
+  lineEl.removeAttribute("data-reveal-line");
+  lineEl.style.removeProperty("--reveal-duration");
+  lineEl.style.removeProperty("--reveal-delay");
+
+  if (subEl) {
+    subEl.removeAttribute("data-reveal");
+    subEl.style.removeProperty("--reveal-y");
+    subEl.style.removeProperty("--reveal-opacity");
+    subEl.style.removeProperty("--reveal-duration");
+    subEl.style.removeProperty("--reveal-delay");
+  }
+
+  ruleEl.removeAttribute("data-reveal-rule");
+  ruleEl.style.removeProperty("--reveal-duration");
+  ruleEl.style.removeProperty("--reveal-delay");
+}
 
 export function SectionHeader({
   as = "h2",
@@ -27,66 +49,68 @@ export function SectionHeader({
 
     const headerEl = headerRef.current;
     const lineEl = lineRef.current;
+    const subEl = subRef.current;
     const ruleEl = ruleRef.current;
     if (!headerEl || !lineEl || !ruleEl) return;
 
-    if (
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      return;
+    const cancelCleanups: Array<() => void> = [];
+
+    const unobserve = observeOneShotReveal(
+      headerEl,
+      () => {
+        lineEl.dataset.revealLine = "visible";
+        cancelCleanups.push(
+          scheduleRevealCleanup(lineEl, 650, 0, () => {
+            lineEl.removeAttribute("data-reveal-line");
+            lineEl.style.removeProperty("--reveal-duration");
+            lineEl.style.removeProperty("--reveal-delay");
+          }),
+        );
+
+        if (subEl) {
+          subEl.dataset.reveal = "visible";
+          cancelCleanups.push(
+            scheduleRevealCleanup(subEl, 550, 80, () => {
+              subEl.removeAttribute("data-reveal");
+              subEl.style.removeProperty("--reveal-y");
+              subEl.style.removeProperty("--reveal-opacity");
+              subEl.style.removeProperty("--reveal-duration");
+              subEl.style.removeProperty("--reveal-delay");
+            }),
+          );
+        }
+
+        ruleEl.dataset.revealRule = "visible";
+        cancelCleanups.push(
+          scheduleRevealCleanup(ruleEl, 720, 100, () => {
+            ruleEl.removeAttribute("data-reveal-rule");
+            ruleEl.style.removeProperty("--reveal-duration");
+            ruleEl.style.removeProperty("--reveal-delay");
+          }),
+        );
+      },
+      { rootMargin: "0px 0px -8% 0px" },
+    );
+
+    if (!unobserve) return;
+
+    lineEl.style.setProperty("--reveal-duration", "650ms");
+    lineEl.style.setProperty("--reveal-delay", "0ms");
+
+    if (subEl) {
+      subEl.style.setProperty("--reveal-y", "12px");
+      subEl.style.setProperty("--reveal-opacity", "0.2");
+      subEl.style.setProperty("--reveal-duration", "550ms");
+      subEl.style.setProperty("--reveal-delay", "80ms");
     }
 
-    const ctx = gsap.context(() => {}, headerRef);
-    const unobserve = observeRevealOnce(headerEl, {
-      rootMargin: SECTION_HEADER_ROOT_MARGIN,
-      onReveal: () => {
-        ctx.add(() => {
-          gsap.fromTo(
-            lineEl,
-            { yPercent: 100 },
-            {
-              yPercent: 0,
-              duration: 0.65,
-              ease: "power4.out",
-              overwrite: "auto",
-              clearProps: "transform",
-            },
-          );
-          if (subRef.current) {
-            gsap.fromTo(
-              subRef.current,
-              { y: 12, opacity: 0.2 },
-              {
-                y: 0,
-                opacity: 1,
-                duration: 0.55,
-                delay: 0.08,
-                ease: "power3.out",
-                overwrite: "auto",
-                clearProps: "transform,opacity",
-              },
-            );
-          }
-          gsap.fromTo(
-            ruleEl,
-            { scaleX: 0 },
-            {
-              scaleX: 1,
-              duration: 0.72,
-              delay: 0.1,
-              ease: "power3.out",
-              overwrite: "auto",
-              clearProps: "transform",
-            },
-          );
-        });
-      },
-    });
+    ruleEl.style.setProperty("--reveal-duration", "720ms");
+    ruleEl.style.setProperty("--reveal-delay", "100ms");
 
     return () => {
       unobserve();
-      ctx.revert();
+      for (const cancel of cancelCleanups) cancel();
+      clearHeaderStyles(lineEl, subEl, ruleEl);
     };
   }, [as]);
 

@@ -1,11 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Flame } from "lucide-react";
 import { CabinHorizonSvg } from "@/components/boreal/CabinHorizonSvg";
 import { scrollBus } from "@/components/boreal/SmoothScrollProvider";
+import {
+  loadGsapMotion,
+  type GsapContext,
+  type GsapQuickToFunc,
+  type GsapTimeline,
+} from "@/lib/motionLoader";
 import {
   type AuroraIntensity,
   type SnowMode,
@@ -99,291 +103,292 @@ export function BorealHeroStage({
     const horizonEl = horizonRef.current;
     if (!stageEl || !copyEl || !horizonEl) return;
 
-    const reducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    if (reducedMotion) return;
-
-    gsap.registerPlugin(ScrollTrigger);
-
-    const finePointer = window.matchMedia("(pointer: fine)").matches;
+    let cancelled = false;
+    let ctx: GsapContext | null = null;
     const cleanupFns: Array<() => void> = [];
 
-    const ctx = gsap.context(() => {
-      // Beat 1: Cabin Awakening (0.0s -> 0.95s)
-      const headlineLines = stageEl.querySelectorAll<HTMLElement>(
-        "[data-hero-line]",
-      );
-      const staggerItems = stageEl.querySelectorAll<HTMLElement>(
-        "[data-hero-item]",
-      );
-      const cabinWindows = horizonEl.querySelectorAll(
-        '[data-cabin-part="windows"]',
-      );
-      const hearthSpill = horizonEl.querySelectorAll(
-        '[data-cabin-part="hearth-spill"]',
-      );
+    void loadGsapMotion().then((mod) => {
+      if (cancelled || !mod) return;
+      const { gsap } = mod;
+      const finePointer = window.matchMedia("(pointer: fine)").matches;
 
-      const introTl = gsap.timeline({
-        defaults: { overwrite: "auto" },
-      });
-
-      if (headlineLines.length > 0) {
-        introTl.fromTo(
-          headlineLines,
-          { yPercent: 105 },
-          {
-            yPercent: 0,
-            duration: 0.78,
-            stagger: 0.08,
-            ease: "power4.out",
-            clearProps: "transform",
-          },
-          0,
+      ctx = gsap.context(() => {
+        // Beat 1: Cabin Awakening (0.0s -> 0.95s)
+        const headlineLines = stageEl.querySelectorAll<HTMLElement>(
+          "[data-hero-line]",
         );
-      }
-
-      if (staggerItems.length > 0) {
-        introTl.fromTo(
-          staggerItems,
-          { y: 18, opacity: 0.08 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.54,
-            stagger: 0.06,
-            ease: "power3.out",
-            clearProps: "transform",
-          },
-          0.14,
+        const staggerItems = stageEl.querySelectorAll<HTMLElement>(
+          "[data-hero-item]",
         );
-      }
-
-      if (cabinWindows.length > 0) {
-        introTl.fromTo(
-          cabinWindows,
-          { opacity: 0.55 },
-          {
-            opacity: 1,
-            duration: 0.62,
-            ease: "power2.out",
-            clearProps: "opacity",
-          },
-          0.34,
+        const cabinWindows = horizonEl.querySelectorAll(
+          '[data-cabin-part="windows"]',
         );
-      }
-
-      if (hearthSpill.length > 0) {
-        introTl.fromTo(
-          hearthSpill,
-          { opacity: 0.2 },
-          {
-            opacity: 1,
-            duration: 0.68,
-            ease: "power2.out",
-            clearProps: "opacity",
-          },
-          0.38,
-        );
-      }
-
-      // Beat 2: "Stepping Into the Clearing" — unpinned ScrollTrigger scrub (NO scroll-jacking)
-      const farMountains = horizonEl.querySelector<HTMLElement>(
-        '[data-parallax-layer="far-mountains"]',
-      );
-      const midForest = horizonEl.querySelector<HTMLElement>(
-        '[data-parallax-layer="mid-forest"]',
-      );
-      const cabinClearing = horizonEl.querySelector<HTMLElement>(
-        '[data-parallax-layer="cabin-clearing"]',
-      );
-      const foregroundLeft = horizonEl.querySelector<HTMLElement>(
-        '[data-parallax-layer="foreground-left"]',
-      );
-      const foregroundRight = horizonEl.querySelector<HTMLElement>(
-        '[data-parallax-layer="foreground-right"]',
-      );
-
-      const scrubTl = gsap.timeline({
-        scrollTrigger: {
-          trigger: stageEl,
-          start: "top top",
-          end: "bottom top",
-          scrub: 0.75,
-          invalidateOnRefresh: true,
-        },
-      });
-
-      if (foregroundLeft) {
-        scrubTl.to(
-          foregroundLeft,
-          { x: -26, y: -12, scale: 1.07, ease: "none" },
-          0,
-        );
-      }
-      if (foregroundRight) {
-        scrubTl.to(
-          foregroundRight,
-          { x: 26, y: -12, scale: 1.07, ease: "none" },
-          0,
-        );
-      }
-      if (cabinClearing) {
-        scrubTl.to(
-          cabinClearing,
-          { y: -20, scale: 1.04, ease: "none" },
-          0,
-        );
-      }
-      if (midForest) {
-        scrubTl.to(midForest, { y: 18, ease: "none" }, 0);
-      }
-      if (farMountains) {
-        scrubTl.to(farMountains, { y: 42, ease: "none" }, 0);
-      }
-
-      scrubTl.to(copyEl, { y: -36, ease: "none" }, 0);
-
-      // Beat 3: Subtle desktop pointer depth on inner SVG / static layer wrappers
-      if (finePointer) {
-        const farTarget = horizonEl.querySelector(
-          '[data-parallax-layer="far-mountains"] > [data-parallax-target], [data-parallax-layer="far-mountains"] > svg',
-        );
-        const midTarget = horizonEl.querySelector(
-          '[data-parallax-layer="mid-forest"] > [data-parallax-target], [data-parallax-layer="mid-forest"] > svg',
-        );
-        const fgLeftTarget = horizonEl.querySelector(
-          '[data-parallax-layer="foreground-left"] > [data-parallax-target], [data-parallax-layer="foreground-left"] > svg',
-        );
-        const fgRightTarget = horizonEl.querySelector(
-          '[data-parallax-layer="foreground-right"] > [data-parallax-target], [data-parallax-layer="foreground-right"] > svg',
+        const hearthSpill = horizonEl.querySelectorAll(
+          '[data-cabin-part="hearth-spill"]',
         );
 
-        const quickOpts = { duration: 0.8, ease: "power3.out" } as const;
-        const movers: Array<{
-          xTo: gsap.QuickToFunc;
-          yTo: gsap.QuickToFunc;
-          ampX: number;
-          ampY: number;
-        }> = [];
+        const introTl = gsap.timeline({
+          defaults: { overwrite: "auto" },
+        });
 
-        if (farTarget) {
-          movers.push({
-            xTo: gsap.quickTo(farTarget, "x", quickOpts),
-            yTo: gsap.quickTo(farTarget, "y", quickOpts),
-            ampX: 6,
-            ampY: 3,
-          });
-        }
-        if (midTarget) {
-          movers.push({
-            xTo: gsap.quickTo(midTarget, "x", quickOpts),
-            yTo: gsap.quickTo(midTarget, "y", quickOpts),
-            ampX: 10,
-            ampY: 5,
-          });
-        }
-        if (fgLeftTarget) {
-          movers.push({
-            xTo: gsap.quickTo(fgLeftTarget, "x", quickOpts),
-            yTo: gsap.quickTo(fgLeftTarget, "y", quickOpts),
-            ampX: 14,
-            ampY: 6,
-          });
-        }
-        if (fgRightTarget) {
-          movers.push({
-            xTo: gsap.quickTo(fgRightTarget, "x", quickOpts),
-            yTo: gsap.quickTo(fgRightTarget, "y", quickOpts),
-            ampX: 14,
-            ampY: 6,
-          });
+        if (headlineLines.length > 0) {
+          introTl.fromTo(
+            headlineLines,
+            { yPercent: 105 },
+            {
+              yPercent: 0,
+              duration: 0.78,
+              stagger: 0.08,
+              ease: "power4.out",
+              clearProps: "transform",
+            },
+            0,
+          );
         }
 
-        if (movers.length > 0) {
-          let stageBounds = {
-            width: 0,
-            height: 0,
-            left: 0,
-            docTop: 0,
-          };
-          let boundsRafId = 0;
+        if (staggerItems.length > 0) {
+          introTl.fromTo(
+            staggerItems,
+            { y: 18, opacity: 0.08 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.54,
+              stagger: 0.06,
+              ease: "power3.out",
+              clearProps: "transform",
+            },
+            0.14,
+          );
+        }
 
-          const measureStageBounds = () => {
-            boundsRafId = 0;
-            const rect = stageEl.getBoundingClientRect();
-            stageBounds = {
-              width: rect.width,
-              height: rect.height,
-              left: rect.left + window.scrollX,
-              docTop: rect.top + window.scrollY,
-            };
-          };
+        if (cabinWindows.length > 0) {
+          introTl.fromTo(
+            cabinWindows,
+            { opacity: 0.55 },
+            {
+              opacity: 1,
+              duration: 0.62,
+              ease: "power2.out",
+              clearProps: "opacity",
+            },
+            0.34,
+          );
+        }
 
-          const scheduleStageBoundsMeasure = () => {
-            if (boundsRafId) return;
-            boundsRafId = requestAnimationFrame(measureStageBounds);
-          };
+        if (hearthSpill.length > 0) {
+          introTl.fromTo(
+            hearthSpill,
+            { opacity: 0.2 },
+            {
+              opacity: 1,
+              duration: 0.68,
+              ease: "power2.out",
+              clearProps: "opacity",
+            },
+            0.38,
+          );
+        }
 
-          let stageResizeObserver: ResizeObserver | null = null;
-          if (typeof ResizeObserver !== "undefined") {
-            stageResizeObserver = new ResizeObserver(scheduleStageBoundsMeasure);
-            stageResizeObserver.observe(stageEl);
+        // Beat 2: "Stepping Into the Clearing" — unpinned ScrollTrigger scrub (NO scroll-jacking)
+        const farMountains = horizonEl.querySelector<HTMLElement>(
+          '[data-parallax-layer="far-mountains"]',
+        );
+        const midForest = horizonEl.querySelector<HTMLElement>(
+          '[data-parallax-layer="mid-forest"]',
+        );
+        const cabinClearing = horizonEl.querySelector<HTMLElement>(
+          '[data-parallax-layer="cabin-clearing"]',
+        );
+        const foregroundLeft = horizonEl.querySelector<HTMLElement>(
+          '[data-parallax-layer="foreground-left"]',
+        );
+        const foregroundRight = horizonEl.querySelector<HTMLElement>(
+          '[data-parallax-layer="foreground-right"]',
+        );
+
+        const scrubTl = gsap.timeline({
+          scrollTrigger: {
+            trigger: stageEl,
+            start: "top top",
+            end: "bottom top",
+            scrub: 0.75,
+            invalidateOnRefresh: true,
+          },
+        });
+
+        if (foregroundLeft) {
+          scrubTl.to(
+            foregroundLeft,
+            { x: -26, y: -12, scale: 1.07, ease: "none" },
+            0,
+          );
+        }
+        if (foregroundRight) {
+          scrubTl.to(
+            foregroundRight,
+            { x: 26, y: -12, scale: 1.07, ease: "none" },
+            0,
+          );
+        }
+        if (cabinClearing) {
+          scrubTl.to(
+            cabinClearing,
+            { y: -20, scale: 1.04, ease: "none" },
+            0,
+          );
+        }
+        if (midForest) {
+          scrubTl.to(midForest, { y: 18, ease: "none" }, 0);
+        }
+        if (farMountains) {
+          scrubTl.to(farMountains, { y: 42, ease: "none" }, 0);
+        }
+
+        scrubTl.to(copyEl, { y: -36, ease: "none" }, 0);
+
+        // Beat 3: Subtle desktop pointer depth on inner SVG / static layer wrappers
+        if (finePointer) {
+          const farTarget = horizonEl.querySelector(
+            '[data-parallax-layer="far-mountains"] > [data-parallax-target], [data-parallax-layer="far-mountains"] > svg',
+          );
+          const midTarget = horizonEl.querySelector(
+            '[data-parallax-layer="mid-forest"] > [data-parallax-target], [data-parallax-layer="mid-forest"] > svg',
+          );
+          const fgLeftTarget = horizonEl.querySelector(
+            '[data-parallax-layer="foreground-left"] > [data-parallax-target], [data-parallax-layer="foreground-left"] > svg',
+          );
+          const fgRightTarget = horizonEl.querySelector(
+            '[data-parallax-layer="foreground-right"] > [data-parallax-target], [data-parallax-layer="foreground-right"] > svg',
+          );
+
+          const quickOpts = { duration: 0.8, ease: "power3.out" } as const;
+          const movers: Array<{
+            xTo: GsapQuickToFunc;
+            yTo: GsapQuickToFunc;
+            ampX: number;
+            ampY: number;
+          }> = [];
+
+          if (farTarget) {
+            movers.push({
+              xTo: gsap.quickTo(farTarget, "x", quickOpts),
+              yTo: gsap.quickTo(farTarget, "y", quickOpts),
+              ampX: 6,
+              ampY: 3,
+            });
+          }
+          if (midTarget) {
+            movers.push({
+              xTo: gsap.quickTo(midTarget, "x", quickOpts),
+              yTo: gsap.quickTo(midTarget, "y", quickOpts),
+              ampX: 10,
+              ampY: 5,
+            });
+          }
+          if (fgLeftTarget) {
+            movers.push({
+              xTo: gsap.quickTo(fgLeftTarget, "x", quickOpts),
+              yTo: gsap.quickTo(fgLeftTarget, "y", quickOpts),
+              ampX: 14,
+              ampY: 6,
+            });
+          }
+          if (fgRightTarget) {
+            movers.push({
+              xTo: gsap.quickTo(fgRightTarget, "x", quickOpts),
+              yTo: gsap.quickTo(fgRightTarget, "y", quickOpts),
+              ampX: 14,
+              ampY: 6,
+            });
           }
 
-          scheduleStageBoundsMeasure();
+          if (movers.length > 0) {
+            let stageBounds = {
+              width: 0,
+              height: 0,
+              left: 0,
+              docTop: 0,
+            };
+            let boundsRafId = 0;
 
-          const onPointerMove = (event: PointerEvent) => {
-            const { width, height, left, docTop } = stageBounds;
-            if (width <= 0 || height <= 0) return;
-            const viewportLeft = left - window.scrollX;
-            const viewportTop = docTop - window.scrollY;
-            const nx = Math.max(
-              -1,
-              Math.min(1, ((event.clientX - viewportLeft) / width) * 2 - 1),
-            );
-            const ny = Math.max(
-              -1,
-              Math.min(1, ((event.clientY - viewportTop) / height) * 2 - 1),
-            );
-            for (const m of movers) {
-              m.xTo(-nx * m.ampX);
-              m.yTo(-ny * m.ampY);
-            }
-          };
-
-          const onPointerLeave = () => {
-            for (const m of movers) {
-              m.xTo(0);
-              m.yTo(0);
-            }
-          };
-
-          window.addEventListener("resize", scheduleStageBoundsMeasure, {
-            passive: true,
-          });
-          stageEl.addEventListener("pointermove", onPointerMove, {
-            passive: true,
-          });
-          stageEl.addEventListener("pointerleave", onPointerLeave);
-
-          cleanupFns.push(() => {
-            if (boundsRafId) {
-              cancelAnimationFrame(boundsRafId);
+            const measureStageBounds = () => {
               boundsRafId = 0;
+              const rect = stageEl.getBoundingClientRect();
+              stageBounds = {
+                width: rect.width,
+                height: rect.height,
+                left: rect.left + window.scrollX,
+                docTop: rect.top + window.scrollY,
+              };
+            };
+
+            const scheduleStageBoundsMeasure = () => {
+              if (boundsRafId) return;
+              boundsRafId = requestAnimationFrame(measureStageBounds);
+            };
+
+            let stageResizeObserver: ResizeObserver | null = null;
+            if (typeof ResizeObserver !== "undefined") {
+              stageResizeObserver = new ResizeObserver(scheduleStageBoundsMeasure);
+              stageResizeObserver.observe(stageEl);
             }
-            stageResizeObserver?.disconnect();
-            window.removeEventListener("resize", scheduleStageBoundsMeasure);
-            stageEl.removeEventListener("pointermove", onPointerMove);
-            stageEl.removeEventListener("pointerleave", onPointerLeave);
-          });
+
+            scheduleStageBoundsMeasure();
+
+            const onPointerMove = (event: PointerEvent) => {
+              const { width, height, left, docTop } = stageBounds;
+              if (width <= 0 || height <= 0) return;
+              const viewportLeft = left - window.scrollX;
+              const viewportTop = docTop - window.scrollY;
+              const nx = Math.max(
+                -1,
+                Math.min(1, ((event.clientX - viewportLeft) / width) * 2 - 1),
+              );
+              const ny = Math.max(
+                -1,
+                Math.min(1, ((event.clientY - viewportTop) / height) * 2 - 1),
+              );
+              for (const m of movers) {
+                m.xTo(-nx * m.ampX);
+                m.yTo(-ny * m.ampY);
+              }
+            };
+
+            const onPointerLeave = () => {
+              for (const m of movers) {
+                m.xTo(0);
+                m.yTo(0);
+              }
+            };
+
+            window.addEventListener("resize", scheduleStageBoundsMeasure, {
+              passive: true,
+            });
+            stageEl.addEventListener("pointermove", onPointerMove, {
+              passive: true,
+            });
+            stageEl.addEventListener("pointerleave", onPointerLeave);
+
+            cleanupFns.push(() => {
+              if (boundsRafId) {
+                cancelAnimationFrame(boundsRafId);
+                boundsRafId = 0;
+              }
+              stageResizeObserver?.disconnect();
+              window.removeEventListener("resize", scheduleStageBoundsMeasure);
+              stageEl.removeEventListener("pointermove", onPointerMove);
+              stageEl.removeEventListener("pointerleave", onPointerLeave);
+            });
+          }
         }
-      }
-    }, stageRef);
+      }, stageRef);
+    });
 
     return () => {
+      cancelled = true;
       for (const fn of cleanupFns) fn();
-      ctx.revert();
+      ctx?.revert();
     };
   }, []);
 
@@ -556,57 +561,63 @@ export function BorealHeroStage({
     if (!hasInteractedStokeRef.current) return;
 
     const horizonEl = horizonRef.current;
-    const reducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
+    let cancelled = false;
+    let pulseTl: GsapTimeline | null = null;
 
-    if (horizonEl && !reducedMotion) {
-      const windows = horizonEl.querySelectorAll('[data-cabin-part="windows"]');
-      const hearthSpill = horizonEl.querySelectorAll(
-        '[data-cabin-part="hearth-spill"]',
-      );
-      const smoke = horizonEl.querySelectorAll('[data-cabin-part="smoke"]');
+    if (horizonEl) {
+      void loadGsapMotion().then((mod) => {
+        if (cancelled || !mod) return;
+        const { gsap } = mod;
 
-      const pulseTl = gsap.timeline({ defaults: { overwrite: "auto" } });
-      if (windows.length > 0) {
-        pulseTl.fromTo(
-          windows,
-          { opacity: stoked ? 0.72 : 1 },
-          {
-            opacity: 1,
-            duration: 0.45,
-            ease: "power2.out",
-            clearProps: "opacity",
-          },
-          0,
+        const windows = horizonEl.querySelectorAll(
+          '[data-cabin-part="windows"]',
         );
-      }
-      if (hearthSpill.length > 0) {
-        pulseTl.fromTo(
-          hearthSpill,
-          { opacity: stoked ? 0.6 : 0.95 },
-          {
-            opacity: 1,
-            duration: 0.55,
-            ease: "power2.out",
-            clearProps: "opacity",
-          },
-          0,
+        const hearthSpill = horizonEl.querySelectorAll(
+          '[data-cabin-part="hearth-spill"]',
         );
-      }
-      if (smoke.length > 0 && stoked) {
-        pulseTl.fromTo(
-          smoke,
-          { y: 4 },
-          {
-            y: -6,
-            duration: 0.85,
-            ease: "power2.out",
-            clearProps: "transform",
-          },
-          0,
-        );
-      }
+        const smoke = horizonEl.querySelectorAll('[data-cabin-part="smoke"]');
+
+        pulseTl = gsap.timeline({ defaults: { overwrite: "auto" } });
+        if (windows.length > 0) {
+          pulseTl.fromTo(
+            windows,
+            { opacity: stoked ? 0.72 : 1 },
+            {
+              opacity: 1,
+              duration: 0.45,
+              ease: "power2.out",
+              clearProps: "opacity",
+            },
+            0,
+          );
+        }
+        if (hearthSpill.length > 0) {
+          pulseTl.fromTo(
+            hearthSpill,
+            { opacity: stoked ? 0.6 : 0.95 },
+            {
+              opacity: 1,
+              duration: 0.55,
+              ease: "power2.out",
+              clearProps: "opacity",
+            },
+            0,
+          );
+        }
+        if (smoke.length > 0 && stoked) {
+          pulseTl.fromTo(
+            smoke,
+            { y: 4 },
+            {
+              y: -6,
+              duration: 0.85,
+              ease: "power2.out",
+              clearProps: "transform",
+            },
+            0,
+          );
+        }
+      });
     }
 
     if (toastHideTimerRef.current !== null) {
@@ -624,6 +635,8 @@ export function BorealHeroStage({
     }, 3200);
 
     return () => {
+      cancelled = true;
+      pulseTl?.kill();
       if (toastHideTimerRef.current !== null) {
         window.clearTimeout(toastHideTimerRef.current);
       }
