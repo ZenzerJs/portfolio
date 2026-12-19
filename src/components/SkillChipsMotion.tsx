@@ -1,11 +1,26 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+import {
+  observeOneShotReveal,
+  scheduleRevealCleanup,
+} from "@/lib/revealObserver";
 
 interface SkillChipsMotionProps {
   children: ReactNode;
+}
+
+function clearColumnStyles(el: HTMLElement) {
+  el.removeAttribute("data-reveal");
+  el.style.removeProperty("--reveal-y");
+  el.style.removeProperty("--reveal-duration");
+  el.style.removeProperty("--reveal-delay");
+}
+
+function clearRuleStyles(el: HTMLElement) {
+  el.removeAttribute("data-reveal-rule");
+  el.style.removeProperty("--reveal-duration");
+  el.style.removeProperty("--reveal-delay");
 }
 
 export function SkillChipsMotion({ children }: SkillChipsMotionProps) {
@@ -15,16 +30,6 @@ export function SkillChipsMotion({ children }: SkillChipsMotionProps) {
     const gridEl = gridRef.current;
     if (!gridEl) return;
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      return;
-    }
-
-    if (gridEl.getBoundingClientRect().top < window.innerHeight * 0.96) {
-      return;
-    }
-
-    gsap.registerPlugin(ScrollTrigger);
-
     const columns = Array.from(
       gridEl.querySelectorAll<HTMLElement>("[data-skill-column]"),
     );
@@ -32,51 +37,68 @@ export function SkillChipsMotion({ children }: SkillChipsMotionProps) {
       gridEl.querySelectorAll<HTMLElement>("[data-skill-rule]"),
     );
 
-    const ctx = gsap.context(() => {
-      ScrollTrigger.create({
-        trigger: gridEl,
-        start: "top 92%",
-        once: true,
-        onEnter: () => {
-          gsap.fromTo(
-            rules,
-            { scaleX: 0 },
-            {
-              scaleX: 1,
-              duration: 0.65,
-              stagger: 0.09,
-              ease: "power3.out",
-              overwrite: "auto",
-              clearProps: "transform",
-            },
+    const cancelCleanups: Array<() => void> = [];
+    const ruleDurationMs = 650;
+    const colDurationMs = 600;
+    const staggerMs = 90;
+
+    const clearAll = () => {
+      for (const rule of rules) clearRuleStyles(rule);
+      for (const column of columns) clearColumnStyles(column);
+    };
+
+    const unobserve = observeOneShotReveal(
+      gridEl,
+      (immediate) => {
+        if (immediate) {
+          clearAll();
+          return;
+        }
+        rules.forEach((rule, index) => {
+          rule.dataset.revealRule = "visible";
+          cancelCleanups.push(
+            scheduleRevealCleanup(
+              rule,
+              ruleDurationMs,
+              index * staggerMs,
+              () => clearRuleStyles(rule),
+            ),
           );
-          gsap.fromTo(
-            columns,
-            { y: 20, opacity: 0.16 },
-            {
-              y: 0,
-              opacity: 1,
-              duration: 0.6,
-              stagger: 0.09,
-              ease: "power3.out",
-              overwrite: "auto",
-              clearProps: "transform,opacity",
-            },
+        });
+        columns.forEach((column, index) => {
+          column.dataset.reveal = "visible";
+          cancelCleanups.push(
+            scheduleRevealCleanup(
+              column,
+              colDurationMs,
+              index * staggerMs,
+              () => clearColumnStyles(column),
+            ),
           );
-        },
-        onLeave: () => {
-          gsap.set(rules, { scaleX: 1, clearProps: "transform" });
-          gsap.set(columns, {
-            y: 0,
-            opacity: 1,
-            clearProps: "transform,opacity",
-          });
-        },
-      });
-    }, gridRef);
+        });
+      },
+      { viewportRatio: 0.96, rootMargin: "0px 0px -8% 0px" },
+    );
+
+    if (!unobserve) return;
+
+    rules.forEach((rule, index) => {
+      rule.style.setProperty("--reveal-duration", `${ruleDurationMs}ms`);
+      rule.style.setProperty("--reveal-delay", `${index * staggerMs}ms`);
+      rule.dataset.revealRule = "hidden";
+    });
+
+    columns.forEach((column, index) => {
+      column.style.setProperty("--reveal-y", "20px");
+      column.style.setProperty("--reveal-duration", `${colDurationMs}ms`);
+      column.style.setProperty("--reveal-delay", `${index * staggerMs}ms`);
+      column.dataset.reveal = "hidden";
+    });
 
     return () => {
-      ctx.revert();
+      unobserve();
+      for (const cancel of cancelCleanups) cancel();
+      clearAll();
     };
   }, []);
 

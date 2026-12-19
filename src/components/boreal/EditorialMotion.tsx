@@ -1,14 +1,23 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+import {
+  observeOneShotReveal,
+  scheduleRevealCleanup,
+} from "@/lib/revealObserver";
 
 interface EditorialRevealProps {
   children: ReactNode;
   className?: string;
   delay?: number;
   y?: number;
+}
+
+function clearRevealStyles(el: HTMLElement) {
+  el.removeAttribute("data-reveal");
+  el.style.removeProperty("--reveal-y");
+  el.style.removeProperty("--reveal-duration");
+  el.style.removeProperty("--reveal-delay");
 }
 
 export function EditorialReveal({
@@ -23,46 +32,38 @@ export function EditorialReveal({
     const el = ref.current;
     if (!el) return;
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    let cancelCleanup: (() => void) | null = null;
+    const durationMs = 460;
+    const delayMs = Math.round(delay * 1000);
+
+    const unobserve = observeOneShotReveal(
+      el,
+      (immediate) => {
+        if (immediate) {
+          clearRevealStyles(el);
+          return;
+        }
+        el.dataset.reveal = "visible";
+        cancelCleanup = scheduleRevealCleanup(el, durationMs, delayMs, () => {
+          clearRevealStyles(el);
+        });
+      },
+      { viewportRatio: 0.96, rootMargin: "0px 0px -4% 0px" },
+    );
+
+    if (!unobserve) {
       return;
     }
 
-    gsap.registerPlugin(ScrollTrigger);
-
-    // Elements already within or above the viewport on mount stay cleanly at rest.
-    const rect = el.getBoundingClientRect();
-    if (rect.top < window.innerHeight * 0.96) {
-      return;
-    }
-
-    const ctx = gsap.context(() => {
-      ScrollTrigger.create({
-        trigger: el,
-        start: "top 96%",
-        once: true,
-        onEnter: () => {
-          gsap.fromTo(
-            el,
-            { y, opacity: 0.16 },
-            {
-              y: 0,
-              opacity: 1,
-              duration: 0.46,
-              delay,
-              ease: "power3.out",
-              overwrite: "auto",
-              clearProps: "transform,opacity",
-            },
-          );
-        },
-        onLeave: () => {
-          gsap.set(el, { y: 0, opacity: 1, clearProps: "transform,opacity" });
-        },
-      });
-    }, ref);
+    el.style.setProperty("--reveal-y", `${y}px`);
+    el.style.setProperty("--reveal-duration", `${durationMs}ms`);
+    el.style.setProperty("--reveal-delay", `${delayMs}ms`);
+    el.dataset.reveal = "hidden";
 
     return () => {
-      ctx.revert();
+      unobserve();
+      cancelCleanup?.();
+      clearRevealStyles(el);
     };
   }, [delay, y]);
 
@@ -92,52 +93,54 @@ export function StaggerGrid({
     const grid = gridRef.current;
     if (!grid) return;
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      return;
-    }
-
-    gsap.registerPlugin(ScrollTrigger);
-
     const items = Array.from(grid.children).filter(
       (node): node is HTMLElement => node instanceof HTMLElement,
     );
     if (items.length === 0) return;
 
-    const ctx = gsap.context(() => {
-      items.forEach((item, index) => {
-        const rect = item.getBoundingClientRect();
-        if (rect.top < window.innerHeight * 0.96) {
-          return;
-        }
+    const cleanups: Array<() => void> = [];
+    const durationMs = 460;
 
-        ScrollTrigger.create({
-          trigger: item,
-          start: "top 96%",
-          once: true,
-          onEnter: () => {
-            gsap.fromTo(
-              item,
-              { y, opacity: 0.16 },
-              {
-                y: 0,
-                opacity: 1,
-                duration: 0.46,
-                delay: (index % 2) * stagger,
-                ease: "power3.out",
-                overwrite: "auto",
-                clearProps: "transform,opacity",
-              },
-            );
-          },
-          onLeave: () => {
-            gsap.set(item, { y: 0, opacity: 1, clearProps: "transform,opacity" });
-          },
-        });
+    items.forEach((item, index) => {
+      const delayMs = Math.round((index % 2) * stagger * 1000);
+      let cancelCleanup: (() => void) | null = null;
+
+      const unobserve = observeOneShotReveal(
+        item,
+        (immediate) => {
+          if (immediate) {
+            clearRevealStyles(item);
+            return;
+          }
+          item.dataset.reveal = "visible";
+          cancelCleanup = scheduleRevealCleanup(
+            item,
+            durationMs,
+            delayMs,
+            () => {
+              clearRevealStyles(item);
+            },
+          );
+        },
+        { viewportRatio: 0.96, rootMargin: "0px 0px -4% 0px" },
+      );
+
+      if (!unobserve) return;
+
+      item.style.setProperty("--reveal-y", `${y}px`);
+      item.style.setProperty("--reveal-duration", `${durationMs}ms`);
+      item.style.setProperty("--reveal-delay", `${delayMs}ms`);
+      item.dataset.reveal = "hidden";
+
+      cleanups.push(() => {
+        unobserve();
+        cancelCleanup?.();
+        clearRevealStyles(item);
       });
-    }, gridRef);
+    });
 
     return () => {
-      ctx.revert();
+      for (const fn of cleanups) fn();
     };
   }, [stagger, y]);
 

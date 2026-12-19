@@ -1,56 +1,39 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowUpRight, Download, Github, Linkedin, Mail } from "lucide-react";
 import { links, profile } from "@/data/portfolio";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { SlotRollText } from "@/components/ui/SlotRollText";
 import { CopyEmailButton } from "@/components/layout/CopyEmailButton";
+import { loadGsapMotion, type GsapContext } from "@/lib/motionLoader";
 
 export function ContactSection() {
   const cardRef = useRef<HTMLDivElement | null>(null);
   const hairlineRef = useRef<HTMLDivElement | null>(null);
   const washRef = useRef<HTMLDivElement | null>(null);
 
-  // Scrubbed Aurora Purple horizon hairline expanding on arrival at #contact
+  // Scrubbed Aurora Purple horizon hairline expanding on arrival at #contact.
+  // Reduced-motion and coarse-pointer sessions keep the default final CSS state without loading GSAP.
   useEffect(() => {
     const cardEl = cardRef.current;
     const hairlineEl = hairlineRef.current;
     const washEl = washRef.current;
     if (!cardEl || !hairlineEl) return;
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      gsap.set(hairlineEl, { scaleX: 1, opacity: 1 });
-      if (washEl) gsap.set(washEl, { opacity: 1 });
-      return;
-    }
+    let cancelled = false;
+    let ctx: GsapContext | null = null;
 
-    gsap.registerPlugin(ScrollTrigger);
+    void loadGsapMotion().then((mod) => {
+      if (cancelled || !mod) return;
+      const { gsap } = mod;
 
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        hairlineEl,
-        { scaleX: 0.25, opacity: 0.35 },
-        {
-          scaleX: 1,
-          opacity: 1,
-          ease: "none",
-          scrollTrigger: {
-            trigger: cardEl,
-            start: "top bottom",
-            end: "top 58%",
-            scrub: 0.6,
-            invalidateOnRefresh: true,
-          },
-        },
-      );
-      if (washEl) {
+      ctx = gsap.context(() => {
         gsap.fromTo(
-          washEl,
-          { opacity: 0.2 },
+          hairlineEl,
+          { scaleX: 0.25, opacity: 0.35 },
           {
+            scaleX: 1,
             opacity: 1,
             ease: "none",
             scrollTrigger: {
@@ -62,11 +45,29 @@ export function ContactSection() {
             },
           },
         );
-      }
-    }, cardRef);
+        if (washEl) {
+          gsap.fromTo(
+            washEl,
+            { opacity: 0.2 },
+            {
+              opacity: 1,
+              ease: "none",
+              scrollTrigger: {
+                trigger: cardEl,
+                start: "top bottom",
+                end: "top 58%",
+                scrub: 0.6,
+                invalidateOnRefresh: true,
+              },
+            },
+          );
+        }
+      }, cardRef);
+    });
 
     return () => {
-      ctx.revert();
+      cancelled = true;
+      ctx?.revert();
     };
   }, []);
 
