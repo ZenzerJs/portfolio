@@ -25,7 +25,7 @@ export function SkillChips() {
                 key={skill}
                 className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[13px] font-medium text-soft transition-colors hover:border-border-hover hover:bg-white/[0.09] hover:text-foreground"
               >
-                <TechIcon name={skill} size={14} useSprite />
+                <TechIcon name={skill} size={14} />
                 <span>{skill}</span>
               </li>
             ))}

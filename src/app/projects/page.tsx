@@ -14,7 +14,6 @@ import {
 import { Footer } from "@/components/layout/Footer";
 import { SidebarNav } from "@/components/layout/SidebarNav";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { TechIconSprite } from "@/components/ui/TechIcon";
 import { siteConfig } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -39,9 +38,6 @@ export const metadata: Metadata = {
 
 export default function ProjectsPage() {
   const summaries = projects.map(toProjectCardSummary);
-  const spriteNames = summaries.flatMap((summary) =>
-    summary.tags.slice(0, summary.image || summary.diagram ? 3 : 4),
-  );
 
   const filterItems: ProjectFilterItem[] = summaries.map((summary) => {
     const hasVisual = Boolean(summary.image || summary.diagram);
@@ -55,13 +51,12 @@ export default function ProjectsPage() {
           project={summary}
           headingAs="h2"
           visual={renderProjectVisualSlot(summary)}
-          techTags={renderProjectTechTags(summary.tags, 3, { useSprite: true })}
+          techTags={renderProjectTechTags(summary.tags, 3)}
         />
       ) : (
         <ProjectTextRow
           project={summary}
           techTags={renderProjectTechTags(summary.tags, 4, {
-            useSprite: true,
             compact: true,
           })}
         />
@@ -71,7 +66,6 @@ export default function ProjectsPage() {
 
   return (
     <div className="site-page">
-      <TechIconSprite names={spriteNames} />
       <SidebarNav />
 
       <div className="site-shell">

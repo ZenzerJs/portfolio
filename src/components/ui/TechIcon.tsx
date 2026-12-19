@@ -9,47 +9,13 @@ import {
   Sparkles,
   Terminal,
 } from "lucide-react";
-import type { SimpleIcon } from "simple-icons";
-import {
-  siCodemirror,
-  siDocker,
-  siFastapi,
-  siFramer,
-  siGit,
-  siGithub,
-  siGithubactions,
-  siHtml5,
-  siJavascript,
-  siLangchain,
-  siLinux,
-  siMapbox,
-  siMediapipe,
-  siN8n,
-  siNextdotjs,
-  siNodedotjs,
-  siOllama,
-  siOpencv,
-  siPostgresql,
-  siPrisma,
-  siPytest,
-  siPython,
-  siPytorch,
-  siRadixui,
-  siRailway,
-  siReact,
-  siScikitlearn,
-  siSqlite,
-  siSwift,
-  siTailwindcss,
-  siThreedotjs,
-  siTypescript,
-  siTypst,
-  siVercel,
-  siVitest,
-  siVmware,
-  siWebgl,
-  siZod,
-} from "simple-icons";
+
+export const TECH_ICON_SPRITE_PATH = "/icons/tech-sprite.svg";
+
+export interface TechIconMeta {
+  readonly slug: string;
+  readonly hex: string;
+}
 
 export interface TechIconInfo {
   matched: boolean;
@@ -58,70 +24,123 @@ export interface TechIconInfo {
   color: string;
 }
 
-const ICON_MAP: Record<string, SimpleIcon> = {
-  typescript: siTypescript,
-  ts: siTypescript,
-  python: siPython,
-  javascript: siJavascript,
-  js: siJavascript,
-  swift: siSwift,
-  "next.js": siNextdotjs,
-  nextjs: siNextdotjs,
-  "next.js 15": siNextdotjs,
-  "next.js 16": siNextdotjs,
-  react: siReact,
-  "react 19": siReact,
-  fastapi: siFastapi,
-  "tailwind css": siTailwindcss,
-  tailwindcss: siTailwindcss,
-  tailwind: siTailwindcss,
-  "radix ui": siRadixui,
-  radix: siRadixui,
-  framer: siFramer,
-  "framer motion": siFramer,
-  motion: siFramer,
-  zod: siZod,
-  mapbox: siMapbox,
-  "mapbox gl js": siMapbox,
-  webgl: siWebgl,
-  codemirror: siCodemirror,
-  "codemirror 6": siCodemirror,
-  typst: siTypst,
-  "typst wasm": siTypst,
-  prisma: siPrisma,
-  sqlite: siSqlite,
-  postgresql: siPostgresql,
-  postgres: siPostgresql,
-  n8n: siN8n,
-  vitest: siVitest,
-  docker: siDocker,
-  git: siGit,
-  github: siGithub,
-  "github pages": siGithub,
-  "github actions": siGithubactions,
-  vercel: siVercel,
-  railway: siRailway,
-  pytorch: siPytorch,
-  "scikit-learn": siScikitlearn,
-  sklearn: siScikitlearn,
-  ollama: siOllama,
-  langchain: siLangchain,
-  langgraph: siLangchain,
-  mediapipe: siMediapipe,
-  "mediapipe vision": siMediapipe,
-  "mediapipe wasm": siMediapipe,
-  opencv: siOpencv,
-  linux: siLinux,
-  vmware: siVmware,
-  pytest: siPytest,
-  html5: siHtml5,
-  "html/css": siHtml5,
-  html: siHtml5,
-  "node.js": siNodedotjs,
-  nodejs: siNodedotjs,
-  "three.js": siThreedotjs,
-  threejs: siThreedotjs,
+const ICONS = {
+  codemirror: { slug: "codemirror", hex: "D30707" },
+  docker: { slug: "docker", hex: "2496ED" },
+  fastapi: { slug: "fastapi", hex: "009688" },
+  framer: { slug: "framer", hex: "0055FF" },
+  git: { slug: "git", hex: "F03C2E" },
+  github: { slug: "github", hex: "181717" },
+  githubactions: { slug: "githubactions", hex: "2088FF" },
+  html5: { slug: "html5", hex: "E34F26" },
+  javascript: { slug: "javascript", hex: "F7DF1E" },
+  langchain: { slug: "langchain", hex: "7FC8FF" },
+  linux: { slug: "linux", hex: "FCC624" },
+  mapbox: { slug: "mapbox", hex: "000000" },
+  mediapipe: { slug: "mediapipe", hex: "0097A7" },
+  n8n: { slug: "n8n", hex: "FF91AC" },
+  nextdotjs: { slug: "nextdotjs", hex: "000000" },
+  nodedotjs: { slug: "nodedotjs", hex: "5FA04E" },
+  ollama: { slug: "ollama", hex: "000000" },
+  opencv: { slug: "opencv", hex: "5C3EE8" },
+  postgresql: { slug: "postgresql", hex: "4169E1" },
+  prisma: { slug: "prisma", hex: "2D3748" },
+  pytest: { slug: "pytest", hex: "0A9EDC" },
+  python: { slug: "python", hex: "3776AB" },
+  pytorch: { slug: "pytorch", hex: "EE4C2C" },
+  radixui: { slug: "radixui", hex: "161618" },
+  railway: { slug: "railway", hex: "0B0D0E" },
+  react: { slug: "react", hex: "61DAFB" },
+  scikitlearn: { slug: "scikitlearn", hex: "F7931E" },
+  sqlite: { slug: "sqlite", hex: "003B57" },
+  swift: { slug: "swift", hex: "F05138" },
+  tailwindcss: { slug: "tailwindcss", hex: "06B6D4" },
+  threedotjs: { slug: "threedotjs", hex: "000000" },
+  typescript: { slug: "typescript", hex: "3178C6" },
+  typst: { slug: "typst", hex: "239DAD" },
+  vercel: { slug: "vercel", hex: "000000" },
+  vitest: { slug: "vitest", hex: "00FF74" },
+  vmware: { slug: "vmware", hex: "607078" },
+  webgl: { slug: "webgl", hex: "990000" },
+  zod: { slug: "zod", hex: "408AFF" },
+} as const satisfies Record<string, TechIconMeta>;
+
+const ICON_MAP: Record<string, TechIconMeta> = {
+  typescript: ICONS.typescript,
+  ts: ICONS.typescript,
+  python: ICONS.python,
+  javascript: ICONS.javascript,
+  js: ICONS.javascript,
+  swift: ICONS.swift,
+  "next.js": ICONS.nextdotjs,
+  nextjs: ICONS.nextdotjs,
+  "next.js 15": ICONS.nextdotjs,
+  "next.js 16": ICONS.nextdotjs,
+  react: ICONS.react,
+  "react 19": ICONS.react,
+  fastapi: ICONS.fastapi,
+  "tailwind css": ICONS.tailwindcss,
+  tailwindcss: ICONS.tailwindcss,
+  tailwind: ICONS.tailwindcss,
+  "radix ui": ICONS.radixui,
+  radix: ICONS.radixui,
+  framer: ICONS.framer,
+  "framer motion": ICONS.framer,
+  motion: ICONS.framer,
+  zod: ICONS.zod,
+  mapbox: ICONS.mapbox,
+  "mapbox gl js": ICONS.mapbox,
+  webgl: ICONS.webgl,
+  codemirror: ICONS.codemirror,
+  "codemirror 6": ICONS.codemirror,
+  typst: ICONS.typst,
+  "typst wasm": ICONS.typst,
+  prisma: ICONS.prisma,
+  sqlite: ICONS.sqlite,
+  postgresql: ICONS.postgresql,
+  postgres: ICONS.postgresql,
+  n8n: ICONS.n8n,
+  vitest: ICONS.vitest,
+  docker: ICONS.docker,
+  git: ICONS.git,
+  github: ICONS.github,
+  "github pages": ICONS.github,
+  "github actions": ICONS.githubactions,
+  vercel: ICONS.vercel,
+  railway: ICONS.railway,
+  pytorch: ICONS.pytorch,
+  "scikit-learn": ICONS.scikitlearn,
+  sklearn: ICONS.scikitlearn,
+  ollama: ICONS.ollama,
+  langchain: ICONS.langchain,
+  langgraph: ICONS.langchain,
+  mediapipe: ICONS.mediapipe,
+  "mediapipe vision": ICONS.mediapipe,
+  "mediapipe wasm": ICONS.mediapipe,
+  opencv: ICONS.opencv,
+  linux: ICONS.linux,
+  vmware: ICONS.vmware,
+  pytest: ICONS.pytest,
+  html5: ICONS.html5,
+  "html/css": ICONS.html5,
+  html: ICONS.html5,
+  "node.js": ICONS.nodedotjs,
+  nodejs: ICONS.nodedotjs,
+  "three.js": ICONS.threedotjs,
+  threejs: ICONS.threedotjs,
 };
+
+export function getMappedTechIcons(): readonly TechIconMeta[] {
+  const unique = new Map<string, TechIconMeta>();
+  for (const icon of Object.values(ICON_MAP)) {
+    if (!unique.has(icon.slug)) {
+      unique.set(icon.slug, icon);
+    }
+  }
+  return Array.from(unique.values()).sort((a, b) =>
+    a.slug.localeCompare(b.slug),
+  );
+}
 
 function getSafeDarkSkyColor(hex: string): string {
   const clean = hex.replace(/^#/, "");
@@ -142,7 +161,7 @@ export function getTechIconInfo(name: string): TechIconInfo {
   return {
     matched: true,
     slug: icon.slug,
-    path: icon.path,
+    path: `${TECH_ICON_SPRITE_PATH}#tech-icon-${icon.slug}`,
     color: getSafeDarkSkyColor(icon.hex),
   };
 }
@@ -183,61 +202,18 @@ function renderFallbackIcon(
   return <Layers {...props} />;
 }
 
-export function TechIconSprite({
-  names,
-}: {
-  names: readonly string[];
-}): React.JSX.Element | null {
-  const uniqueIcons = new Map<string, { slug: string; path: string }>();
-
-  for (const name of names) {
-    const info = getTechIconInfo(name);
-    if (info.matched && info.slug && info.path && !uniqueIcons.has(info.slug)) {
-      uniqueIcons.set(info.slug, { slug: info.slug, path: info.path });
-    }
-  }
-
-  if (uniqueIcons.size === 0) {
-    return null;
-  }
-
-  return (
-    <svg
-      aria-hidden="true"
-      focusable="false"
-      width={0}
-      height={0}
-      className="pointer-events-none absolute h-0 w-0 overflow-hidden"
-    >
-      <defs>
-        {Array.from(uniqueIcons.values()).map((icon) => (
-          <symbol
-            key={icon.slug}
-            id={`tech-icon-${icon.slug}`}
-            viewBox="0 0 24 24"
-          >
-            <path d={icon.path} />
-          </symbol>
-        ))}
-      </defs>
-    </svg>
-  );
-}
-
 export function TechIcon({
   name,
   size = 14,
   className = "",
-  useSprite = false,
 }: {
   name: string;
   size?: number;
   className?: string;
-  useSprite?: boolean;
 }): React.JSX.Element {
   const info = getTechIconInfo(name);
 
-  if (info.matched && info.path) {
+  if (info.matched && info.slug) {
     return (
       <svg
         width={size}
@@ -247,11 +223,7 @@ export function TechIcon({
         aria-hidden="true"
         className={`shrink-0 ${className}`.trim()}
       >
-        {useSprite && info.slug ? (
-          <use href={`#tech-icon-${info.slug}`} />
-        ) : (
-          <path d={info.path} />
-        )}
+        <use href={`${TECH_ICON_SPRITE_PATH}#tech-icon-${info.slug}`} />
       </svg>
     );
   }
