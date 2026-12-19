@@ -42,7 +42,7 @@ export function HeroWorkBridge() {
                 key={tech}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[13px] font-medium text-soft"
               >
-                <TechIcon name={tech} size={14} useSprite />
+                <TechIcon name={tech} size={14} />
                 <span>{tech}</span>
               </li>
             ))}

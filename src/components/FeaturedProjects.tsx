@@ -27,7 +27,7 @@ export function FeaturedProjects() {
               featuredLead: true,
               priority: true,
             })}
-            techTags={renderProjectTechTags(lead.tags, 3, { useSprite: true })}
+            techTags={renderProjectTechTags(lead.tags, 3)}
           />
         </EditorialReveal>
       ) : null}
@@ -44,9 +44,7 @@ export function FeaturedProjects() {
                 visual={renderProjectVisualSlot(project, {
                   priority: index === 0,
                 })}
-                techTags={renderProjectTechTags(project.tags, 3, {
-                  useSprite: true,
-                })}
+                techTags={renderProjectTechTags(project.tags, 3)}
               />
             </div>
           ))}

@@ -6,7 +6,6 @@ import type { ProjectCardSummary } from "@/content/projects";
 
 interface ProjectGridProps {
   projects: ProjectCardSummary[];
-  useSprite?: boolean;
 }
 
 export function renderProjectVisualSlot(
@@ -36,7 +35,7 @@ export function renderProjectVisualSlot(
 export function renderProjectTechTags(
   tags: readonly string[],
   limit: number,
-  { useSprite = false, compact = false }: { useSprite?: boolean; compact?: boolean } = {},
+  { compact = false }: { compact?: boolean } = {},
 ) {
   return tags.slice(0, limit).map((tag) => (
     <li
@@ -47,13 +46,13 @@ export function renderProjectTechTags(
           : "inline-flex items-center gap-1.5 text-[13px]"
       }
     >
-      <TechIcon name={tag} size={13} useSprite={useSprite} />
+      <TechIcon name={tag} size={13} />
       <span>{tag}</span>
     </li>
   ));
 }
 
-export function ProjectGrid({ projects, useSprite = false }: ProjectGridProps) {
+export function ProjectGrid({ projects }: ProjectGridProps) {
   const visualProjects = projects.filter((p) => Boolean(p.image || p.diagram));
   const textOnlyProjects = projects.filter((p) => !p.image && !p.diagram);
   const showDivider = visualProjects.length > 0 && textOnlyProjects.length > 0;
@@ -68,7 +67,7 @@ export function ProjectGrid({ projects, useSprite = false }: ProjectGridProps) {
               project={project}
               headingAs="h2"
               visual={renderProjectVisualSlot(project)}
-              techTags={renderProjectTechTags(project.tags, 3, { useSprite })}
+              techTags={renderProjectTechTags(project.tags, 3)}
             />
           ))}
         </div>
@@ -94,7 +93,6 @@ export function ProjectGrid({ projects, useSprite = false }: ProjectGridProps) {
                 key={project.slug}
                 project={project}
                 techTags={renderProjectTechTags(project.tags, 4, {
-                  useSprite,
                   compact: true,
                 })}
               />

@@ -21,7 +21,11 @@ import {
   shouldRestoreMenuFocus,
   type InertableElement,
 } from "@/components/layout/sidebarNavLogic";
-import { getTechIconInfo } from "@/components/ui/TechIcon";
+import {
+  getMappedTechIcons,
+  getTechIconInfo,
+  TECH_ICON_SPRITE_PATH,
+} from "@/components/ui/TechIcon";
 import { projects, toProjectCardSummary } from "@/content/projects";
 import {
   commandPaletteProjects,
@@ -263,6 +267,41 @@ describe("TechIcon Mapping & Contrast Guard (@/components/ui/TechIcon)", () => {
     for (const unmatched of ["Active Directory", "RBAC"]) {
       const info = getTechIconInfo(unmatched);
       expect(info.matched).toBe(false);
+    }
+  });
+
+  it("keeps public/icons/tech-sprite.svg in sync with the generator and mapped icon slugs", async () => {
+    const { buildTechSpriteSvg, TECH_SPRITE_ICONS } = await import(
+      "../../scripts/generate-tech-sprite.mjs"
+    );
+    const spritePath = path.join(
+      process.cwd(),
+      "public",
+      TECH_ICON_SPRITE_PATH.replace(/^\/+/, ""),
+    );
+    expect(fs.existsSync(spritePath), `Missing ${spritePath}`).toBe(true);
+
+    const actualSvg = fs.readFileSync(spritePath, "utf8").replace(/\r\n/g, "\n");
+    const expectedSvg = buildTechSpriteSvg() as string;
+    expect(actualSvg).toBe(expectedSvg);
+
+    const mappedIcons = getMappedTechIcons();
+    const spriteIcons = TECH_SPRITE_ICONS as readonly {
+      slug: string;
+      hex: string;
+    }[];
+    expect(mappedIcons).toHaveLength(38);
+    expect(spriteIcons).toHaveLength(mappedIcons.length);
+
+    const spriteSymbolIds = Array.from(
+      actualSvg.matchAll(/<symbol id="tech-icon-([^"]+)" viewBox="0 0 24 24">/g),
+      (match) => match[1],
+    );
+    expect(spriteSymbolIds).toEqual(mappedIcons.map((icon) => icon.slug));
+
+    const hexBySlug = new Map(spriteIcons.map((icon) => [icon.slug, icon.hex]));
+    for (const icon of mappedIcons) {
+      expect(hexBySlug.get(icon.slug)).toBe(icon.hex);
     }
   });
 });
