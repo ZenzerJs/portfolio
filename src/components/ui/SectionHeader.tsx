@@ -2,7 +2,9 @@
 
 import { useEffect, useRef } from "react";
 import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { observeRevealOnce } from "@/lib/revealObserver";
+
+const SECTION_HEADER_ROOT_MARGIN = "0px 0px -8% 0px";
 
 type SectionHeaderProps = {
   as?: "h1" | "h2";
@@ -28,22 +30,18 @@ export function SectionHeader({
     const ruleEl = ruleRef.current;
     if (!headerEl || !lineEl || !ruleEl) return;
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
       return;
     }
 
-    if (headerEl.getBoundingClientRect().top < window.innerHeight * 0.94) {
-      return;
-    }
-
-    gsap.registerPlugin(ScrollTrigger);
-
-    const ctx = gsap.context(() => {
-      ScrollTrigger.create({
-        trigger: headerEl,
-        start: "top 92%",
-        once: true,
-        onEnter: () => {
+    const ctx = gsap.context(() => {}, headerRef);
+    const unobserve = observeRevealOnce(headerEl, {
+      rootMargin: SECTION_HEADER_ROOT_MARGIN,
+      onReveal: () => {
+        ctx.add(() => {
           gsap.fromTo(
             lineEl,
             { yPercent: 100 },
@@ -82,22 +80,12 @@ export function SectionHeader({
               clearProps: "transform",
             },
           );
-        },
-        onLeave: () => {
-          gsap.set(lineEl, { yPercent: 0, clearProps: "transform" });
-          if (subRef.current) {
-            gsap.set(subRef.current, {
-              y: 0,
-              opacity: 1,
-              clearProps: "transform,opacity",
-            });
-          }
-          gsap.set(ruleEl, { scaleX: 1, clearProps: "transform" });
-        },
-      });
-    }, headerRef);
+        });
+      },
+    });
 
     return () => {
+      unobserve();
       ctx.revert();
     };
   }, [as]);

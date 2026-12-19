@@ -45,6 +45,7 @@ import {
   shouldRestoreMenuFocus,
 } from "@/components/layout/sidebarNavLogic";
 import { links, navSections, profile } from "@/data/portfolio";
+import { subscribeDocumentLayout } from "@/lib/documentLayoutObserver";
 
 const MENU_PANEL_ID = "mobile-menu-panel";
 const DESKTOP_MEDIA_QUERY = "(min-width: 1024px)";
@@ -238,31 +239,27 @@ export function SidebarNav() {
       rafId = requestAnimationFrame(update);
     };
 
-    const measure = () => {
-      const scrollY = window.scrollY;
+    const unsubscribeLayout = subscribeDocumentLayout((snapshot) => {
       sectionMetrics = sections.map((el) => ({
         id: el.id,
-        top: el.getBoundingClientRect().top + scrollY,
+        top: el.getBoundingClientRect().top + snapshot.scrollY,
       }));
-      cachedDocHeight = document.documentElement.scrollHeight;
-      cachedViewportHeight = window.innerHeight;
-      scheduleUpdate();
-    };
+      cachedDocHeight = snapshot.docHeight;
+      cachedViewportHeight = snapshot.viewportHeight;
+      const next = resolveActiveSection(
+        sectionMetrics,
+        snapshot.scrollY,
+        cachedViewportHeight,
+        cachedDocHeight,
+      );
+      setActiveId((prev) => (prev === next ? prev : next));
+    });
 
-    measure();
     window.addEventListener("scroll", scheduleUpdate, { passive: true });
-    window.addEventListener("resize", measure, { passive: true });
-
-    const resizeObserver =
-      typeof ResizeObserver !== "undefined"
-        ? new ResizeObserver(measure)
-        : null;
-    resizeObserver?.observe(document.documentElement);
 
     return () => {
+      unsubscribeLayout();
       window.removeEventListener("scroll", scheduleUpdate);
-      window.removeEventListener("resize", measure);
-      resizeObserver?.disconnect();
       if (rafId !== null) {
         cancelAnimationFrame(rafId);
       }

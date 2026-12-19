@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { observeRevealOnce } from "@/lib/revealObserver";
+
+const SKILL_CHIPS_ROOT_MARGIN = "0px 0px -8% 0px";
 
 interface SkillChipsMotionProps {
   children: ReactNode;
@@ -15,15 +17,12 @@ export function SkillChipsMotion({ children }: SkillChipsMotionProps) {
     const gridEl = gridRef.current;
     if (!gridEl) return;
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
       return;
     }
-
-    if (gridEl.getBoundingClientRect().top < window.innerHeight * 0.96) {
-      return;
-    }
-
-    gsap.registerPlugin(ScrollTrigger);
 
     const columns = Array.from(
       gridEl.querySelectorAll<HTMLElement>("[data-skill-column]"),
@@ -32,12 +31,11 @@ export function SkillChipsMotion({ children }: SkillChipsMotionProps) {
       gridEl.querySelectorAll<HTMLElement>("[data-skill-rule]"),
     );
 
-    const ctx = gsap.context(() => {
-      ScrollTrigger.create({
-        trigger: gridEl,
-        start: "top 92%",
-        once: true,
-        onEnter: () => {
+    const ctx = gsap.context(() => {}, gridRef);
+    const unobserve = observeRevealOnce(gridEl, {
+      rootMargin: SKILL_CHIPS_ROOT_MARGIN,
+      onReveal: () => {
+        ctx.add(() => {
           gsap.fromTo(
             rules,
             { scaleX: 0 },
@@ -63,19 +61,12 @@ export function SkillChipsMotion({ children }: SkillChipsMotionProps) {
               clearProps: "transform,opacity",
             },
           );
-        },
-        onLeave: () => {
-          gsap.set(rules, { scaleX: 1, clearProps: "transform" });
-          gsap.set(columns, {
-            y: 0,
-            opacity: 1,
-            clearProps: "transform,opacity",
-          });
-        },
-      });
-    }, gridRef);
+        });
+      },
+    });
 
     return () => {
+      unobserve();
       ctx.revert();
     };
   }, []);
