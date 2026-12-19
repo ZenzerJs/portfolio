@@ -5,6 +5,9 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { Experience } from "@/data/portfolio";
 import { ExperienceCard } from "@/components/experience/ExperienceCard";
+import { observeRevealOnce } from "@/lib/revealObserver";
+
+const EXPERIENCE_ROW_ROOT_MARGIN = "0px 0px -5% 0px";
 
 type ExperienceListProps = {
   experiences: Experience[];
@@ -62,16 +65,13 @@ export function ExperienceList({ experiences }: ExperienceListProps) {
           },
         });
       });
+    }, containerRef);
 
-      rows.forEach((row) => {
-        if (row.getBoundingClientRect().top < window.innerHeight * 0.96) {
-          return;
-        }
-        ScrollTrigger.create({
-          trigger: row,
-          start: "top 95%",
-          once: true,
-          onEnter: () => {
+    const unobserveRows = rows.map((row) =>
+      observeRevealOnce(row, {
+        rootMargin: EXPERIENCE_ROW_ROOT_MARGIN,
+        onReveal: () => {
+          ctx.add(() => {
             gsap.fromTo(
               row,
               { y: 18, opacity: 0.16 },
@@ -84,15 +84,13 @@ export function ExperienceList({ experiences }: ExperienceListProps) {
                 clearProps: "transform,opacity",
               },
             );
-          },
-          onLeave: () => {
-            gsap.set(row, { y: 0, opacity: 1, clearProps: "transform,opacity" });
-          },
-        });
-      });
-    }, containerRef);
+          });
+        },
+      }),
+    );
 
     return () => {
+      for (const unobserve of unobserveRows) unobserve();
       ctx.revert();
     };
   }, []);

@@ -301,16 +301,50 @@ export function BorealHeroStage({
         }
 
         if (movers.length > 0) {
-          const onPointerMove = (event: PointerEvent) => {
+          let stageBounds = {
+            width: 0,
+            height: 0,
+            left: 0,
+            docTop: 0,
+          };
+          let boundsRafId = 0;
+
+          const measureStageBounds = () => {
+            boundsRafId = 0;
             const rect = stageEl.getBoundingClientRect();
-            if (rect.width <= 0 || rect.height <= 0) return;
+            stageBounds = {
+              width: rect.width,
+              height: rect.height,
+              left: rect.left + window.scrollX,
+              docTop: rect.top + window.scrollY,
+            };
+          };
+
+          const scheduleStageBoundsMeasure = () => {
+            if (boundsRafId) return;
+            boundsRafId = requestAnimationFrame(measureStageBounds);
+          };
+
+          let stageResizeObserver: ResizeObserver | null = null;
+          if (typeof ResizeObserver !== "undefined") {
+            stageResizeObserver = new ResizeObserver(scheduleStageBoundsMeasure);
+            stageResizeObserver.observe(stageEl);
+          }
+
+          scheduleStageBoundsMeasure();
+
+          const onPointerMove = (event: PointerEvent) => {
+            const { width, height, left, docTop } = stageBounds;
+            if (width <= 0 || height <= 0) return;
+            const viewportLeft = left - window.scrollX;
+            const viewportTop = docTop - window.scrollY;
             const nx = Math.max(
               -1,
-              Math.min(1, ((event.clientX - rect.left) / rect.width) * 2 - 1),
+              Math.min(1, ((event.clientX - viewportLeft) / width) * 2 - 1),
             );
             const ny = Math.max(
               -1,
-              Math.min(1, ((event.clientY - rect.top) / rect.height) * 2 - 1),
+              Math.min(1, ((event.clientY - viewportTop) / height) * 2 - 1),
             );
             for (const m of movers) {
               m.xTo(-nx * m.ampX);
@@ -325,12 +359,21 @@ export function BorealHeroStage({
             }
           };
 
+          window.addEventListener("resize", scheduleStageBoundsMeasure, {
+            passive: true,
+          });
           stageEl.addEventListener("pointermove", onPointerMove, {
             passive: true,
           });
           stageEl.addEventListener("pointerleave", onPointerLeave);
 
           cleanupFns.push(() => {
+            if (boundsRafId) {
+              cancelAnimationFrame(boundsRafId);
+              boundsRafId = 0;
+            }
+            stageResizeObserver?.disconnect();
+            window.removeEventListener("resize", scheduleStageBoundsMeasure);
             stageEl.removeEventListener("pointermove", onPointerMove);
             stageEl.removeEventListener("pointerleave", onPointerLeave);
           });
@@ -360,9 +403,12 @@ export function BorealHeroStage({
     let width = 0;
     let height = 0;
     let rafId = 0;
+    let resizeRafId = 0;
     let lastTime = performance.now();
 
     const shouldRun = () =>
+      width > 0 &&
+      height > 0 &&
       snowRef.current === "flurry" &&
       isStageVisibleRef.current &&
       !document.hidden &&
@@ -374,14 +420,15 @@ export function BorealHeroStage({
         cancelAnimationFrame(rafId);
         rafId = 0;
       }
-      ctx.clearRect(0, 0, width, height);
+      if (width > 0 && height > 0) {
+        ctx.clearRect(0, 0, width, height);
+      }
     };
 
-    const resize = () => {
-      const rect = horizonEl.getBoundingClientRect();
+    const applySize = (nextWidth: number, nextHeight: number) => {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
-      width = Math.max(1, rect.width);
-      height = Math.max(1, rect.height);
+      width = Math.max(1, nextWidth);
+      height = Math.max(1, nextHeight);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -393,7 +440,9 @@ export function BorealHeroStage({
     const draw = (now: number) => {
       if (!shouldRun()) {
         rafId = 0;
-        ctx.clearRect(0, 0, width, height);
+        if (width > 0 && height > 0) {
+          ctx.clearRect(0, 0, width, height);
+        }
         return;
       }
 
@@ -438,6 +487,18 @@ export function BorealHeroStage({
       }
     };
 
+    const measureHorizonFromRect = () => {
+      resizeRafId = 0;
+      const rect = horizonEl.getBoundingClientRect();
+      applySize(rect.width, rect.height);
+      syncLoop();
+    };
+
+    const scheduleResize = () => {
+      if (resizeRafId) return;
+      resizeRafId = requestAnimationFrame(measureHorizonFromRect);
+    };
+
     syncFgSnowRef.current = syncLoop;
 
     let observer: IntersectionObserver | null = null;
@@ -454,18 +515,37 @@ export function BorealHeroStage({
       observer.observe(stageEl);
     }
 
-    resize();
-    syncLoop();
+    let horizonResizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined") {
+      horizonResizeObserver = new ResizeObserver((entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        if (resizeRafId) {
+          cancelAnimationFrame(resizeRafId);
+          resizeRafId = 0;
+        }
+        applySize(entry.contentRect.width, entry.contentRect.height);
+        syncLoop();
+      });
+      horizonResizeObserver.observe(horizonEl);
+    }
 
-    window.addEventListener("resize", resize, { passive: true });
+    scheduleResize();
+
+    window.addEventListener("resize", scheduleResize, { passive: true });
     document.addEventListener("visibilitychange", syncLoop);
     motionQuery.addEventListener("change", syncLoop);
 
     return () => {
       syncFgSnowRef.current = null;
+      if (resizeRafId) {
+        cancelAnimationFrame(resizeRafId);
+        resizeRafId = 0;
+      }
       stopLoop();
       observer?.disconnect();
-      window.removeEventListener("resize", resize);
+      horizonResizeObserver?.disconnect();
+      window.removeEventListener("resize", scheduleResize);
       document.removeEventListener("visibilitychange", syncLoop);
       motionQuery.removeEventListener("change", syncLoop);
     };
