@@ -121,3 +121,39 @@ export function observeRevealOnce(
     }
   };
 }
+
+export function observeOneShotReveal(element: Element, onReveal: () => void, options: { rootMargin: string }) {
+  if (typeof window === "undefined" || typeof IntersectionObserver === "undefined" || prefersReducedMotion()) return null;
+  return observeRevealOnce(element, { ...options, onReveal });
+}
+
+export function scheduleRevealCleanup(
+  element: HTMLElement,
+  durationMs: number,
+  delayMs: number,
+  onDone: () => void,
+): () => void {
+  let finished = false;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    element.removeEventListener("animationend", onAnimationEnd);
+    window.clearTimeout(timerId);
+    onDone();
+  };
+
+  const onAnimationEnd = (event: AnimationEvent) => {
+    if (event.target === element) {
+      finish();
+    }
+  };
+
+  element.addEventListener("animationend", onAnimationEnd);
+  const timerId = window.setTimeout(finish, durationMs + delayMs + 120);
+
+  return () => {
+    finished = true;
+    element.removeEventListener("animationend", onAnimationEnd);
+    window.clearTimeout(timerId);
+  };
+}

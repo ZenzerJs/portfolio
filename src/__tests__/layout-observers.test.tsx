@@ -247,7 +247,9 @@ describe("Observers and cached hero bounds", () => {
     vi.restoreAllMocks();
   });
 
-  it("BorealHeroStage runs zero getBoundingClientRect() calls during pointermove while updating quickTo targets and resetting on pointerleave", () => {
+  it("BorealHeroStage runs zero getBoundingClientRect() calls during pointermove while updating quickTo targets and resetting on pointerleave", async () => {
+    const { loadGsapMotion } = await import("@/lib/motionLoader");
+    await loadGsapMotion();
     const quickToCalls: Array<{
       target: unknown;
       prop: string;
@@ -265,7 +267,7 @@ describe("Observers and cached hero bounds", () => {
 
     const stageRectSpy = vi.fn(() => makeRect(0, 800, 100, 1000));
 
-    act(() => {
+    await act(async () => {
       root.render(
         <BorealHeroStage
           id="top"
@@ -453,11 +455,13 @@ describe("Observers and cached hero bounds", () => {
     cleanup();
   });
 
-  it("ContactSection registers a single ScrollTrigger on cardEl instead of two separate triggers", () => {
+  it("ContactSection registers a single ScrollTrigger on cardEl instead of two separate triggers", async () => {
+    const { loadGsapMotion } = await import("@/lib/motionLoader");
+    await loadGsapMotion();
     const timelineSpy = vi.spyOn(gsap, "timeline");
     const fromToSpy = vi.spyOn(gsap, "fromTo");
 
-    act(() => {
+    await act(async () => {
       root.render(<ContactSection />);
     });
 

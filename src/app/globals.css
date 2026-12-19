@@ -471,6 +471,25 @@
     animation: modal-enter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
+  /* Keep initial content visible until an observed entrance. */
+  @keyframes reveal-up {
+    from { opacity: var(--reveal-opacity, 0.16); transform: translate3d(0, var(--reveal-y, 16px), 0); }
+  }
+  @keyframes reveal-line { from { transform: translateY(100%); } }
+  @keyframes reveal-rule { from { transform: scaleX(0); } }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-reveal="visible"],
+    [data-reveal-line="visible"],
+    [data-reveal-rule="visible"] {
+      animation: reveal-up var(--reveal-duration, 460ms)
+        var(--reveal-ease, cubic-bezier(0.22, 1, 0.36, 1))
+        var(--reveal-delay, 0ms) both;
+    }
+    [data-reveal-line="visible"] { animation-name: reveal-line; }
+    [data-reveal-rule="visible"] { animation-name: reveal-rule; }
+  }
+
   /* Pure CSS 220ms vertical slot-roll hover primitive (single DOM text node) */
   .slot-roll {
     position: relative;
@@ -582,6 +601,14 @@
 
     .animate-modal-enter {
       animation: none;
+    }
+
+    [data-reveal],
+    [data-reveal-line],
+    [data-reveal-rule] {
+      transition: none !important;
+      opacity: 1 !important;
+      transform: none !important;
     }
 
     .btn-primary:active,

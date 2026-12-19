@@ -7,14 +7,14 @@ import {
   type ReactNode,
 } from "react";
 import { usePathname } from "next/navigation";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import Lenis from "lenis";
+import type Lenis from "lenis";
 import {
-  scheduleDocumentLayoutMeasure,
-  subscribeDocumentLayout,
-  type DocumentLayoutSnapshot,
-} from "@/lib/documentLayoutObserver";
+  getLoadedScrollTrigger,
+  loadLenis,
+  shouldLoadDesktopMotion,
+} from "@/lib/motionLoader";
+
+import { subscribeDocumentLayout, scheduleDocumentLayoutMeasure, type DocumentLayoutSnapshot } from "@/lib/documentLayoutObserver";
 
 declare global {
   interface Window {
@@ -31,7 +31,7 @@ export interface ScrollBusState {
 
 /**
  * Shared mutable scroll bus (zero React re-renders).
- * Synced on Lenis scroll ticks on desktop and native scroll events on touch/reduced-motion.
+ * Synced on Lenis scroll ticks on desktop home and native scroll events elsewhere.
  */
 export const scrollBus: ScrollBusState = {
   scroll: 0,
@@ -39,6 +39,22 @@ export const scrollBus: ScrollBusState = {
   velocity: 0,
   heroProgress: 0,
 };
+
+const IDLE_VELOCITY_THRESHOLD = 0.01;
+const IDLE_SETTLE_FRAMES = 6;
+const SCROLL_KEYS = new Set([
+  "ArrowUp",
+  "ArrowDown",
+  "PageUp",
+  "PageDown",
+  "Home",
+  "End",
+  " ",
+]);
+
+let isSmoothScrollPaused = false;
+let wakeActiveLoop: (() => void) | null = null;
+let stopActiveLoop: (() => void) | null = null;
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const span = Math.max(1, edge1 - edge0);
@@ -96,6 +112,7 @@ export function scrollToTarget(
       immediate,
       duration: immediate ? 0 : 1.05,
     });
+    wakeActiveLoop?.();
     return;
   }
 
@@ -129,19 +146,24 @@ export function scrollToTarget(
 }
 
 export function pauseSmoothScroll() {
+  isSmoothScrollPaused = true;
   if (typeof window !== "undefined") {
     window.__lenis?.stop();
   }
+  stopActiveLoop?.();
 }
 
 export function resumeSmoothScroll() {
+  isSmoothScrollPaused = false;
   if (typeof window !== "undefined") {
     window.__lenis?.start();
   }
+  wakeActiveLoop?.();
 }
 
 export function SmoothScrollProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const isHome = pathname === "/";
   const lenisRef = useRef<Lenis | null>(null);
   const pendingRouteRefreshRef = useRef(true);
 
@@ -156,15 +178,19 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    gsap.registerPlugin(ScrollTrigger);
-
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     const coarseQuery = window.matchMedia("(pointer: coarse)");
 
-    let tickerCallback: ((time: number) => void) | null = null;
+    let cancelled = false;
+    let setupVersion = 0;
     let usingNativeFallback = false;
+    let hasWakeListeners = false;
     let lastNativeY = window.scrollY;
     let lastNativeTime = performance.now();
+    let rafId = 0;
+    let virtualTime = 0;
+    let lastFrameTime = 0;
+    let idleFrames = 0;
 
     const onNativeScroll = () => {
       const now = performance.now();
@@ -176,53 +202,156 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
       updateScrollBusMetrics(y, rawVel);
     };
 
-    const teardown = () => {
-      if (tickerCallback) {
-        gsap.ticker.remove(tickerCallback);
-        tickerCallback = null;
+    const attachNativeFallback = () => {
+      if (usingNativeFallback) return;
+      usingNativeFallback = true;
+      lastNativeY = window.scrollY;
+      lastNativeTime = performance.now();
+      window.addEventListener("scroll", onNativeScroll, { passive: true });
+    };
+
+    const detachNativeFallback = () => {
+      if (!usingNativeFallback) return;
+      window.removeEventListener("scroll", onNativeScroll);
+      usingNativeFallback = false;
+    };
+
+    const stopLoop = () => {
+      if (rafId !== 0) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
       }
-      if (usingNativeFallback) {
-        window.removeEventListener("scroll", onNativeScroll);
-        usingNativeFallback = false;
+      lastFrameTime = 0;
+      idleFrames = 0;
+    };
+
+    const tick = (now: number) => {
+      rafId = 0;
+      const lenis = lenisRef.current;
+      if (!lenis || lenis.isStopped) {
+        lastFrameTime = 0;
+        idleFrames = 0;
+        return;
+      }
+
+      const dt =
+        lastFrameTime === 0
+          ? 16.67
+          : Math.min(50, Math.max(1, now - lastFrameTime));
+      lastFrameTime = now;
+      virtualTime += dt;
+
+      lenis.raf(virtualTime);
+      scrollBus.velocity *= 0.9;
+
+      const isActive =
+        (lenis.isScrolling === "smooth" && Number.isFinite(lenis.limit)) ||
+        (Number.isFinite(lenis.velocity) &&
+          Math.abs(lenis.velocity) >= IDLE_VELOCITY_THRESHOLD) ||
+        Math.abs(scrollBus.velocity) >= IDLE_VELOCITY_THRESHOLD;
+
+      if (isActive) {
+        idleFrames = 0;
+        rafId = requestAnimationFrame(tick);
+      } else {
+        idleFrames += 1;
+        if (idleFrames < IDLE_SETTLE_FRAMES) {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          scrollBus.velocity = 0;
+          lastFrameTime = 0;
+          idleFrames = 0;
+        }
+      }
+    };
+
+    const wakeLoop = () => {
+      const lenis = lenisRef.current;
+      if (!lenis || lenis.isStopped) return;
+      idleFrames = 0;
+      if (rafId === 0) {
+        lastFrameTime = 0;
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (SCROLL_KEYS.has(event.key)) {
+        wakeLoop();
+      }
+    };
+
+    const attachWakeListeners = () => {
+      if (hasWakeListeners) return;
+      hasWakeListeners = true;
+      window.addEventListener("wheel", wakeLoop, { passive: true });
+      window.addEventListener("keydown", onKeyDown, { passive: true });
+      window.addEventListener("scroll", wakeLoop, { passive: true });
+    };
+
+    const detachWakeListeners = () => {
+      if (!hasWakeListeners) return;
+      window.removeEventListener("wheel", wakeLoop);
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("scroll", wakeLoop);
+      hasWakeListeners = false;
+    };
+
+    const teardown = () => {
+      stopLoop();
+      detachWakeListeners();
+      detachNativeFallback();
+      if (wakeActiveLoop === wakeLoop) {
+        wakeActiveLoop = null;
+      }
+      if (stopActiveLoop === stopLoop) {
+        stopActiveLoop = null;
       }
       destroyLenis();
     };
 
     const setup = () => {
+      const version = ++setupVersion;
       teardown();
+      scheduleDocumentLayoutMeasure();
 
-      if (motionQuery.matches || coarseQuery.matches) {
-        usingNativeFallback = true;
-        lastNativeY = window.scrollY;
-        lastNativeTime = performance.now();
-        window.addEventListener("scroll", onNativeScroll, { passive: true });
-        scheduleDocumentLayoutMeasure();
+      // Native passive scroll tracking works immediately with zero external libraries.
+      attachNativeFallback();
+
+      if (!isHome || !shouldLoadDesktopMotion()) {
         return;
       }
 
-      const lenis = new Lenis({
-        lerp: 0.09,
-        smoothWheel: true,
-        autoRaf: false,
+      void loadLenis().then((LenisCtor) => {
+        if (cancelled || version !== setupVersion || !LenisCtor) {
+          return;
+        }
+
+        detachNativeFallback();
+
+        const lenis = new LenisCtor({
+          lerp: 0.09,
+          smoothWheel: true,
+          autoRaf: false,
+        });
+
+        lenisRef.current = lenis;
+        window.__lenis = lenis;
+
+        if (isSmoothScrollPaused) {
+          lenis.stop();
+        }
+
+        lenis.on("scroll", (instance: Lenis) => {
+          updateScrollBusMetrics(instance.scroll, instance.velocity);
+          getLoadedScrollTrigger()?.update();
+        });
+        lenis.on("virtual-scroll", wakeLoop);
+
+        wakeActiveLoop = wakeLoop;
+        stopActiveLoop = stopLoop;
+        attachWakeListeners();
       });
-
-      lenisRef.current = lenis;
-      window.__lenis = lenis;
-
-      lenis.on("scroll", (instance: Lenis) => {
-        updateScrollBusMetrics(instance.scroll, instance.velocity);
-        ScrollTrigger.update();
-      });
-
-      tickerCallback = (time: number) => {
-        lenis.raf(time * 1000);
-        // Smooth velocity decay when idle between wheel events
-        scrollBus.velocity *= 0.9;
-      };
-
-      gsap.ticker.add(tickerCallback);
-      gsap.ticker.lagSmoothing(0);
-      scheduleDocumentLayoutMeasure();
     };
 
     const unsubscribeLayout = subscribeDocumentLayout((snapshot) => {
@@ -233,7 +362,7 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
       if (isRouteRefresh) {
         pendingRouteRefreshRef.current = false;
         lenisRef.current?.resize();
-        ScrollTrigger.refresh();
+        getLoadedScrollTrigger()?.refresh();
       }
     });
 
@@ -248,12 +377,14 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
     coarseQuery.addEventListener("change", handleChange);
 
     return () => {
+      cancelled = true;
+      setupVersion += 1;
       unsubscribeLayout();
       motionQuery.removeEventListener("change", handleChange);
       coarseQuery.removeEventListener("change", handleChange);
       teardown();
     };
-  }, [destroyLenis]);
+  }, [destroyLenis, isHome]);
 
   useEffect(() => {
     pendingRouteRefreshRef.current = true;

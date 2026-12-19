@@ -1,17 +1,24 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { Experience } from "@/data/portfolio";
 import { ExperienceCard } from "@/components/experience/ExperienceCard";
-import { observeRevealOnce } from "@/lib/revealObserver";
-
-const EXPERIENCE_ROW_ROOT_MARGIN = "0px 0px -5% 0px";
+import { loadGsapMotion, type GsapContext } from "@/lib/motionLoader";
+import {
+  observeOneShotReveal,
+  scheduleRevealCleanup,
+} from "@/lib/revealObserver";
 
 type ExperienceListProps = {
   experiences: Experience[];
 };
+
+function clearRowRevealStyles(el: HTMLElement) {
+  el.removeAttribute("data-reveal");
+  el.style.removeProperty("--reveal-y");
+  el.style.removeProperty("--reveal-duration");
+  el.style.removeProperty("--reveal-delay");
+}
 
 export function ExperienceList({ experiences }: ExperienceListProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -22,13 +29,6 @@ export function ExperienceList({ experiences }: ExperienceListProps) {
     const spineEl = spineRef.current;
     if (!containerEl || !spineEl) return;
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      gsap.set(spineEl, { scaleY: 1 });
-      return;
-    }
-
-    gsap.registerPlugin(ScrollTrigger);
-
     const nodes = Array.from(
       containerEl.querySelectorAll<HTMLElement>("[data-timeline-node]"),
     );
@@ -36,62 +36,81 @@ export function ExperienceList({ experiences }: ExperienceListProps) {
       containerEl.querySelectorAll<HTMLElement>("[data-timeline-row]"),
     );
 
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        spineEl,
-        { scaleY: 0.06 },
-        {
-          scaleY: 1,
-          ease: "none",
-          scrollTrigger: {
-            trigger: containerEl,
-            start: "top 75%",
-            end: "bottom 70%",
-            scrub: 0.6,
-            invalidateOnRefresh: true,
-          },
-        },
-      );
+    // Lightweight CSS one-shot reveals for rows (works on touch devices too, skips reduced motion).
+    const rowCleanups: Array<() => void> = [];
+    const rowDurationMs = 600;
 
-      nodes.forEach((node) => {
-        ScrollTrigger.create({
-          trigger: node,
-          start: "top 72%",
-          onEnter: () => {
-            node.dataset.active = "true";
-          },
-          onLeaveBack: () => {
-            node.dataset.active = "false";
-          },
-        });
-      });
-    }, containerRef);
-
-    const unobserveRows = rows.map((row) =>
-      observeRevealOnce(row, {
-        rootMargin: EXPERIENCE_ROW_ROOT_MARGIN,
-        onReveal: () => {
-          ctx.add(() => {
-            gsap.fromTo(
-              row,
-              { y: 18, opacity: 0.16 },
-              {
-                y: 0,
-                opacity: 1,
-                duration: 0.6,
-                ease: "power3.out",
-                overwrite: "auto",
-                clearProps: "transform,opacity",
-              },
-            );
+    rows.forEach((row) => {
+      let cancelCleanup: (() => void) | null = null;
+      const unobserve = observeOneShotReveal(
+        row,
+        () => {
+          row.dataset.reveal = "visible";
+          cancelCleanup = scheduleRevealCleanup(row, rowDurationMs, 0, () => {
+            clearRowRevealStyles(row);
           });
         },
-      }),
-    );
+        { rootMargin: "0px 0px -5% 0px" },
+      );
+
+      if (!unobserve) return;
+
+      row.style.setProperty("--reveal-y", "18px");
+      row.style.setProperty("--reveal-duration", `${rowDurationMs}ms`);
+      row.style.setProperty("--reveal-delay", "0ms");
+
+      rowCleanups.push(() => {
+        unobserve();
+        cancelCleanup?.();
+        clearRowRevealStyles(row);
+      });
+    });
+
+    // Desktop-only scrubbed timeline spine and node illumination.
+    // On reduced-motion and coarse-pointer devices, spineEl stays in its default CSS scaleY(1) state.
+    let cancelled = false;
+    let ctx: GsapContext | null = null;
+
+    void loadGsapMotion().then((mod) => {
+      if (cancelled || !mod) return;
+      const { gsap, ScrollTrigger } = mod;
+
+      ctx = gsap.context(() => {
+        gsap.fromTo(
+          spineEl,
+          { scaleY: 0.06 },
+          {
+            scaleY: 1,
+            ease: "none",
+            scrollTrigger: {
+              trigger: containerEl,
+              start: "top 75%",
+              end: "bottom 70%",
+              scrub: 0.6,
+              invalidateOnRefresh: true,
+            },
+          },
+        );
+
+        nodes.forEach((node) => {
+          ScrollTrigger.create({
+            trigger: node,
+            start: "top 72%",
+            onEnter: () => {
+              node.dataset.active = "true";
+            },
+            onLeaveBack: () => {
+              node.dataset.active = "false";
+            },
+          });
+        });
+      }, containerRef);
+    });
 
     return () => {
-      for (const unobserve of unobserveRows) unobserve();
-      ctx.revert();
+      cancelled = true;
+      ctx?.revert();
+      for (const cleanup of rowCleanups) cleanup();
     };
   }, []);
 
