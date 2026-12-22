@@ -14,6 +14,8 @@ import { CabinHorizonSvg } from "@/components/boreal/CabinHorizonSvg";
 import { ProjectAtmosphereSync } from "@/components/boreal/ProjectAtmosphereSync";
 import { ProjectCard } from "@/components/ProjectCard";
 import { projects } from "@/content/projects";
+import nextConfig from "../../next.config";
+import vercelConfig from "../../vercel.json";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
@@ -256,14 +258,22 @@ describe("BorealAtmosphereContext split & static SVG layers", () => {
     expect(midForestPathCount).toBeLessThan(20);
   });
 
-  it("configures immutable Cache-Control headers for static SVG assets and omits priority on below-the-fold FeaturedProjects", () => {
-    const nextConfigSource = fs.readFileSync(
-      path.join(process.cwd(), "next.config.ts"),
-      "utf8",
-    );
-    expect(nextConfigSource).toContain('source: "/:path(.*\\\\.svg)"');
-    expect(nextConfigSource).toContain("public, max-age=31536000, immutable");
+  it("revalidates stable SVG URLs in both Next.js and Vercel", async () => {
+    const svgCacheHeader = {
+      key: "Cache-Control",
+      value: "public, max-age=0, must-revalidate",
+    };
+    expect(await nextConfig.headers?.()).toContainEqual({
+      source: "/:path(.*\\.svg)",
+      headers: [svgCacheHeader],
+    });
+    expect(vercelConfig.headers).toContainEqual({
+      source: "/:path*.svg",
+      headers: [svgCacheHeader],
+    });
+  });
 
+  it("omits priority on below-the-fold FeaturedProjects", () => {
     const featuredProjectsSource = fs.readFileSync(
       path.join(process.cwd(), "src", "components", "FeaturedProjects.tsx"),
       "utf8",

@@ -2,6 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  DIMMED_FRAG_SHADER,
+  DIMMED_MIN_FRAME_INTERVAL_MS,
+  DIMMED_TARGET_FPS,
   FRAG_SHADER,
   GL_RESOLUTION_SCALE,
   MIN_FRAME_INTERVAL_MS,
@@ -96,5 +99,69 @@ describe("BorealBackdropCanvas performance budget", () => {
 
     // No dynamic rgba(226, 239, 250, ${...}) template literal in the snowflake loop
     expect(source).not.toMatch(/`rgba\(226,\s*239,\s*250,/);
+  });
+
+  it("avoids continuous backdrop-filter / backdrop-blur compositing over the 30fps canvas", () => {
+    const globalsCssPath = path.resolve(process.cwd(), "src/app/globals.css");
+    const globalsCss = fs.readFileSync(globalsCssPath, "utf8");
+
+    expect(globalsCss).not.toMatch(/backdrop-filter\s*:/i);
+    expect(globalsCss).toContain("@media (prefers-reduced-transparency: reduce)");
+
+    const collectSourceFiles = (dir: string): string[] => {
+      const entries = fs.readdirSync(dir, { withFileTypes: true });
+      const files: string[] = [];
+      for (const entry of entries) {
+        const fullPath = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          files.push(...collectSourceFiles(fullPath));
+        } else if (/\.(tsx?|css)$/.test(entry.name)) {
+          files.push(fullPath);
+        }
+      }
+      return files;
+    };
+
+    const componentFiles = collectSourceFiles(
+      path.resolve(process.cwd(), "src/components"),
+    );
+    const appFiles = collectSourceFiles(path.resolve(process.cwd(), "src/app"));
+
+    for (const filePath of [...componentFiles, ...appFiles]) {
+      const content = fs.readFileSync(filePath, "utf8");
+      const rel = path.relative(process.cwd(), filePath);
+      expect(content, `${rel} must not use backdrop-blur`).not.toMatch(
+        /\bbackdrop-blur(?:-[a-z0-9[\]]+)?\b/,
+      );
+      expect(content, `${rel} must not use backdrop-filter`).not.toMatch(
+        /backdrop-filter\s*:/i,
+      );
+    }
+  });
+
+  it("reduces FBM octaves and frame rate on dimmed routes", () => {
+    const octaveMatch = DIMMED_FRAG_SHADER.match(
+      /for\s*\(\s*int\s+i\s*=\s*0\s*;\s*i\s*<\s*(\d+)\s*;\s*i\+\+\s*\)/,
+    );
+    expect(octaveMatch).not.toBeNull();
+    const dimmedOctaves = Number(octaveMatch![1]);
+    expect(dimmedOctaves).toBe(2);
+
+    const fbmCallsInWaveRibbon = (
+      DIMMED_FRAG_SHADER.split("float waveRibbon")[1]
+        .split("void main")[0]
+        .match(/\bfbm\(/g) ?? []
+    ).length;
+    const mainBody = DIMMED_FRAG_SHADER.split("void main")[1];
+    const directFbmCallsInMain = (mainBody.match(/\bfbm\(/g) ?? []).length;
+    const waveRibbonCallsInMain = (mainBody.match(/\bwaveRibbon\(/g) ?? [])
+      .length;
+    const dimmedFbmPerPixel =
+      directFbmCallsInMain + waveRibbonCallsInMain * fbmCallsInWaveRibbon;
+
+    expect(dimmedFbmPerPixel).toBe(7);
+    expect(dimmedFbmPerPixel * dimmedOctaves).toBe(14);
+    expect(DIMMED_TARGET_FPS).toBeLessThan(TARGET_FPS);
+    expect(DIMMED_MIN_FRAME_INTERVAL_MS).toBeGreaterThan(MIN_FRAME_INTERVAL_MS);
   });
 });
