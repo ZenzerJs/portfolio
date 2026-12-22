@@ -592,7 +592,7 @@ export function SidebarNav() {
       <header
         ref={mobileHeaderRef}
         style={{ viewTransitionName: "site-mobile-header" }}
-        className="fixed inset-x-0 top-0 z-50 flex h-14 items-center justify-between gap-2 border-b border-white/10 bg-[#070b14]/82 px-4 backdrop-blur-xl sm:px-5 lg:hidden"
+        className="fixed inset-x-0 top-0 z-50 flex h-14 items-center justify-between gap-2 border-b border-white/10 bg-[#070b14]/94 px-4 sm:px-5 lg:hidden"
       >
         <Link
           href="/"
@@ -645,7 +645,7 @@ export function SidebarNav() {
           role="dialog"
           aria-modal="true"
           aria-label="Site navigation"
-          className="fixed inset-x-0 bottom-0 top-14 z-40 flex flex-col overflow-y-auto bg-[#070b14]/92 px-5 py-6 backdrop-blur-xl lg:hidden"
+          className="fixed inset-x-0 bottom-0 top-14 z-40 flex flex-col overflow-y-auto bg-[#070b14]/96 px-5 py-6 lg:hidden"
         >
           <div className="mb-5 flex items-center justify-between gap-3">
             {renderAvailabilityPill()}
