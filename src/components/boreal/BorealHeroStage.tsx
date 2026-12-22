@@ -662,6 +662,7 @@ export function BorealHeroStage({
     <section
       ref={stageRef}
       id={id}
+      tabIndex={-1}
       aria-labelledby={ariaLabelledBy}
       className={`relative flex w-full flex-col justify-between overflow-hidden overflow-x-clip bg-transparent ${className}`}
     >

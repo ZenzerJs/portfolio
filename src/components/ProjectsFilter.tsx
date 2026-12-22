@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useState, type ReactNode } from "react";
+import { LiveStatusRegion } from "@/components/ui/LiveStatusRegion";
 import type { ProjectDomain } from "@/content/projects";
 
 type Filter = "all" | ProjectDomain;
@@ -26,6 +27,34 @@ interface ProjectsFilterProps {
 
 export function ProjectsFilter({ items }: ProjectsFilterProps) {
   const [filter, setFilter] = useState<Filter>("all");
+  const [statusAnnouncement, setStatusAnnouncement] = useState<{
+    message: string;
+    key: number;
+  }>({ message: "", key: 0 });
+
+  const handleSelectFilter = (nextFilter: Filter) => {
+    setFilter(nextFilter);
+    const nextCount =
+      nextFilter === "all"
+        ? items.length
+        : items.filter((item) => item.domain === nextFilter).length;
+    const activeLabel =
+      filters.find((entry) => entry.value === nextFilter)?.label ?? "All";
+
+    const message =
+      nextCount === 0
+        ? nextFilter === "all"
+          ? "No projects match the selected filter."
+          : `No projects match the ${activeLabel} filter.`
+        : nextFilter === "all"
+          ? `Showing all ${nextCount} ${nextCount === 1 ? "project" : "projects"}.`
+          : `Showing ${nextCount} ${nextCount === 1 ? "project" : "projects"} in ${activeLabel}.`;
+
+    setStatusAnnouncement((prev) => ({
+      message,
+      key: prev.key + 1,
+    }));
+  };
 
   const filtered =
     filter === "all" ? items : items.filter((item) => item.domain === filter);
@@ -35,6 +64,10 @@ export function ProjectsFilter({ items }: ProjectsFilterProps) {
 
   return (
     <>
+      <LiveStatusRegion
+        message={statusAnnouncement.message}
+        announcementKey={statusAnnouncement.key}
+      />
       <div
         className="mb-8 flex flex-wrap gap-2"
         role="group"
@@ -52,7 +85,7 @@ export function ProjectsFilter({ items }: ProjectsFilterProps) {
               key={value}
               type="button"
               aria-pressed={isActive}
-              onClick={() => setFilter(value)}
+              onClick={() => handleSelectFilter(value)}
               className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium backdrop-blur-sm transition-all duration-200 ${
                 isActive
                   ? "border-accent/45 bg-accent/15 text-accent shadow-[inset_0_1px_0_rgba(94,234,212,0.22)]"
@@ -107,7 +140,7 @@ export function ProjectsFilter({ items }: ProjectsFilterProps) {
           </p>
           <button
             type="button"
-            onClick={() => setFilter("all")}
+            onClick={() => handleSelectFilter("all")}
             className="btn-secondary mt-4"
           >
             Reset filter
