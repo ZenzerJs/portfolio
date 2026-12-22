@@ -11,6 +11,8 @@ import { scrollBus } from "@/components/boreal/SmoothScrollProvider";
 export const GL_RESOLUTION_SCALE = 0.5;
 export const TARGET_FPS = 30;
 export const MIN_FRAME_INTERVAL_MS = 1000 / TARGET_FPS;
+export const DIMMED_TARGET_FPS = 12;
+export const DIMMED_MIN_FRAME_INTERVAL_MS = 1000 / DIMMED_TARGET_FPS;
 
 export const STAR_TINTS = [
   "#f8fafc",
@@ -180,6 +182,114 @@ void main() {
 }
 `;
 
+// Lower-cost 2-octave FBM shader with 2 wave ribbons for dimmed non-home routes
+export const DIMMED_FRAG_SHADER = `
+precision highp float;
+
+uniform float uTime;
+uniform vec2 uResolution;
+uniform float uHeroProgress;
+uniform float uScrollProgress;
+uniform float uIntensity;
+uniform float uPurpleMix;
+uniform vec2 uPointer;
+uniform vec3 uTintColor;
+uniform float uStoked;
+
+float hash(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  float a = hash(i);
+  float b = hash(i + vec2(1.0, 0.0));
+  float c = hash(i + vec2(0.0, 1.0));
+  float d = hash(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+float fbm(vec2 p) {
+  float value = 0.0;
+  float amp = 0.5;
+  mat2 rot = mat2(0.84, -0.54, 0.54, 0.84);
+  for (int i = 0; i < 2; i++) {
+    value += amp * noise(p);
+    p = rot * p * 2.04 + vec2(1.7, 9.2);
+    amp *= 0.5;
+  }
+  return value;
+}
+
+float waveRibbon(vec2 uv, float baseY, float speed, float freq, float thickness, float t, float scrollShift) {
+  float x = uv.x * freq + scrollShift;
+  float drift = fbm(vec2(x * 0.65 + t * speed, uv.y * 1.4 - t * speed * 0.4));
+  float sweep = sin(x * 1.55 + t * speed * 1.35 + drift * 2.6) * 0.095
+              + cos(x * 0.82 - t * speed * 0.9) * 0.055;
+  float dist = uv.y - (baseY + sweep);
+  float softTop = dist > 0.0 ? exp(-dist * thickness * 0.68) : exp(dist * thickness * 1.65);
+  float veil = 0.55 + 0.55 * fbm(vec2(uv.x * 2.1 - t * speed * 0.7, uv.y * 2.4 + drift * 1.8));
+  return softTop * veil;
+}
+
+void main() {
+  vec2 uv = gl_FragCoord.xy / max(uResolution, vec2(1.0));
+  float aspect = uResolution.x / max(uResolution.y, 1.0);
+  vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
+
+  vec3 zenith = vec3(0.0196, 0.0392, 0.0784);
+  vec3 horizon = vec3(0.0314, 0.0431, 0.0706);
+  vec3 sky = mix(horizon, zenith, smoothstep(0.05, 0.95, uv.y));
+
+  float t = uTime * 0.14;
+  float scrollPhase = uScrollProgress * 1.45;
+  vec2 ptr = uPointer * 0.035;
+
+  float heroFocal = 1.0 - uHeroProgress * 0.58;
+  float yLift = uHeroProgress * 0.11;
+
+  float spatialBias = smoothstep(-0.18, 0.92, uv.x + 0.22 * (1.0 - uHeroProgress));
+  float ambientFloor = mix(0.46, 0.68, uHeroProgress);
+  float mask = mix(ambientFloor, 1.0, spatialBias) * smoothstep(0.06, 0.34, uv.y) * smoothstep(1.04, 0.76, uv.y);
+
+  vec2 q = vec2(
+    fbm(p * 1.15 + ptr + vec2(t * 0.45, -t * 0.25 + scrollPhase * 0.3)),
+    fbm(p * 1.25 - ptr + vec2(-t * 0.32, t * 0.35 + 4.2))
+  );
+  float silkField = fbm(p * 1.55 + q * 1.45 + vec2(t * 0.22, 0.0));
+
+  float w1 = waveRibbon(uv + q * 0.06 + ptr, 0.60 + yLift, 0.52, 2.1, 8.2, t, scrollPhase * 0.65);
+  float w2 = waveRibbon(uv - q * 0.05 + ptr * 0.7, 0.69 + yLift, -0.44, 2.7, 7.6, t + 6.4, scrollPhase * 0.45);
+
+  vec3 emerald = vec3(0.204, 0.827, 0.600);
+  vec3 teal = vec3(0.176, 0.831, 0.749);
+  vec3 purple = vec3(0.655, 0.545, 0.980);
+  vec3 indigo = vec3(0.506, 0.549, 0.973);
+
+  vec3 primaryCol = mix(mix(emerald, teal, silkField), uTintColor, 0.72);
+  vec3 violetCol = mix(purple, indigo, 0.35 + 0.35 * sin(uv.x * 2.5 - t));
+
+  float purpleAccent = (0.85 + 0.35 * uScrollProgress + 0.22 * uStoked) * uPurpleMix;
+
+  vec3 aurora = vec3(0.0);
+  aurora += primaryCol * w1 * (0.52 + 0.28 * silkField);
+  aurora += violetCol * w2 * 0.40 * purpleAccent;
+  aurora += mix(emerald, purple, 0.5) * pow(silkField, 2.2) * 0.14 * (1.0 - uHeroProgress * 0.35);
+
+  float gain = uIntensity * heroFocal * mask;
+  vec3 color = sky + aurora * gain;
+
+  float dither = (hash(gl_FragCoord.xy + fract(uTime) * 19.0) - 0.5) / 255.0;
+  color = clamp(color + dither, 0.0, 1.0);
+
+  gl_FragColor = vec4(color, 1.0);
+}
+`;
+
 function mulberry32(seed: number) {
   let a = seed;
   return function next() {
@@ -300,11 +410,11 @@ export function BorealBackdropCanvas() {
   const glCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const skyCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const isHomeRef = useRef(isHome);
-  const redrawStaticRef = useRef<(() => void) | null>(null);
+  const onRouteChangeRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     isHomeRef.current = isHome;
-    redrawStaticRef.current?.();
+    onRouteChangeRef.current?.();
   }, [pathname, isHome]);
 
   useEffect(() => {
@@ -365,22 +475,96 @@ export function BorealBackdropCanvas() {
     let currentGain = 0.22 + initialS * 1.18;
     let currentPurpleMix = 0.55 + initialS * 0.68;
 
+    interface GlProgramResources {
+      program: WebGLProgram;
+      uTimeLoc: WebGLUniformLocation | null;
+      uResLoc: WebGLUniformLocation | null;
+      uHeroLoc: WebGLUniformLocation | null;
+      uScrollLoc: WebGLUniformLocation | null;
+      uIntensityLoc: WebGLUniformLocation | null;
+      uPurpleMixLoc: WebGLUniformLocation | null;
+      uPointerLoc: WebGLUniformLocation | null;
+      uTintLoc: WebGLUniformLocation | null;
+      uStokedLoc: WebGLUniformLocation | null;
+    }
+
     // Initialize WebGL Aurora Veil shader (or fall back cleanly to Canvas2D mist)
     let gl: WebGLRenderingContext | null = null;
-    let glProgram: WebGLProgram | null = null;
     let glBuffer: WebGLBuffer | null = null;
+    let fullProgram: GlProgramResources | null = null;
+    let dimmedProgram: GlProgramResources | null = null;
+    let fullProgramFailed = false;
+    let dimmedProgramFailed = false;
 
-    let uTimeLoc: WebGLUniformLocation | null = null;
-    let uResLoc: WebGLUniformLocation | null = null;
-    let uHeroLoc: WebGLUniformLocation | null = null;
-    let uScrollLoc: WebGLUniformLocation | null = null;
-    let uIntensityLoc: WebGLUniformLocation | null = null;
-    let uPurpleMixLoc: WebGLUniformLocation | null = null;
-    let uPointerLoc: WebGLUniformLocation | null = null;
-    let uTintLoc: WebGLUniformLocation | null = null;
-    let uStokedLoc: WebGLUniformLocation | null = null;
+    const buildProgram = (
+      ctx: WebGLRenderingContext,
+      fragSource: string,
+    ): GlProgramResources | null => {
+      const vs = compileShader(ctx, ctx.VERTEX_SHADER, VERT_SHADER);
+      const fs = compileShader(ctx, ctx.FRAGMENT_SHADER, fragSource);
+      if (!vs || !fs) {
+        if (vs) ctx.deleteShader(vs);
+        if (fs) ctx.deleteShader(fs);
+        return null;
+      }
+
+      const program = ctx.createProgram();
+      if (!program) {
+        ctx.deleteShader(vs);
+        ctx.deleteShader(fs);
+        return null;
+      }
+
+      ctx.attachShader(program, vs);
+      ctx.attachShader(program, fs);
+      ctx.bindAttribLocation(program, 0, "aPosition");
+      ctx.linkProgram(program);
+      ctx.deleteShader(vs);
+      ctx.deleteShader(fs);
+
+      if (!ctx.getProgramParameter(program, ctx.LINK_STATUS)) {
+        ctx.deleteProgram(program);
+        return null;
+      }
+
+      return {
+        program,
+        uTimeLoc: ctx.getUniformLocation(program, "uTime"),
+        uResLoc: ctx.getUniformLocation(program, "uResolution"),
+        uHeroLoc: ctx.getUniformLocation(program, "uHeroProgress"),
+        uScrollLoc: ctx.getUniformLocation(program, "uScrollProgress"),
+        uIntensityLoc: ctx.getUniformLocation(program, "uIntensity"),
+        uPurpleMixLoc: ctx.getUniformLocation(program, "uPurpleMix"),
+        uPointerLoc: ctx.getUniformLocation(program, "uPointer"),
+        uTintLoc: ctx.getUniformLocation(program, "uTintColor"),
+        uStokedLoc: ctx.getUniformLocation(program, "uStoked"),
+      };
+    };
+
+    const getActiveProgram = (dimmed: boolean): GlProgramResources | null => {
+      if (!gl || contextLost) return null;
+      if (dimmed) {
+        if (!dimmedProgram && !dimmedProgramFailed) {
+          dimmedProgram = buildProgram(gl, DIMMED_FRAG_SHADER);
+          if (!dimmedProgram) dimmedProgramFailed = true;
+        }
+        return dimmedProgram;
+      }
+      if (!fullProgram && !fullProgramFailed) {
+        fullProgram = buildProgram(gl, FRAG_SHADER);
+        if (!fullProgram) fullProgramFailed = true;
+      }
+      return fullProgram;
+    };
 
     const initWebGL = () => {
+      fullProgram = null;
+      dimmedProgram = null;
+      fullProgramFailed = false;
+      dimmedProgramFailed = false;
+      glBuffer = null;
+      gl = null;
+
       try {
         const ctx = glCanvas.getContext("webgl", {
           alpha: false,
@@ -391,35 +575,8 @@ export function BorealBackdropCanvas() {
         });
         if (!ctx || ctx.isContextLost()) return false;
 
-        const vs = compileShader(ctx, ctx.VERTEX_SHADER, VERT_SHADER);
-        const fs = compileShader(ctx, ctx.FRAGMENT_SHADER, FRAG_SHADER);
-        if (!vs || !fs) {
-          if (vs) ctx.deleteShader(vs);
-          if (fs) ctx.deleteShader(fs);
-          return false;
-        }
-
-        const program = ctx.createProgram();
-        if (!program) {
-          ctx.deleteShader(vs);
-          ctx.deleteShader(fs);
-          return false;
-        }
-
-        ctx.attachShader(program, vs);
-        ctx.attachShader(program, fs);
-        ctx.linkProgram(program);
-        ctx.deleteShader(vs);
-        ctx.deleteShader(fs);
-
-        if (!ctx.getProgramParameter(program, ctx.LINK_STATUS)) {
-          ctx.deleteProgram(program);
-          return false;
-        }
-
         const buffer = ctx.createBuffer();
         if (!buffer) {
-          ctx.deleteProgram(program);
           return false;
         }
 
@@ -429,23 +586,20 @@ export function BorealBackdropCanvas() {
           new Float32Array([-1, -1, 3, -1, -1, 3]),
           ctx.STATIC_DRAW,
         );
-
-        const posLoc = ctx.getAttribLocation(program, "aPosition");
-        ctx.enableVertexAttribArray(posLoc);
-        ctx.vertexAttribPointer(posLoc, 2, ctx.FLOAT, false, 0, 0);
+        ctx.enableVertexAttribArray(0);
+        ctx.vertexAttribPointer(0, 2, ctx.FLOAT, false, 0, 0);
 
         gl = ctx;
-        glProgram = program;
         glBuffer = buffer;
-        uTimeLoc = ctx.getUniformLocation(program, "uTime");
-        uResLoc = ctx.getUniformLocation(program, "uResolution");
-        uHeroLoc = ctx.getUniformLocation(program, "uHeroProgress");
-        uScrollLoc = ctx.getUniformLocation(program, "uScrollProgress");
-        uIntensityLoc = ctx.getUniformLocation(program, "uIntensity");
-        uPurpleMixLoc = ctx.getUniformLocation(program, "uPurpleMix");
-        uPointerLoc = ctx.getUniformLocation(program, "uPointer");
-        uTintLoc = ctx.getUniformLocation(program, "uTintColor");
-        uStokedLoc = ctx.getUniformLocation(program, "uStoked");
+
+        const initialProgram = getActiveProgram(!isHomeRef.current);
+        if (!initialProgram) {
+          ctx.deleteBuffer(buffer);
+          glBuffer = null;
+          gl = null;
+          return false;
+        }
+
         setGlDisplay("block");
         return true;
       } catch {
@@ -502,23 +656,24 @@ export function BorealBackdropCanvas() {
       currentGain += (targetGain - currentGain) * strengthLerp;
       currentPurpleMix += (targetPurpleMix - currentPurpleMix) * strengthLerp;
 
-      if (gl && glProgram && !contextLost) {
+      const activeProgram = getActiveProgram(!isHomeRef.current);
+      if (gl && activeProgram && !contextLost) {
         setGlDisplay("block");
-        gl.useProgram(glProgram);
-        gl.uniform1f(uTimeLoc, t);
-        gl.uniform2f(uResLoc, glCanvas.width, glCanvas.height);
-        gl.uniform1f(uHeroLoc, hp);
-        gl.uniform1f(uScrollLoc, sp);
-        gl.uniform1f(uIntensityLoc, currentGain);
-        gl.uniform1f(uPurpleMixLoc, currentPurpleMix);
-        gl.uniform2f(uPointerLoc, pointer.x, pointer.y);
+        gl.useProgram(activeProgram.program);
+        gl.uniform1f(activeProgram.uTimeLoc, t);
+        gl.uniform2f(activeProgram.uResLoc, glCanvas.width, glCanvas.height);
+        gl.uniform1f(activeProgram.uHeroLoc, hp);
+        gl.uniform1f(activeProgram.uScrollLoc, sp);
+        gl.uniform1f(activeProgram.uIntensityLoc, currentGain);
+        gl.uniform1f(activeProgram.uPurpleMixLoc, currentPurpleMix);
+        gl.uniform2f(activeProgram.uPointerLoc, pointer.x, pointer.y);
         gl.uniform3f(
-          uTintLoc,
+          activeProgram.uTintLoc,
           currentTint[0] / 255,
           currentTint[1] / 255,
           currentTint[2] / 255,
         );
-        gl.uniform1f(uStokedLoc, stokedBlend);
+        gl.uniform1f(activeProgram.uStokedLoc, stokedBlend);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
         skyCtx.clearRect(0, 0, width, height);
       } else {
@@ -725,12 +880,20 @@ export function BorealBackdropCanvas() {
       }
     };
 
+    const isStaticMode = () =>
+      motionPausedRef.current ||
+      motionQuery.matches ||
+      snowRef.current === "still";
+
     const loop = (now: number) => {
-      if (document.hidden || motionPausedRef.current || motionQuery.matches) {
+      if (document.hidden || isStaticMode()) {
         rafId = 0;
         return;
       }
-      if (now - lastRenderTime >= MIN_FRAME_INTERVAL_MS) {
+      const frameInterval = isHomeRef.current
+        ? MIN_FRAME_INTERVAL_MS
+        : DIMMED_MIN_FRAME_INTERVAL_MS;
+      if (now - lastRenderTime >= frameInterval) {
         lastRenderTime = now;
         render(now, false);
       }
@@ -742,11 +905,14 @@ export function BorealBackdropCanvas() {
         cancelAnimationFrame(rafId);
         rafId = 0;
       }
+      if (document.hidden) {
+        return;
+      }
       lastTime = performance.now();
       lastRenderTime = -Infinity;
-      if (motionPausedRef.current || motionQuery.matches) {
+      if (isStaticMode()) {
         render(lastTime, true);
-      } else if (!document.hidden) {
+      } else {
         rafId = requestAnimationFrame(loop);
       }
     };
@@ -786,28 +952,35 @@ export function BorealBackdropCanvas() {
     };
 
     const onMotionChange = () => {
+      wasStatic = isStaticMode();
       startOrRenderStatic();
     };
 
-    redrawStaticRef.current = () => {
-      if (motionPausedRef.current || motionQuery.matches) {
+    const redrawIfStatic = () => {
+      if (document.hidden) return;
+      if (isStaticMode()) {
         render(performance.now(), true);
+      } else {
+        lastRenderTime = -Infinity;
       }
     };
 
-    let wasPaused = motionPausedRef.current;
+    onRouteChangeRef.current = redrawIfStatic;
+
+    let wasStatic = isStaticMode();
     const unsubscribeAtmosphere = subscribeAtmosphereChange(() => {
-      if (wasPaused !== motionPausedRef.current) {
-        wasPaused = motionPausedRef.current;
+      const nextStatic = isStaticMode();
+      if (wasStatic !== nextStatic) {
+        wasStatic = nextStatic;
         startOrRenderStatic();
         return;
       }
-      redrawStaticRef.current?.();
+      redrawIfStatic();
     });
 
     const onResize = () => {
       resize();
-      redrawStaticRef.current?.();
+      redrawIfStatic();
     };
 
     resize();
@@ -826,8 +999,11 @@ export function BorealBackdropCanvas() {
 
     return () => {
       unsubscribeAtmosphere();
-      redrawStaticRef.current = null;
-      if (rafId) cancelAnimationFrame(rafId);
+      onRouteChangeRef.current = null;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
       window.removeEventListener("resize", onResize);
       document.removeEventListener("visibilitychange", onVisibility);
       motionQuery.removeEventListener("change", onMotionChange);
@@ -844,7 +1020,8 @@ export function BorealBackdropCanvas() {
 
       if (gl) {
         if (glBuffer) gl.deleteBuffer(glBuffer);
-        if (glProgram) gl.deleteProgram(glProgram);
+        if (fullProgram) gl.deleteProgram(fullProgram.program);
+        if (dimmedProgram) gl.deleteProgram(dimmedProgram.program);
       }
     };
   }, [

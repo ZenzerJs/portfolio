@@ -76,6 +76,15 @@ function refreshLayoutMetrics(snapshot?: DocumentLayoutSnapshot) {
   cachedHeroSpan = heroEl ? Math.max(320, heroEl.offsetHeight * 0.84) : 320;
 }
 
+const scrollBusListeners = new Set<() => void>();
+
+export function subscribeScrollBus(listener: () => void): () => void {
+  scrollBusListeners.add(listener);
+  return () => {
+    scrollBusListeners.delete(listener);
+  };
+}
+
 function updateScrollBusMetrics(scrollY: number, velocity: number) {
   scrollBus.scroll = scrollY;
   scrollBus.progress = Math.max(0, Math.min(1, scrollY / cachedDocMax));
@@ -85,6 +94,10 @@ function updateScrollBusMetrics(scrollY: number, velocity: number) {
     scrollBus.heroProgress = 1;
   } else {
     scrollBus.heroProgress = smoothstep(0, cachedHeroSpan, scrollY);
+  }
+
+  for (const listener of scrollBusListeners) {
+    listener();
   }
 }
 
