@@ -2,6 +2,50 @@ export interface InertableElement {
   inert: boolean;
 }
 
+export interface OccludableElement<TDialog = unknown> extends InertableElement {
+  contains?: (other: TDialog) => boolean;
+}
+
+/**
+ * Collects unique background landmarks to mark inert while a modal dialog is
+ * open, combining queried landmarks with optional extra element refs (such as
+ * a sibling fixed mobile header) and excluding the dialog or any ancestor
+ * containing it.
+ */
+export function collectOccludedLandmarks<
+  T extends OccludableElement<TDialog>,
+  TDialog = unknown,
+>(
+  queriedElements: Iterable<T>,
+  extraElements: Iterable<T | null | undefined>,
+  dialog: TDialog | null | undefined,
+): T[] {
+  const landmarks: T[] = [];
+  const seen = new Set<T>();
+
+  const addCandidate = (element: T | null | undefined) => {
+    if (!element || seen.has(element)) return;
+    if (
+      dialog != null &&
+      (element === (dialog as unknown) || element.contains?.(dialog))
+    ) {
+      return;
+    }
+    seen.add(element);
+    landmarks.push(element);
+  };
+
+  for (const element of queriedElements) {
+    addCandidate(element);
+  }
+
+  for (const element of extraElements) {
+    addCandidate(element);
+  }
+
+  return landmarks;
+}
+
 /**
  * Computes the next element to focus when intercepting Tab / Shift+Tab inside
  * a modal focus trap. Returns `null` when default browser focus movement
