@@ -3,9 +3,9 @@
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { useBorealAtmosphere } from "@/components/boreal/BorealAtmosphereContext";
 import { BorealHeroStage } from "@/components/boreal/BorealHeroStage";
-import { scrollToTarget } from "@/components/boreal/SmoothScrollProvider";
 import { SlotRollText } from "@/components/ui/SlotRollText";
 import { links, profile } from "@/data/portfolio";
+import { navigateToSection } from "@/lib/sectionNavigation";
 
 export function Hero() {
   const { aurora, auroraStrength, snow, stoked, toggleStoked, motionPaused } =
@@ -13,8 +13,7 @@ export function Hero() {
 
   const handleWorkClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
-    scrollToTarget("#work");
-    window.history.replaceState(null, "", "#work");
+    navigateToSection("work");
   };
 
   return (

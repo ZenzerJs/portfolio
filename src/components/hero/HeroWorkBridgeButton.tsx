@@ -1,12 +1,11 @@
 "use client";
 
 import { ArrowDown } from "lucide-react";
-import { scrollToTarget } from "@/components/boreal/SmoothScrollProvider";
+import { navigateToSection } from "@/lib/sectionNavigation";
 
 export function HeroWorkBridgeButton() {
   const handleJumpToWork = () => {
-    scrollToTarget("#work", { offset: -16 });
-    window.history.replaceState(null, "", "#work");
+    navigateToSection("work");
   };
 
   return (

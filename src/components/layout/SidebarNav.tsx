@@ -32,11 +32,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useBorealAtmosphere } from "@/components/boreal/BorealAtmosphereContext";
-import {
-  pauseSmoothScroll,
-  resumeSmoothScroll,
-  scrollToTarget,
-} from "@/components/boreal/SmoothScrollProvider";
 import type { AuroraIntensity } from "@/components/boreal/types";
 import { openCommandPalette } from "@/components/layout/CommandPalette";
 import {
@@ -46,6 +41,8 @@ import {
 } from "@/components/layout/sidebarNavLogic";
 import { links, navSections, profile } from "@/data/portfolio";
 import { subscribeDocumentLayout } from "@/lib/documentLayoutObserver";
+import { acquireScrollLock } from "@/lib/scrollLock";
+import { navigateToSection } from "@/lib/sectionNavigation";
 
 const MENU_PANEL_ID = "mobile-menu-panel";
 const DESKTOP_MEDIA_QUERY = "(min-width: 1024px)";
@@ -169,6 +166,7 @@ export function SidebarNav() {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const restoreInertRef = useRef<(() => void) | null>(null);
+  const releaseScrollLockRef = useRef<(() => void) | null>(null);
   const restoreFocusRafRef = useRef<number | null>(null);
 
   const clearInertLandmarks = useCallback(() => {
@@ -176,9 +174,15 @@ export function SidebarNav() {
     restoreInertRef.current = null;
   }, []);
 
+  const releaseMenuScrollLock = useCallback(() => {
+    releaseScrollLockRef.current?.();
+    releaseScrollLockRef.current = null;
+  }, []);
+
   const closeMenu = useCallback(
     (restoreFocus = false) => {
       clearInertLandmarks();
+      releaseMenuScrollLock();
       setMenuOpen(false);
 
       if (restoreFocusRafRef.current !== null) {
@@ -198,7 +202,7 @@ export function SidebarNav() {
         });
       }
     },
-    [clearInertLandmarks],
+    [clearInertLandmarks, releaseMenuScrollLock],
   );
 
   useEffect(() => {
@@ -269,9 +273,7 @@ export function SidebarNav() {
   useEffect(() => {
     if (!menuOpen) return;
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    pauseSmoothScroll();
+    releaseScrollLockRef.current = acquireScrollLock();
 
     const occludedLandmarks = Array.from(
       document.querySelectorAll<HTMLElement>(".site-shell, .skip-link"),
@@ -326,12 +328,11 @@ export function SidebarNav() {
     return () => {
       cancelAnimationFrame(focusRaf);
       clearInertLandmarks();
-      document.body.style.overflow = previousOverflow;
-      resumeSmoothScroll();
+      releaseMenuScrollLock();
       window.removeEventListener("keydown", onKeyDown);
       mq.removeEventListener("change", onViewportChange);
     };
-  }, [menuOpen, closeMenu, clearInertLandmarks]);
+  }, [menuOpen, closeMenu, clearInertLandmarks, releaseMenuScrollLock]);
 
   const handleSectionClick = (
     event: React.MouseEvent<HTMLAnchorElement>,
@@ -341,14 +342,7 @@ export function SidebarNav() {
     if (!isHome) return;
 
     event.preventDefault();
-    const target = document.getElementById(id);
-    if (!target) return;
-
-    const isMobileHeader = window.innerWidth < 1024;
-    scrollToTarget(target, {
-      offset: id === "top" ? 0 : isMobileHeader ? -56 : -16,
-    });
-    window.history.replaceState(null, "", `#${id}`);
+    navigateToSection(id);
   };
 
   const renderAvailabilityPill = () => (

@@ -28,14 +28,12 @@ import {
   X,
 } from "lucide-react";
 import { useBorealAtmosphere } from "@/components/boreal/BorealAtmosphereContext";
-import {
-  pauseSmoothScroll,
-  resumeSmoothScroll,
-  scrollToTarget,
-} from "@/components/boreal/SmoothScrollProvider";
+import { applyInertToElements } from "@/components/layout/sidebarNavLogic";
 import { commandPaletteProjects } from "@/content/projectSearchIndex";
 import { links, navSections, profile } from "@/data/portfolio";
 import { copyTextToClipboard } from "@/lib/clipboard";
+import { acquireScrollLock } from "@/lib/scrollLock";
+import { navigateToSection } from "@/lib/sectionNavigation";
 import {
   filterCommandItems,
   getFocusableElements,
@@ -93,6 +91,16 @@ export function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
   const overlayRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const restoreInertRef = useRef<(() => void) | null>(null);
+  const releaseScrollLockRef = useRef<(() => void) | null>(null);
+  const skipFocusRestoreRef = useRef(false);
+
+  const releaseOverlayLocks = useCallback(() => {
+    restoreInertRef.current?.();
+    restoreInertRef.current = null;
+    releaseScrollLockRef.current?.();
+    releaseScrollLockRef.current = null;
+  }, []);
 
   const handleCopyEmail = useCallback(async () => {
     const ok = await copyTextToClipboard(profile.email);
@@ -109,26 +117,19 @@ export function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     const prevFocus = document.activeElement as HTMLElement | null;
-    const prevOverflow = document.body.style.overflow;
     const overlay = overlayRef.current;
-    const modifiedInertElements: HTMLElement[] = [];
 
     if (overlay) {
-      for (const child of Array.from(document.body.children)) {
-        if (
+      const occludedElements = Array.from(document.body.children).filter(
+        (child): child is HTMLElement =>
           child instanceof HTMLElement &&
           child !== overlay &&
-          !child.contains(overlay) &&
-          !child.inert
-        ) {
-          child.inert = true;
-          modifiedInertElements.push(child);
-        }
-      }
+          !child.contains(overlay),
+      );
+      restoreInertRef.current = applyInertToElements(occludedElements);
     }
 
-    document.body.style.overflow = "hidden";
-    pauseSmoothScroll();
+    releaseScrollLockRef.current = acquireScrollLock();
 
     const rafId = requestAnimationFrame(() => {
       inputRef.current?.focus();
@@ -136,16 +137,12 @@ export function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
 
     return () => {
       cancelAnimationFrame(rafId);
-      document.body.style.overflow = prevOverflow;
-      resumeSmoothScroll();
-      for (const element of modifiedInertElements) {
-        element.inert = false;
-      }
-      if (prevFocus && prevFocus.isConnected) {
+      releaseOverlayLocks();
+      if (!skipFocusRestoreRef.current && prevFocus && prevFocus.isConnected) {
         prevFocus.focus();
       }
     };
-  }, []);
+  }, [releaseOverlayLocks]);
 
   const filteredItems = useMemo(() => {
     const quickItems: CommandPaletteItem[] = [
@@ -238,22 +235,13 @@ export function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
       keywords: [section.id, section.label, "scroll", "jump"],
       icon: <Hash size={16} aria-hidden="true" />,
       action: () => {
-        onClose();
         if (pathname === "/") {
-          requestAnimationFrame(() => {
-            scrollToTarget(`#${section.id}`, {
-              offset:
-                section.id === "top"
-                  ? 0
-                  : typeof window !== "undefined" && window.innerWidth < 1024
-                    ? -56
-                    : -16,
-            });
-            if (typeof window !== "undefined") {
-              window.history.replaceState(null, "", `#${section.id}`);
-            }
-          });
+          skipFocusRestoreRef.current = true;
+          releaseOverlayLocks();
+          onClose();
+          navigateToSection(section.id);
         } else {
+          onClose();
           router.push(`/#${section.id}`);
         }
       },
@@ -348,6 +336,7 @@ export function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
     onClose,
     pathname,
     query,
+    releaseOverlayLocks,
     router,
     snow,
     stoked,
