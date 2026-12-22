@@ -1,3 +1,5 @@
+export const PALETTE_WILL_TAKE_FOCUS = "boreal:palette-will-take-focus";
+
 export type CommandGroupId = "quick" | "projects" | "sections" | "atmosphere";
 
 export interface CommandSearchItem {
