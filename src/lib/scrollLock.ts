@@ -51,20 +51,6 @@ export function acquireScrollLock(): () => void {
 }
 
 /**
- * Synchronously releases all active scroll locks so programmatic scrolling
- * can begin immediately without waiting for React overlay cleanup effects.
- * Any previously issued per-lock release handles become safe no-ops.
- */
-export function releaseAllScrollLocks(): void {
-  if (activeLocks.size === 0) {
-    return;
-  }
-
-  activeLocks.clear();
-  restoreBodyScroll();
-}
-
-/**
  * Returns true while at least one overlay scroll lock is active.
  */
 export function isScrollLocked(): boolean {

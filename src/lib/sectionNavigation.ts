@@ -1,5 +1,5 @@
 import { scrollToTarget } from "@/components/boreal/SmoothScrollProvider";
-import { releaseAllScrollLocks } from "@/lib/scrollLock";
+import { isScrollLocked } from "@/lib/scrollLock";
 
 export const MOBILE_HEADER_BREAKPOINT = 1024;
 export const MOBILE_SECTION_OFFSET = -56;
@@ -68,11 +68,11 @@ export function navigateToSection(
   }
 
   const target = document.getElementById(normalizedId);
-  if (!target) {
+  // The initiating overlay must release its own lock and inert landmarks.
+  // A section jump must never tear down a different overlay's lock.
+  if (!target || isScrollLocked() || target.closest("[inert]")) {
     return null;
   }
-
-  releaseAllScrollLocks();
 
   const offset = options?.offset ?? getSectionScrollOffset(normalizedId);
   scrollToTarget(target, {

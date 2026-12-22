@@ -34,8 +34,10 @@ import {
 import { useBorealAtmosphere } from "@/components/boreal/BorealAtmosphereContext";
 import type { AuroraIntensity } from "@/components/boreal/types";
 import { openCommandPalette } from "@/components/layout/CommandPalette";
+import { PALETTE_WILL_TAKE_FOCUS } from "@/components/layout/commandPaletteLogic";
 import {
   applyInertToElements,
+  collectOccludedLandmarks,
   resolveFocusTrapTarget,
   shouldRestoreMenuFocus,
 } from "@/components/layout/sidebarNavLogic";
@@ -163,6 +165,7 @@ export function SidebarNav() {
 
   const menuButtonId = useId();
   const sliderIdBase = useId();
+  const mobileHeaderRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const restoreInertRef = useRef<(() => void) | null>(null);
@@ -275,12 +278,11 @@ export function SidebarNav() {
 
     releaseScrollLockRef.current = acquireScrollLock();
 
-    const occludedLandmarks = Array.from(
+    const occludedLandmarks = collectOccludedLandmarks(
       document.querySelectorAll<HTMLElement>(".site-shell, .skip-link"),
-    ).filter((element) => {
-      const dialog = dialogRef.current;
-      return !dialog || !element.contains(dialog);
-    });
+      [mobileHeaderRef.current],
+      dialogRef.current,
+    );
     restoreInertRef.current = applyInertToElements(occludedLandmarks);
 
     const focusRaf = requestAnimationFrame(() => {
@@ -322,6 +324,13 @@ export function SidebarNav() {
       }
     };
 
+    const onPaletteWillTakeFocus = () => {
+      closeMenu(false);
+      // Return to the drawer opener if the palette is later dismissed.
+      menuButtonRef.current?.focus({ preventScroll: true });
+    };
+
+    window.addEventListener(PALETTE_WILL_TAKE_FOCUS, onPaletteWillTakeFocus);
     window.addEventListener("keydown", onKeyDown);
     mq.addEventListener("change", onViewportChange);
 
@@ -329,6 +338,7 @@ export function SidebarNav() {
       cancelAnimationFrame(focusRaf);
       clearInertLandmarks();
       releaseMenuScrollLock();
+      window.removeEventListener(PALETTE_WILL_TAKE_FOCUS, onPaletteWillTakeFocus);
       window.removeEventListener("keydown", onKeyDown);
       mq.removeEventListener("change", onViewportChange);
     };
@@ -580,6 +590,7 @@ export function SidebarNav() {
   return (
     <>
       <header
+        ref={mobileHeaderRef}
         style={{ viewTransitionName: "site-mobile-header" }}
         className="fixed inset-x-0 top-0 z-50 flex h-14 items-center justify-between gap-2 border-b border-white/10 bg-[#070b14]/82 px-4 backdrop-blur-xl sm:px-5 lg:hidden"
       >

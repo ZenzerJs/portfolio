@@ -7,12 +7,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BorealAtmosphereProvider } from "@/components/boreal/BorealAtmosphereContext";
 import { Hero } from "@/components/hero/Hero";
 import { HeroWorkBridgeButton } from "@/components/hero/HeroWorkBridgeButton";
+import { CommandPalette } from "@/components/layout/CommandPalette";
 import { CommandPaletteDialog } from "@/components/layout/CommandPaletteDialog";
 import { SidebarNav } from "@/components/layout/SidebarNav";
 import {
   acquireScrollLock,
   isScrollLocked,
-  releaseAllScrollLocks,
 } from "@/lib/scrollLock";
 import {
   getSectionScrollOffset,
@@ -107,7 +107,6 @@ describe("Shared scroll lock & accessible section navigation", () => {
     resumeSmoothScrollMock.mockReset();
     routerPushMock.mockReset();
 
-    releaseAllScrollLocks();
     document.body.style.overflow = "";
 
     Object.defineProperty(window, "innerWidth", {
@@ -143,7 +142,7 @@ describe("Shared scroll lock & accessible section navigation", () => {
     act(() => {
       root.unmount();
     });
-    releaseAllScrollLocks();
+    expect(isScrollLocked()).toBe(false);
     container.remove();
     document.body.innerHTML = "";
     document.body.style.overflow = "";
@@ -179,25 +178,6 @@ describe("Shared scroll lock & accessible section navigation", () => {
       expect(resumeSmoothScrollMock).toHaveBeenCalledTimes(1);
     });
 
-    it("releases all locks synchronously and turns stale release handles into no-ops", () => {
-      document.body.style.overflow = "auto";
-      const releaseA = acquireScrollLock();
-      const releaseB = acquireScrollLock();
-
-      expect(document.body.style.overflow).toBe("hidden");
-      releaseAllScrollLocks();
-
-      expect(isScrollLocked()).toBe(false);
-      expect(document.body.style.overflow).toBe("auto");
-      expect(resumeSmoothScrollMock).toHaveBeenCalledTimes(1);
-
-      // Subsequent per-overlay cleanups do not double-restore
-      document.body.style.overflow = "visible";
-      releaseA();
-      releaseB();
-      expect(document.body.style.overflow).toBe("visible");
-      expect(resumeSmoothScrollMock).toHaveBeenCalledTimes(1);
-    });
   });
 
   describe("navigateToSection utility", () => {
@@ -214,16 +194,23 @@ describe("Shared scroll lock & accessible section navigation", () => {
       expect(getSectionScrollOffset("work", 1280)).toBe(-16);
     });
 
-    it("unlocks scroll before scrolling, updates hash, and focuses with preventScroll", () => {
+    it("does not navigate through a separate overlay's lock, then scrolls and focuses once it is released", () => {
       const workSection = createSectionLandmark("work");
       document.body.appendChild(workSection);
 
       const focusSpy = vi.spyOn(workSection, "focus");
       const replaceStateSpy = vi.spyOn(window.history, "replaceState");
 
-      acquireScrollLock();
-      expect(document.body.style.overflow).toBe("hidden");
-
+      const release = acquireScrollLock();
+      try {
+        expect(navigateToSection("#work")).toBeNull();
+        expect(document.body.style.overflow).toBe("hidden");
+        expect(scrollToTargetMock).not.toHaveBeenCalled();
+        expect(replaceStateSpy).not.toHaveBeenCalled();
+        expect(focusSpy).not.toHaveBeenCalled();
+      } finally {
+        release();
+      }
       let overflowDuringScroll = "";
       scrollToTargetMock.mockImplementation(() => {
         overflowDuringScroll = document.body.style.overflow;
@@ -333,6 +320,66 @@ describe("Shared scroll lock & accessible section navigation", () => {
       expect(window.location.hash).toBe("#contact");
       expect(document.activeElement).toBe(contact);
       expect(container.querySelector("#mobile-menu-panel")).toBeNull();
+    });
+
+    it("hands off from a mobile drawer to the keyboard palette, restoring or moving focus correctly", async () => {
+      window.innerWidth = 375;
+      const shell = document.createElement("div");
+      shell.className = "site-shell";
+      const work = createSectionLandmark("work");
+      shell.appendChild(work);
+      document.body.appendChild(shell);
+
+      await act(async () => {
+        root.render(
+          <BorealAtmosphereProvider>
+            <SidebarNav />
+            <CommandPalette />
+          </BorealAtmosphereProvider>,
+        );
+      });
+
+      const launcher = container.querySelector<HTMLButtonElement>(
+        'button[aria-label="Open navigation menu"]',
+      )!;
+      const openPaletteFromDrawer = async (shortcut: { ctrlKey: true } | { metaKey: true }) => {
+        act(() => launcher.click());
+        expect(container.querySelector("#mobile-menu-panel")).not.toBeNull();
+        expect(shell.inert).toBe(true);
+        expect(isScrollLocked()).toBe(true);
+
+        await act(async () => {
+          window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ...shortcut }));
+        });
+        await vi.waitFor(() => {
+          expect(container.querySelector('input[role="combobox"]')).not.toBeNull();
+        });
+        expect(container.querySelector("#mobile-menu-panel")).toBeNull();
+        expect(document.body.style.overflow).toBe("hidden");
+        expect(shell.inert).toBe(true);
+      };
+
+      await openPaletteFromDrawer({ ctrlKey: true });
+      const input = container.querySelector<HTMLInputElement>('input[role="combobox"]')!;
+      act(() => {
+        input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      });
+      expect(launcher.getAttribute("aria-expanded")).toBe("false");
+      expect(document.activeElement).toBe(launcher);
+      expect(shell.inert).toBe(false);
+      expect(isScrollLocked()).toBe(false);
+
+      await openPaletteFromDrawer({ metaKey: true });
+      act(() => {
+        container.querySelector<HTMLButtonElement>("#cmd-option-section-work")!.click();
+      });
+      expect(isScrollLocked()).toBe(false);
+      expect(shell.inert).toBe(false);
+      expect(scrollToTargetMock).toHaveBeenCalledWith(work, {
+        offset: -56,
+        immediate: undefined,
+      });
+      expect(document.activeElement).toBe(work);
     });
 
     it("Hero CTA and HeroWorkBridgeButton scroll to #work and focus #work", () => {
