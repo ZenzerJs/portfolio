@@ -81,7 +81,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
                     {project.tags.map((tag) => (
                       <li
                         key={tag}
-                        className="inline-flex items-center gap-2 rounded-lg border border-white/12 bg-white/[0.04] px-3 py-1.5 font-mono text-[13px] text-soft backdrop-blur-sm"
+                        className="inline-flex items-center gap-2 rounded-lg border border-white/12 bg-[#0e1628]/82 px-3 py-1.5 font-mono text-[13px] text-soft"
                       >
                         <TechIcon name={tag} size={14} />
                         <span>{tag}</span>
