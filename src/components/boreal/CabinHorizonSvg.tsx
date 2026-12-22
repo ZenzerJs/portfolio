@@ -869,7 +869,7 @@ export function CabinHorizonSvg({
               height: vb(154),
             }}
           >
-            <span className="pointer-events-none -translate-y-2 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-[#080b12]/80 px-2.5 py-1 text-[11px] font-medium tracking-wide text-[#eef2ff] opacity-0 shadow-md backdrop-blur-md transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none">
+            <span className="pointer-events-none -translate-y-2 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-white/15 bg-[#080b12]/94 px-2.5 py-1 text-[11px] font-medium tracking-wide text-[#eef2ff] opacity-0 shadow-md transition-opacity duration-200 group-hover:opacity-100 group-focus-visible:opacity-100 motion-reduce:transition-none">
               <span
                 aria-hidden="true"
                 className={`h-1.5 w-1.5 shrink-0 rounded-full ${

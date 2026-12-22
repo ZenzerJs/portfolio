@@ -433,7 +433,7 @@ export function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
   return (
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-[70] flex items-start justify-center bg-[#050a14]/72 px-4 pt-[min(14vh,7rem)] backdrop-blur-sm"
+      className="fixed inset-0 z-[70] flex items-start justify-center bg-[#050a14]/84 px-4 pt-[min(14vh,7rem)]"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           onClose();
