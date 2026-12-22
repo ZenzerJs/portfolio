@@ -29,10 +29,15 @@ import {
 } from "lucide-react";
 import { useBorealAtmosphere } from "@/components/boreal/BorealAtmosphereContext";
 import {
+  AURORA_PRESET_STRENGTH,
+  type AuroraIntensity,
+} from "@/components/boreal/types";
+import {
   pauseSmoothScroll,
   resumeSmoothScroll,
   scrollToTarget,
 } from "@/components/boreal/SmoothScrollProvider";
+import { LiveStatusRegion } from "@/components/ui/LiveStatusRegion";
 import { commandPaletteProjects } from "@/content/projectSearchIndex";
 import { links, navSections, profile } from "@/data/portfolio";
 import { copyTextToClipboard } from "@/lib/clipboard";
@@ -61,6 +66,8 @@ const GROUPS: Array<{ id: CommandGroupId; label: string }> = [
   { id: "atmosphere", label: "Atmosphere" },
 ];
 
+const AURORA_CYCLE: AuroraIntensity[] = ["quiet", "balanced", "vivid"];
+
 const AURORA_LABELS = {
   quiet: "Quiet",
   balanced: "Balanced",
@@ -87,17 +94,68 @@ export function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
   } = useBorealAtmosphere();
 
   const [query, setQuery] = useState("");
+  const [hasQueryChanged, setHasQueryChanged] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [copyStatus, setCopyStatus] = useState<CopyStatus>("idle");
+  const [actionAnnouncement, setActionAnnouncement] = useState<{
+    message: string;
+    key: number;
+  }>({ message: "", key: 0 });
 
   const overlayRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
 
+  const announceAction = useCallback((message: string) => {
+    setActionAnnouncement((prev) => ({
+      message,
+      key: prev.key + 1,
+    }));
+  }, []);
+
   const handleCopyEmail = useCallback(async () => {
     const ok = await copyTextToClipboard(profile.email);
     setCopyStatus(ok ? "copied" : "error");
-  }, []);
+    announceAction(ok ? "Email copied to clipboard" : "Could not copy email");
+  }, [announceAction]);
+
+  const handleCycleAurora = useCallback(() => {
+    const idx = AURORA_CYCLE.indexOf(aurora);
+    const nextPreset = AURORA_CYCLE[(idx + 1) % AURORA_CYCLE.length];
+    const nextStrength = AURORA_PRESET_STRENGTH[nextPreset];
+    cycleAurora();
+    announceAction(
+      `Aurora intensity set to ${AURORA_LABELS[nextPreset]}, ${nextStrength}%`,
+    );
+  }, [aurora, cycleAurora, announceAction]);
+
+  const handleToggleSnow = useCallback(() => {
+    const nextSnow = snow === "flurry" ? "still" : "flurry";
+    toggleSnow();
+    announceAction(
+      nextSnow === "flurry" ? "Snowfall turned on" : "Snowfall turned off",
+    );
+  }, [snow, toggleSnow, announceAction]);
+
+  const handleToggleStoked = useCallback(() => {
+    const nextStoked = !stoked;
+    toggleStoked();
+    announceAction(nextStoked ? "Cabin hearth stoked" : "Cabin hearth calmed");
+  }, [stoked, toggleStoked, announceAction]);
+
+  const handleToggleMotionPaused = useCallback(() => {
+    if (osReducedMotion) {
+      announceAction(
+        "Ambient motion stays paused by system reduced-motion setting",
+      );
+      return;
+    }
+    const nextPaused = !motionPaused;
+    toggleMotionPaused();
+    announceAction(
+      nextPaused ? "Ambient motion paused" : "Ambient motion resumed",
+    );
+  }, [motionPaused, osReducedMotion, toggleMotionPaused, announceAction]);
 
   useEffect(() => {
     if (copyStatus !== "copied") return;
@@ -268,7 +326,7 @@ export function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
         keywords: ["aurora", "intensity", "theme", "glow", "atmosphere"],
         icon: <Sparkles size={16} aria-hidden="true" />,
         badge: `${AURORA_LABELS[aurora]} · ${auroraStrength}%`,
-        action: cycleAurora,
+        action: handleCycleAurora,
         keepsOpen: true,
       },
       {
@@ -279,7 +337,7 @@ export function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
         keywords: ["snow", "snowfall", "winter", "particles", "atmosphere"],
         icon: <Snowflake size={16} aria-hidden="true" />,
         badge: snow === "flurry" ? "On" : "Off",
-        action: toggleSnow,
+        action: handleToggleSnow,
         keepsOpen: true,
       },
       {
@@ -290,7 +348,7 @@ export function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
         keywords: ["hearth", "fire", "stoke", "cabin", "warmth", "atmosphere"],
         icon: <Flame size={16} aria-hidden="true" />,
         badge: stoked ? "Stoked" : "Calm",
-        action: toggleStoked,
+        action: handleToggleStoked,
         keepsOpen: true,
       },
       {
@@ -323,7 +381,7 @@ export function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
           : motionPaused
             ? "Paused"
             : "Playing",
-        action: toggleMotionPaused,
+        action: handleToggleMotionPaused,
         keepsOpen: true,
       },
     ];
@@ -340,20 +398,34 @@ export function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
     aurora,
     auroraStrength,
     copyStatus,
-    cycleAurora,
     handleCopyEmail,
+    handleCycleAurora,
+    handleToggleMotionPaused,
+    handleToggleSnow,
+    handleToggleStoked,
     motionPaused,
     osReducedMotion,
-    toggleMotionPaused,
     onClose,
     pathname,
     query,
     router,
     snow,
     stoked,
-    toggleSnow,
-    toggleStoked,
   ]);
+
+  const searchMessage = useMemo(() => {
+    if (!hasQueryChanged) return "";
+    if (filteredItems.length === 0) {
+      return "No matching commands found.";
+    }
+    const trimmed = query.trim();
+    const countLabel = `${filteredItems.length} ${
+      filteredItems.length === 1 ? "matching command" : "matching commands"
+    }`;
+    return trimmed
+      ? `${countLabel} for "${trimmed}".`
+      : `Showing all ${filteredItems.length} commands.`;
+  }, [hasQueryChanged, filteredItems.length, query]);
 
   const clampedActiveIndex =
     filteredItems.length === 0
@@ -440,14 +512,6 @@ export function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
         }
       }}
     >
-      <div className="sr-only" role="status" aria-live="polite">
-        {copyStatus === "copied"
-          ? "Email copied to clipboard"
-          : copyStatus === "error"
-            ? "Could not copy email"
-            : ""}
-      </div>
-
       <div
         ref={dialogRef}
         role="dialog"
@@ -456,6 +520,11 @@ export function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
         onKeyDown={handleDialogKeyDown}
         className="glass-panel animate-modal-enter w-full max-w-xl overflow-hidden rounded-xl border-border-hover/50"
       >
+        <LiveStatusRegion
+          message={actionAnnouncement.message}
+          announcementKey={actionAnnouncement.key}
+        />
+        <LiveStatusRegion message={searchMessage} debounceMs={250} />
         <div className="flex min-h-12 items-center border-b border-border/80 px-4">
           <Search
             size={18}
@@ -477,6 +546,7 @@ export function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
+              setHasQueryChanged(true);
               setActiveIndex(0);
             }}
             onKeyDown={handleInputKeyDown}
@@ -488,6 +558,7 @@ export function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
               type="button"
               onClick={() => {
                 setQuery("");
+                setHasQueryChanged(true);
                 setActiveIndex(0);
                 inputRef.current?.focus();
               }}
