@@ -360,15 +360,22 @@ describe("BorealHeroStage and BorealBackdropCanvas idle render-loop controls", (
     expect(rafQueue.size).toBe(0);
   });
 
-  it("BorealBackdropCanvas stops RAF on still snow and hidden tab, renders single static frames on state/resize, and resumes on flurry", () => {
-    let toggleSnowFn: (() => void) | null = null;
-    let setStrengthFn: ((value: number) => void) | null = null;
+  it("keeps the aurora animated without snow, but stops RAF on pause or a hidden tab", () => {
+    mockGlCtx = createMockWebGLContext();
+    // At this scroll position flakes use circles, so compare the count
+    // before/after switching snow off to exclude the remaining star arcs.
+    scrollBus.heroProgress = 0.9;
 
     function Controls() {
-      const { toggleSnow, setAuroraStrength } = useBorealAtmosphereActions();
-      toggleSnowFn = toggleSnow;
-      setStrengthFn = setAuroraStrength;
-      return null;
+      const { toggleSnow, toggleMotionPaused, setAuroraStrength } =
+        useBorealAtmosphereActions();
+      return (
+        <>
+          <button type="button" id="snow" onClick={toggleSnow}>Snow</button>
+          <button type="button" id="motion" onClick={toggleMotionPaused}>Motion</button>
+          <button type="button" id="strength" onClick={() => setAuroraStrength(85)}>Strength</button>
+        </>
+      );
     }
 
     act(() => {
@@ -379,43 +386,41 @@ describe("BorealHeroStage and BorealBackdropCanvas idle render-loop controls", (
         </BorealAtmosphereProvider>,
       );
     });
+    const click = (id: string) => {
+      act(() => container.querySelector<HTMLButtonElement>(`#${id}`)!.click());
+    };
 
-    // Starts in flurry mode with active RAF
     expect(rafQueue.size).toBe(1);
+    stepRaf(100);
+    const circlesWithFlakes = mock2dCtx.arc.mock.calls.length;
+    const drawCountWithFlakes = mockGlCtx.drawArrays.mock.calls.length;
 
-    // Toggling to still snow cancels RAF and renders a single static frame
-    mock2dCtx.fillRect.mockClear();
-    act(() => {
-      toggleSnowFn?.();
-    });
+    click("snow");
+    expect(rafQueue.size).toBe(1);
+    mock2dCtx.arc.mockClear();
+    stepRaf(150);
+    expect(mockGlCtx.drawArrays.mock.calls.length).toBeGreaterThan(drawCountWithFlakes);
+    expect(mock2dCtx.arc.mock.calls.length).toBeLessThan(circlesWithFlakes);
+
+    const currentDrawCount = mockGlCtx.drawArrays.mock.calls.length;
+    stepRaf(200);
+    expect(mockGlCtx.drawArrays.mock.calls.length).toBe(currentDrawCount + 1);
+
+    click("motion");
     expect(rafQueue.size).toBe(0);
-    const staticDrawsAfterToggle = mock2dCtx.fillRect.mock.calls.length;
-    expect(staticDrawsAfterToggle).toBeGreaterThan(0);
-
-    // State change while still triggers a single static redraw without starting RAF
-    act(() => {
-      setStrengthFn?.(85);
-    });
+    const pausedDrawCount = mockGlCtx.drawArrays.mock.calls.length;
+    click("strength");
     expect(rafQueue.size).toBe(0);
-    expect(mock2dCtx.fillRect.mock.calls.length).toBeGreaterThan(
-      staticDrawsAfterToggle,
-    );
+    expect(mockGlCtx.drawArrays.mock.calls.length).toBe(pausedDrawCount + 1);
 
-    // Resize while still triggers a single static redraw without starting RAF
-    const drawsBeforeResize = mock2dCtx.fillRect.mock.calls.length;
+    const drawsBeforeResize = mockGlCtx.drawArrays.mock.calls.length;
     window.dispatchEvent(new Event("resize"));
     expect(rafQueue.size).toBe(0);
-    expect(mock2dCtx.fillRect.mock.calls.length).toBeGreaterThan(
-      drawsBeforeResize,
-    );
+    expect(mockGlCtx.drawArrays.mock.calls.length).toBe(drawsBeforeResize + 1);
 
-    // Toggling back to flurry resumes RAF
-    act(() => {
-      toggleSnowFn?.();
-    });
+    click("motion");
     expect(rafQueue.size).toBe(1);
 
-    // Document hidden cancels RAF; visible resumes RAF
     docHidden = true;
     document.dispatchEvent(new Event("visibilitychange"));
     expect(rafQueue.size).toBe(0);

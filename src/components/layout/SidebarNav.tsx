@@ -32,20 +32,19 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useBorealAtmosphere } from "@/components/boreal/BorealAtmosphereContext";
-import {
-  pauseSmoothScroll,
-  resumeSmoothScroll,
-  scrollToTarget,
-} from "@/components/boreal/SmoothScrollProvider";
 import type { AuroraIntensity } from "@/components/boreal/types";
 import { openCommandPalette } from "@/components/layout/CommandPalette";
+import { PALETTE_WILL_TAKE_FOCUS } from "@/components/layout/commandPaletteLogic";
 import {
   applyInertToElements,
+  collectOccludedLandmarks,
   resolveFocusTrapTarget,
   shouldRestoreMenuFocus,
 } from "@/components/layout/sidebarNavLogic";
 import { links, navSections, profile } from "@/data/portfolio";
 import { subscribeDocumentLayout } from "@/lib/documentLayoutObserver";
+import { acquireScrollLock } from "@/lib/scrollLock";
+import { navigateToSection } from "@/lib/sectionNavigation";
 
 const MENU_PANEL_ID = "mobile-menu-panel";
 const DESKTOP_MEDIA_QUERY = "(min-width: 1024px)";
@@ -166,9 +165,11 @@ export function SidebarNav() {
 
   const menuButtonId = useId();
   const sliderIdBase = useId();
+  const mobileHeaderRef = useRef<HTMLElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const restoreInertRef = useRef<(() => void) | null>(null);
+  const releaseScrollLockRef = useRef<(() => void) | null>(null);
   const restoreFocusRafRef = useRef<number | null>(null);
 
   const clearInertLandmarks = useCallback(() => {
@@ -176,9 +177,15 @@ export function SidebarNav() {
     restoreInertRef.current = null;
   }, []);
 
+  const releaseMenuScrollLock = useCallback(() => {
+    releaseScrollLockRef.current?.();
+    releaseScrollLockRef.current = null;
+  }, []);
+
   const closeMenu = useCallback(
     (restoreFocus = false) => {
       clearInertLandmarks();
+      releaseMenuScrollLock();
       setMenuOpen(false);
 
       if (restoreFocusRafRef.current !== null) {
@@ -198,7 +205,7 @@ export function SidebarNav() {
         });
       }
     },
-    [clearInertLandmarks],
+    [clearInertLandmarks, releaseMenuScrollLock],
   );
 
   useEffect(() => {
@@ -269,16 +276,13 @@ export function SidebarNav() {
   useEffect(() => {
     if (!menuOpen) return;
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    pauseSmoothScroll();
+    releaseScrollLockRef.current = acquireScrollLock();
 
-    const occludedLandmarks = Array.from(
+    const occludedLandmarks = collectOccludedLandmarks(
       document.querySelectorAll<HTMLElement>(".site-shell, .skip-link"),
-    ).filter((element) => {
-      const dialog = dialogRef.current;
-      return !dialog || !element.contains(dialog);
-    });
+      [mobileHeaderRef.current],
+      dialogRef.current,
+    );
     restoreInertRef.current = applyInertToElements(occludedLandmarks);
 
     const focusRaf = requestAnimationFrame(() => {
@@ -320,18 +324,25 @@ export function SidebarNav() {
       }
     };
 
+    const onPaletteWillTakeFocus = () => {
+      closeMenu(false);
+      // Return to the drawer opener if the palette is later dismissed.
+      menuButtonRef.current?.focus({ preventScroll: true });
+    };
+
+    window.addEventListener(PALETTE_WILL_TAKE_FOCUS, onPaletteWillTakeFocus);
     window.addEventListener("keydown", onKeyDown);
     mq.addEventListener("change", onViewportChange);
 
     return () => {
       cancelAnimationFrame(focusRaf);
       clearInertLandmarks();
-      document.body.style.overflow = previousOverflow;
-      resumeSmoothScroll();
+      releaseMenuScrollLock();
+      window.removeEventListener(PALETTE_WILL_TAKE_FOCUS, onPaletteWillTakeFocus);
       window.removeEventListener("keydown", onKeyDown);
       mq.removeEventListener("change", onViewportChange);
     };
-  }, [menuOpen, closeMenu, clearInertLandmarks]);
+  }, [menuOpen, closeMenu, clearInertLandmarks, releaseMenuScrollLock]);
 
   const handleSectionClick = (
     event: React.MouseEvent<HTMLAnchorElement>,
@@ -341,14 +352,7 @@ export function SidebarNav() {
     if (!isHome) return;
 
     event.preventDefault();
-    const target = document.getElementById(id);
-    if (!target) return;
-
-    const isMobileHeader = window.innerWidth < 1024;
-    scrollToTarget(target, {
-      offset: id === "top" ? 0 : isMobileHeader ? -56 : -16,
-    });
-    window.history.replaceState(null, "", `#${id}`);
+    navigateToSection(id);
   };
 
   const renderAvailabilityPill = () => (
@@ -586,8 +590,9 @@ export function SidebarNav() {
   return (
     <>
       <header
+        ref={mobileHeaderRef}
         style={{ viewTransitionName: "site-mobile-header" }}
-        className="fixed inset-x-0 top-0 z-50 flex h-14 items-center justify-between gap-2 border-b border-white/10 bg-[#070b14]/82 px-4 backdrop-blur-xl sm:px-5 lg:hidden"
+        className="fixed inset-x-0 top-0 z-50 flex h-14 items-center justify-between gap-2 border-b border-white/10 bg-[#070b14]/94 px-4 sm:px-5 lg:hidden"
       >
         <Link
           href="/"
@@ -640,7 +645,7 @@ export function SidebarNav() {
           role="dialog"
           aria-modal="true"
           aria-label="Site navigation"
-          className="fixed inset-x-0 bottom-0 top-14 z-40 flex flex-col overflow-y-auto bg-[#070b14]/92 px-5 py-6 backdrop-blur-xl lg:hidden"
+          className="fixed inset-x-0 bottom-0 top-14 z-40 flex flex-col overflow-y-auto bg-[#070b14]/96 px-5 py-6 lg:hidden"
         >
           <div className="mb-5 flex items-center justify-between gap-3">
             {renderAvailabilityPill()}

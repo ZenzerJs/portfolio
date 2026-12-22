@@ -881,9 +881,7 @@ export function BorealBackdropCanvas() {
     };
 
     const isStaticMode = () =>
-      motionPausedRef.current ||
-      motionQuery.matches ||
-      snowRef.current === "still";
+      motionPausedRef.current || motionQuery.matches;
 
     const loop = (now: number) => {
       if (document.hidden || isStaticMode()) {

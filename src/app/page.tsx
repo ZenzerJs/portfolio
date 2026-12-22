@@ -59,7 +59,11 @@ export default function HomePage() {
 
           <HeroWorkBridge />
 
-          <section id="work" className="page-container pt-8 pb-16 sm:pt-10">
+          <section
+            id="work"
+            tabIndex={-1}
+            className="page-container pt-8 pb-16 sm:pt-10"
+          >
             <SectionHeader
               title="Selected Work"
               subtitle="Shipped AI pipelines, full-stack systems, and spatial tools built end to end."
@@ -69,6 +73,7 @@ export default function HomePage() {
 
           <section
             id="experience"
+            tabIndex={-1}
             className="page-container pt-14 pb-16 sm:pt-16"
           >
             <SectionHeader
@@ -78,7 +83,11 @@ export default function HomePage() {
             <ExperienceList experiences={experiences} />
           </section>
 
-          <section id="skills" className="page-container pt-14 pb-16 sm:pt-16">
+          <section
+            id="skills"
+            tabIndex={-1}
+            className="page-container pt-14 pb-16 sm:pt-16"
+          >
             <SectionHeader
               title="Technical Stack"
               subtitle="Languages, frameworks, AI tooling, and infrastructure used across shipped systems."
@@ -88,6 +97,7 @@ export default function HomePage() {
 
           <section
             id="education"
+            tabIndex={-1}
             className="page-container pt-14 pb-16 sm:pt-16"
           >
             <SectionHeader
@@ -102,7 +112,11 @@ export default function HomePage() {
             </div>
           </section>
 
-          <section id="contact" className="page-container pt-14 pb-20 sm:pt-16">
+          <section
+            id="contact"
+            tabIndex={-1}
+            className="page-container pt-14 pb-20 sm:pt-16"
+          >
             <ContactSection />
           </section>
           </main>
