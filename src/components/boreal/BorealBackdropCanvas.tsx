@@ -13,6 +13,20 @@ export const TARGET_FPS = 30;
 export const MIN_FRAME_INTERVAL_MS = 1000 / TARGET_FPS;
 export const DIMMED_TARGET_FPS = 12;
 export const DIMMED_MIN_FRAME_INTERVAL_MS = 1000 / DIMMED_TARGET_FPS;
+export const DIMMED_HERO_ENTER_THRESHOLD = 1;
+export const DIMMED_HERO_EXIT_THRESHOLD = 0.92;
+
+export function resolveDimmedMode(
+  isHome: boolean,
+  heroProgress: number,
+  wasDimmed: boolean,
+): boolean {
+  if (!isHome) return true;
+  if (wasDimmed) {
+    return heroProgress > DIMMED_HERO_EXIT_THRESHOLD;
+  }
+  return heroProgress >= DIMMED_HERO_ENTER_THRESHOLD;
+}
 
 export const STAR_TINTS = [
   "#f8fafc",
@@ -460,6 +474,20 @@ export function BorealBackdropCanvas() {
     let rafId = 0;
     let contextLost = false;
     let glDisplay: "block" | "none" | "" = "";
+    let isDimmed = resolveDimmedMode(
+      isHomeRef.current,
+      scrollBus.heroProgress,
+      false,
+    );
+
+    const isDimmedMode = () => {
+      isDimmed = resolveDimmedMode(
+        isHomeRef.current,
+        scrollBus.heroProgress,
+        isDimmed,
+      );
+      return isDimmed;
+    };
 
     const setGlDisplay = (next: "block" | "none") => {
       if (glDisplay !== next) {
@@ -571,7 +599,7 @@ export function BorealBackdropCanvas() {
           antialias: false,
           depth: false,
           stencil: false,
-          powerPreference: "high-performance",
+          powerPreference: "low-power",
         });
         if (!ctx || ctx.isContextLost()) return false;
 
@@ -592,7 +620,7 @@ export function BorealBackdropCanvas() {
         gl = ctx;
         glBuffer = buffer;
 
-        const initialProgram = getActiveProgram(!isHomeRef.current);
+        const initialProgram = getActiveProgram(isDimmedMode());
         if (!initialProgram) {
           ctx.deleteBuffer(buffer);
           glBuffer = null;
@@ -656,7 +684,7 @@ export function BorealBackdropCanvas() {
       currentGain += (targetGain - currentGain) * strengthLerp;
       currentPurpleMix += (targetPurpleMix - currentPurpleMix) * strengthLerp;
 
-      const activeProgram = getActiveProgram(!isHomeRef.current);
+      const activeProgram = getActiveProgram(isDimmedMode());
       if (gl && activeProgram && !contextLost) {
         setGlDisplay("block");
         gl.useProgram(activeProgram.program);
@@ -888,9 +916,9 @@ export function BorealBackdropCanvas() {
         rafId = 0;
         return;
       }
-      const frameInterval = isHomeRef.current
-        ? MIN_FRAME_INTERVAL_MS
-        : DIMMED_MIN_FRAME_INTERVAL_MS;
+      const frameInterval = isDimmedMode()
+        ? DIMMED_MIN_FRAME_INTERVAL_MS
+        : MIN_FRAME_INTERVAL_MS;
       if (now - lastRenderTime >= frameInterval) {
         lastRenderTime = now;
         render(now, false);
