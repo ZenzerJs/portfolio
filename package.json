@@ -8,6 +8,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint --max-warnings 0",
+    "lint:workflows": "node scripts/lint-workflows.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "prepare": "node -e \"if(!process.env.CI && process.env.HUSKY!=='0' && require('node:fs').existsSync('.git') && require('node:fs').existsSync('node_modules/husky')) import('husky').then(m => m.default())\"",
@@ -40,6 +41,9 @@
   "lint-staged": {
     "*.{js,jsx,mjs,ts,tsx}": [
       "eslint --max-warnings 0 --no-warn-ignored"
+    ],
+    ".github/workflows/*.{yml,yaml}": [
+      "node scripts/lint-workflows.mjs"
     ]
   }
 }

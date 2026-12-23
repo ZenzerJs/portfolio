@@ -109,6 +109,18 @@ describe("Aurora slider unfilled track contrast (WCAG 2.2 SC 1.4.11)", () => {
         ),
       },
       {
+        name: "desktop sidebar top over the brightest possible backdrop",
+        color: compositeOver(white, 0.03, compositeOver([11, 18, 34], 0.94, white)),
+      },
+      {
+        name: "desktop sidebar bottom over the brightest possible backdrop",
+        color: compositeOver(white, 0.03, compositeOver([7, 11, 20], 0.92, white)),
+      },
+      {
+        name: "mobile drawer over the brightest possible backdrop",
+        color: compositeOver(white, 0.03, compositeOver([7, 11, 20], 0.96, white)),
+      },
+      {
         name: "base page background #080b12",
         color: pageBg,
       },
