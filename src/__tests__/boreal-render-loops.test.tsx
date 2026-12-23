@@ -9,8 +9,10 @@ import {
 import {
   BorealBackdropCanvas,
   DIMMED_FRAG_SHADER,
+  DIMMED_HERO_EXIT_THRESHOLD,
   DIMMED_MIN_FRAME_INTERVAL_MS,
   FRAG_SHADER,
+  MIN_FRAME_INTERVAL_MS,
 } from "@/components/boreal/BorealBackdropCanvas";
 import {
   BorealHeroStage,
@@ -105,6 +107,7 @@ describe("BorealHeroStage and BorealBackdropCanvas idle render-loop controls", (
   let docHidden = false;
   let mock2dCtx: ReturnType<typeof createMock2dContext>;
   let mockGlCtx: ReturnType<typeof createMockWebGLContext> | null;
+  let getContextSpy: ReturnType<typeof vi.spyOn>;
   let rafQueue: Map<number, FrameRequestCallback>;
   let nextRafId: number;
   let cancelRafSpy: ReturnType<typeof vi.spyOn>;
@@ -162,8 +165,9 @@ describe("BorealHeroStage and BorealBackdropCanvas idle render-loop controls", (
       dispatchEvent: vi.fn(),
     }));
 
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
-      (contextId: string) => {
+    getContextSpy = vi
+      .spyOn(HTMLCanvasElement.prototype, "getContext")
+      .mockImplementation((contextId: string) => {
         if (contextId === "2d") {
           return mock2dCtx as unknown as CanvasRenderingContext2D;
         }
@@ -171,8 +175,7 @@ describe("BorealHeroStage and BorealBackdropCanvas idle render-loop controls", (
           return mockGlCtx as unknown as WebGLRenderingContext | null;
         }
         return null;
-      },
-    );
+      });
 
     vi.spyOn(window, "requestAnimationFrame").mockImplementation(
       (cb: FrameRequestCallback) => {
@@ -466,5 +469,125 @@ describe("BorealHeroStage and BorealBackdropCanvas idle render-loop controls", (
     expect(rafQueue.size).toBe(0);
     expect(mockGlCtx.deleteBuffer).toHaveBeenCalledTimes(1);
     expect(mockGlCtx.deleteProgram).toHaveBeenCalledTimes(1);
+  });
+
+  it("requests WebGL with powerPreference low-power on home and non-home routes", () => {
+    mockPathname = "/";
+    mockGlCtx = createMockWebGLContext();
+
+    act(() => {
+      root.render(
+        <BorealAtmosphereProvider>
+          <BorealBackdropCanvas />
+        </BorealAtmosphereProvider>,
+      );
+    });
+
+    const homeWebglCalls = getContextSpy.mock.calls.filter(
+      (call: unknown[]) => call[0] === "webgl",
+    );
+    expect(homeWebglCalls).toHaveLength(1);
+    expect(homeWebglCalls[0][1]).toMatchObject({
+      alpha: false,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      powerPreference: "low-power",
+    });
+
+    act(() => {
+      root.unmount();
+    });
+    root = createRoot(container);
+    getContextSpy.mockClear();
+
+    mockPathname = "/projects";
+    mockGlCtx = createMockWebGLContext();
+
+    act(() => {
+      root.render(
+        <BorealAtmosphereProvider>
+          <BorealBackdropCanvas />
+        </BorealAtmosphereProvider>,
+      );
+    });
+
+    const projectsWebglCalls = getContextSpy.mock.calls.filter(
+      (call: unknown[]) => call[0] === "webgl",
+    );
+    expect(projectsWebglCalls).toHaveLength(1);
+    expect(projectsWebglCalls[0][1]).toMatchObject({
+      powerPreference: "low-power",
+    });
+  });
+
+  it("switches between FRAG_SHADER at 30fps in the homepage hero and DIMMED_FRAG_SHADER at 12fps below the hero with hysteresis", () => {
+    mockPathname = "/";
+    scrollBus.heroProgress = 0;
+    mockGlCtx = createMockWebGLContext();
+
+    act(() => {
+      root.render(
+        <BorealAtmosphereProvider>
+          <BorealBackdropCanvas />
+        </BorealAtmosphereProvider>,
+      );
+    });
+
+    // Inside the hero, only the full shader is compiled
+    expect(mockGlCtx.compiledSources).toContain(FRAG_SHADER);
+    expect(mockGlCtx.compiledSources).not.toContain(DIMMED_FRAG_SHADER);
+
+    // First frame draws with the full program
+    stepRaf(100);
+    expect(mockGlCtx.drawArrays).toHaveBeenCalledTimes(1);
+    const fullProgram = mockGlCtx.useProgram.mock.calls[0][0];
+
+    // At 30fps interval (~35ms), hero draws next frame
+    stepRaf(100 + MIN_FRAME_INTERVAL_MS + 2);
+    expect(mockGlCtx.drawArrays).toHaveBeenCalledTimes(2);
+    expect(mockGlCtx.useProgram).toHaveBeenLastCalledWith(fullProgram);
+
+    // Scroll below hero (heroProgress = 1): skips at 30fps interval, then compiles & draws DIMMED_FRAG_SHADER at 12fps
+    scrollBus.heroProgress = 1;
+    const tBelowHeroStart = 100 + MIN_FRAME_INTERVAL_MS + 2;
+    stepRaf(tBelowHeroStart + MIN_FRAME_INTERVAL_MS + 2);
+    expect(mockGlCtx.drawArrays).toHaveBeenCalledTimes(2);
+
+    const tDimmedDraw = tBelowHeroStart + DIMMED_MIN_FRAME_INTERVAL_MS + 2;
+    stepRaf(tDimmedDraw);
+    expect(mockGlCtx.compiledSources).toContain(DIMMED_FRAG_SHADER);
+    expect(mockGlCtx.drawArrays).toHaveBeenCalledTimes(3);
+    const dimmedProgram = mockGlCtx.useProgram.mock.calls.at(-1)?.[0];
+    expect(dimmedProgram).not.toBe(fullProgram);
+
+    // Upward scroll jitter within hysteresis band stays on DIMMED_FRAG_SHADER at 12fps
+    scrollBus.heroProgress = (1 + DIMMED_HERO_EXIT_THRESHOLD) / 2;
+    stepRaf(tDimmedDraw + MIN_FRAME_INTERVAL_MS + 2);
+    expect(mockGlCtx.drawArrays).toHaveBeenCalledTimes(3);
+
+    const tHysteresisDraw = tDimmedDraw + DIMMED_MIN_FRAME_INTERVAL_MS + 2;
+    stepRaf(tHysteresisDraw);
+    expect(mockGlCtx.drawArrays).toHaveBeenCalledTimes(4);
+    expect(mockGlCtx.useProgram).toHaveBeenLastCalledWith(dimmedProgram);
+
+    // Scrolling back into the hero restores FRAG_SHADER and 30fps pacing on the next tick
+    scrollBus.heroProgress = 0.5;
+    const tHeroResumed = tHysteresisDraw + MIN_FRAME_INTERVAL_MS + 2;
+    stepRaf(tHeroResumed);
+    expect(mockGlCtx.drawArrays).toHaveBeenCalledTimes(5);
+    expect(mockGlCtx.useProgram).toHaveBeenLastCalledWith(fullProgram);
+
+    // Next 30fps frame draws without waiting for the 12fps interval
+    stepRaf(tHeroResumed + MIN_FRAME_INTERVAL_MS + 2);
+    expect(mockGlCtx.drawArrays).toHaveBeenCalledTimes(6);
+    expect(mockGlCtx.useProgram).toHaveBeenLastCalledWith(fullProgram);
+
+    // Unmount cleans up both compiled programs and buffer
+    act(() => {
+      root.unmount();
+    });
+    expect(mockGlCtx.deleteBuffer).toHaveBeenCalledTimes(1);
+    expect(mockGlCtx.deleteProgram).toHaveBeenCalledTimes(2);
   });
 });
