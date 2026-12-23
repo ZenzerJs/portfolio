@@ -17,9 +17,11 @@ import {
 } from "@/components/layout/commandPaletteLogic";
 import {
   applyInertToElements,
+  collectOccludedLandmarks,
   resolveFocusTrapTarget,
   shouldRestoreMenuFocus,
   type InertableElement,
+  type OccludableElement,
 } from "@/components/layout/sidebarNavLogic";
 import {
   getMappedTechIcons,
@@ -554,6 +556,72 @@ describe("SidebarNav Mobile Drawer Logic (@/components/layout/sidebarNavLogic)",
     siteShell.inert = true;
     restore();
     expect(siteShell.inert).toBe(true);
+  });
+
+  it("collects mobile header with queried landmarks while ignoring null refs and dialog ancestors", () => {
+    const dialog: OccludableElement = { inert: false };
+    const siteShell: OccludableElement = {
+      inert: false,
+      contains: () => false,
+    };
+    const skipLink: OccludableElement = {
+      inert: false,
+      contains: () => false,
+    };
+    const mobileHeader: OccludableElement = {
+      inert: false,
+      contains: () => false,
+    };
+    const dialogWrapper: OccludableElement = {
+      inert: false,
+      contains: (node) => node === dialog,
+    };
+
+    const occluded = collectOccludedLandmarks(
+      [siteShell, skipLink, dialogWrapper, dialog],
+      [mobileHeader, null, undefined, siteShell],
+      dialog,
+    );
+
+    expect(occluded).toEqual([siteShell, skipLink, mobileHeader]);
+
+    const restore = applyInertToElements(occluded);
+    expect(siteShell.inert).toBe(true);
+    expect(skipLink.inert).toBe(true);
+    expect(mobileHeader.inert).toBe(true);
+    expect(dialogWrapper.inert).toBe(false);
+    expect(dialog.inert).toBe(false);
+
+    restore();
+    expect(siteShell.inert).toBe(false);
+    expect(skipLink.inert).toBe(false);
+    expect(mobileHeader.inert).toBe(false);
+  });
+
+  it("preserves a mobile header's pre-existing inert state when restoring occluded landmarks", () => {
+    const mobileHeader: OccludableElement = {
+      inert: true,
+      contains: () => false,
+    };
+    const siteShell: OccludableElement = {
+      inert: false,
+      contains: () => false,
+    };
+
+    const occluded = collectOccludedLandmarks(
+      [siteShell],
+      [mobileHeader],
+      null,
+    );
+    expect(occluded).toEqual([siteShell, mobileHeader]);
+
+    const restore = applyInertToElements(occluded);
+    expect(siteShell.inert).toBe(true);
+    expect(mobileHeader.inert).toBe(true);
+
+    restore();
+    expect(siteShell.inert).toBe(false);
+    expect(mobileHeader.inert).toBe(true);
   });
 
   it("restores focus to the mobile menu button only when requested on mobile viewports", () => {

@@ -18,10 +18,14 @@ jobs:
   verify:
     name: Typecheck, Lint, Test & Build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
+
+      - name: Lint GitHub Workflows
+        uses: docker://rhysd/actionlint:1.7.7
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -40,6 +44,15 @@ jobs:
 
       - name: Run tests
         run: npm test
+
+      - name: Cache Next.js build
+        uses: actions/cache@v5
+        with:
+          path: .next/cache
+          key: next-cache-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**/*', 'next.config.ts', 'tsconfig.json') }}
+          restore-keys: |
+            next-cache-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+            next-cache-${{ runner.os }}-
 
       - name: Build
         run: npm run build

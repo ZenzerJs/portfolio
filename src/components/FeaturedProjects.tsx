@@ -25,7 +25,6 @@ export function FeaturedProjects() {
             featuredLead
             visual={renderProjectVisualSlot(lead, {
               featuredLead: true,
-              priority: true,
             })}
             techTags={renderProjectTechTags(lead.tags, 3)}
           />
@@ -41,9 +40,7 @@ export function FeaturedProjects() {
             >
               <ProjectCard
                 project={project}
-                visual={renderProjectVisualSlot(project, {
-                  priority: index === 0,
-                })}
+                visual={renderProjectVisualSlot(project)}
                 techTags={renderProjectTechTags(project.tags, 3)}
               />
             </div>

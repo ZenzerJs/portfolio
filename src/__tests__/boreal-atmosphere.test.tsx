@@ -14,6 +14,8 @@ import { CabinHorizonSvg } from "@/components/boreal/CabinHorizonSvg";
 import { ProjectAtmosphereSync } from "@/components/boreal/ProjectAtmosphereSync";
 import { ProjectCard } from "@/components/ProjectCard";
 import { projects } from "@/content/projects";
+import nextConfig from "../../next.config";
+import vercelConfig from "../../vercel.json";
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/",
@@ -207,7 +209,7 @@ describe("BorealAtmosphereContext split & static SVG layers", () => {
     );
   });
 
-  it("renders CabinHorizonSvg with fewer than 80 inline <path> nodes and three static SVG <img> layers", () => {
+  it("renders CabinHorizonSvg with minimal inline <path> nodes and five static SVG <img> layers", () => {
     act(() => {
       root.render(
         <CabinHorizonSvg aurora="balanced" auroraStrength={60} stoked={false} />,
@@ -216,12 +218,14 @@ describe("BorealAtmosphereContext split & static SVG layers", () => {
 
     const inlinePaths = container.querySelectorAll("svg path");
     expect(inlinePaths.length).toBeGreaterThan(0);
-    expect(inlinePaths.length).toBeLessThan(80);
+    expect(inlinePaths.length).toBeLessThan(15);
 
     const imgs = Array.from(container.querySelectorAll("img"));
-    expect(imgs).toHaveLength(3);
+    expect(imgs).toHaveLength(5);
     expect(imgs.map((img) => img.getAttribute("src"))).toEqual([
+      "/boreal/far-mountains.svg",
       "/boreal/mid-forest-trees.svg",
+      "/boreal/cabin-clearing.svg",
       "/boreal/foreground-left.svg",
       "/boreal/foreground-right.svg",
     ]);
@@ -230,7 +234,7 @@ describe("BorealAtmosphereContext split & static SVG layers", () => {
     }
   });
 
-  it("keeps public/boreal/*.svg assets in sync with the deterministic generator", async () => {
+  it("keeps public/boreal/*.svg assets in sync with the deterministic generator and within size/path budgets", async () => {
     const { buildBorealSvgs } = await import(
       "../../scripts/generate-boreal-svgs.mjs"
     );
@@ -244,5 +248,37 @@ describe("BorealAtmosphereContext split & static SVG layers", () => {
       expect(actualContent).toContain('viewBox="0 0 1440 420"');
       expect(actualContent).toContain('preserveAspectRatio="xMaxYMax slice"');
     }
+
+    const midForestSvg = fs.readFileSync(
+      path.join(process.cwd(), "public", "boreal", "mid-forest-trees.svg"),
+      "utf8",
+    );
+    const midForestPathCount = (midForestSvg.match(/<path\b/g) ?? []).length;
+    expect(Buffer.byteLength(midForestSvg, "utf8")).toBeLessThan(35 * 1024);
+    expect(midForestPathCount).toBeLessThan(20);
+  });
+
+  it("revalidates stable SVG URLs in both Next.js and Vercel", async () => {
+    const svgCacheHeader = {
+      key: "Cache-Control",
+      value: "public, max-age=0, must-revalidate",
+    };
+    expect(await nextConfig.headers?.()).toContainEqual({
+      source: "/:path(.*\\.svg)",
+      headers: [svgCacheHeader],
+    });
+    expect(vercelConfig.headers).toContainEqual({
+      source: "/:path*.svg",
+      headers: [svgCacheHeader],
+    });
+  });
+
+  it("omits priority on below-the-fold FeaturedProjects", () => {
+    const featuredProjectsSource = fs.readFileSync(
+      path.join(process.cwd(), "src", "components", "FeaturedProjects.tsx"),
+      "utf8",
+    );
+    expect(featuredProjectsSource).not.toMatch(/\bpriority\b/);
+    expect(featuredProjectsSource).not.toMatch(/\bfetchPriority\b/);
   });
 });

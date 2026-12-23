@@ -3,7 +3,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Flame } from "lucide-react";
 import { CabinHorizonSvg } from "@/components/boreal/CabinHorizonSvg";
-import { scrollBus } from "@/components/boreal/SmoothScrollProvider";
+import {
+  scrollBus,
+  subscribeScrollBus,
+} from "@/components/boreal/SmoothScrollProvider";
 import {
   loadGsapMotion,
   type GsapContext,
@@ -28,6 +31,10 @@ export interface BorealHeroStageProps {
   className?: string;
   contentClassName?: string;
 }
+
+export const HERO_SNOW_TARGET_FPS = 30;
+export const HERO_SNOW_MIN_FRAME_INTERVAL_MS = 1000 / HERO_SNOW_TARGET_FPS;
+export const HERO_SNOW_FADE_CUTOFF = 0.94;
 
 interface ForegroundFlake {
   x: number;
@@ -410,6 +417,15 @@ export function BorealHeroStage({
     let rafId = 0;
     let resizeRafId = 0;
     let lastTime = performance.now();
+    let lastRenderTime = -Infinity;
+    let hasCanvasContent = false;
+
+    const clearCanvasIfNeeded = () => {
+      if (hasCanvasContent && width > 0 && height > 0) {
+        ctx.clearRect(0, 0, width, height);
+        hasCanvasContent = false;
+      }
+    };
 
     const shouldRun = () =>
       width > 0 &&
@@ -418,16 +434,15 @@ export function BorealHeroStage({
       isStageVisibleRef.current &&
       !document.hidden &&
       !motionPausedRef.current &&
-      !motionQuery.matches;
+      !motionQuery.matches &&
+      scrollBus.heroProgress < HERO_SNOW_FADE_CUTOFF;
 
     const stopLoop = () => {
       if (rafId) {
         cancelAnimationFrame(rafId);
         rafId = 0;
       }
-      if (width > 0 && height > 0) {
-        ctx.clearRect(0, 0, width, height);
-      }
+      clearCanvasIfNeeded();
     };
 
     const applySize = (nextWidth: number, nextHeight: number) => {
@@ -437,46 +452,48 @@ export function BorealHeroStage({
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (!shouldRun()) {
-        ctx.clearRect(0, 0, width, height);
-      }
+      hasCanvasContent = false;
+      lastRenderTime = -Infinity;
     };
 
     const draw = (now: number) => {
       if (!shouldRun()) {
         rafId = 0;
-        if (width > 0 && height > 0) {
-          ctx.clearRect(0, 0, width, height);
-        }
+        clearCanvasIfNeeded();
         return;
       }
 
+      if (now - lastRenderTime < HERO_SNOW_MIN_FRAME_INTERVAL_MS) {
+        rafId = requestAnimationFrame(draw);
+        return;
+      }
+
+      lastRenderTime = now;
       const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
       lastTime = now;
 
       ctx.clearRect(0, 0, width, height);
 
       const hp = scrollBus.heroProgress;
-      if (hp < 0.94) {
-        const fade = 1 - hp;
-        const calm = stokedStateRef.current ? 0.78 : 1;
-        const vx = (-108 * (1 - hp) - 10 * hp) * calm - scrollBus.velocity * 0.5;
-        const vy = 128 * (1 - hp) + 30 * hp;
+      const fade = 1 - hp;
+      const calm = stokedStateRef.current ? 0.78 : 1;
+      const vx = (-108 * (1 - hp) - 10 * hp) * calm - scrollBus.velocity * 0.5;
+      const vy = 128 * (1 - hp) + 30 * hp;
 
-        for (let i = 0; i < flakes.length; i++) {
-          const f = flakes[i];
-          f.x += (vx * f.speed * dt) / width;
-          f.y += (vy * f.speed * dt) / height;
-          if (f.x < -0.04) f.x += 1.08;
-          if (f.x > 1.04) f.x -= 1.08;
-          if (f.y > 1.05) f.y = -0.05;
+      for (let i = 0; i < flakes.length; i++) {
+        const f = flakes[i];
+        f.x += (vx * f.speed * dt) / width;
+        f.y += (vy * f.speed * dt) / height;
+        if (f.x < -0.04) f.x += 1.08;
+        if (f.x > 1.04) f.x -= 1.08;
+        if (f.y > 1.05) f.y = -0.05;
 
-          ctx.fillStyle = `rgba(241, 245, 249, ${(f.alpha * fade).toFixed(3)})`;
-          ctx.beginPath();
-          ctx.arc(f.x * width, f.y * height, f.r, 0, Math.PI * 2);
-          ctx.fill();
-        }
+        ctx.fillStyle = `rgba(241, 245, 249, ${(f.alpha * fade).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(f.x * width, f.y * height, f.r, 0, Math.PI * 2);
+        ctx.fill();
       }
+      hasCanvasContent = true;
 
       rafId = requestAnimationFrame(draw);
     };
@@ -485,6 +502,7 @@ export function BorealHeroStage({
       if (shouldRun()) {
         if (!rafId) {
           lastTime = performance.now();
+          lastRenderTime = -Infinity;
           rafId = requestAnimationFrame(draw);
         }
       } else {
@@ -537,12 +555,15 @@ export function BorealHeroStage({
 
     scheduleResize();
 
+    const unsubscribeScroll = subscribeScrollBus(syncLoop);
+    window.addEventListener("scroll", syncLoop, { passive: true });
     window.addEventListener("resize", scheduleResize, { passive: true });
     document.addEventListener("visibilitychange", syncLoop);
     motionQuery.addEventListener("change", syncLoop);
 
     return () => {
       syncFgSnowRef.current = null;
+      unsubscribeScroll();
       if (resizeRafId) {
         cancelAnimationFrame(resizeRafId);
         resizeRafId = 0;
@@ -550,6 +571,7 @@ export function BorealHeroStage({
       stopLoop();
       observer?.disconnect();
       horizonResizeObserver?.disconnect();
+      window.removeEventListener("scroll", syncLoop);
       window.removeEventListener("resize", scheduleResize);
       document.removeEventListener("visibilitychange", syncLoop);
       motionQuery.removeEventListener("change", syncLoop);
@@ -662,6 +684,7 @@ export function BorealHeroStage({
     <section
       ref={stageRef}
       id={id}
+      tabIndex={-1}
       aria-labelledby={ariaLabelledBy}
       className={`relative flex w-full flex-col justify-between overflow-hidden overflow-x-clip bg-transparent ${className}`}
     >
