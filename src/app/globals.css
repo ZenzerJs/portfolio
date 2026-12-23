@@ -14,6 +14,7 @@
   --accent-soft: rgba(45, 212, 191, 0.14);
   --violet: #a78bfa;
   --violet-soft: rgba(167, 139, 250, 0.12);
+  --slider-track-unfilled: #64748b;
   --sidebar-width: 16rem;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
@@ -357,7 +358,7 @@
       90deg,
       #2dd4bf 0%,
       #a78bfa var(--slider-pct, 60%),
-      rgba(148, 163, 184, 0.2) var(--slider-pct, 60%)
+      var(--slider-track-unfilled) var(--slider-pct, 60%)
     );
     cursor: pointer;
   }
@@ -436,6 +437,12 @@
     box-shadow:
       0 0 0 2px #080b12,
       0 0 0 4px var(--accent);
+  }
+
+  @media (forced-colors: active) {
+    .aurora-slider {
+      border: 1px solid CanvasText;
+    }
   }
 
   /* Lightweight CSS modal entrance animation */
