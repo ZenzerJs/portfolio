@@ -16,3 +16,13 @@ Before committing or opening a pull request, run the same verification commands 
 2. `npm run lint` — ESLint with zero warnings allowed (`eslint --max-warnings 0`)
 3. `npm test` — Vitest unit test suite (`vitest run`)
 4. `npm run build` — Production Next.js build (`next build`)
+
+When modifying files under `.github/`, also run `actionlint` locally using `npm run lint:workflows`, the pinned CI Docker image, or a local `actionlint` binary:
+
+```bash
+npm run lint:workflows
+# or directly with the pinned CI Docker image:
+docker run --rm -v "$(pwd):/repo" --workdir /repo rhysd/actionlint:1.7.7
+# or, if installed locally:
+actionlint
+```

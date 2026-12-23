@@ -23,6 +23,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v7
 
+      - name: Lint GitHub Workflows
+        uses: docker://rhysd/actionlint:1.7.7
+
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
