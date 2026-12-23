@@ -7,15 +7,12 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."
 
 function normalizeArgs(args) {
   return args.map((arg) => {
-    if (arg.startsWith("-")) {
-      return arg;
+    const resolved = path.resolve(process.cwd(), arg);
+    const relative = path.relative(repoRoot, resolved).split(path.sep).join("/");
+    if (!/^\.github\/workflows\/[^/]+\.ya?ml$/.test(relative)) {
+      throw new Error(`Expected a workflow file in .github/workflows/, got: ${arg}`);
     }
-    const resolved = path.isAbsolute(arg) ? arg : path.resolve(repoRoot, arg);
-    const relative = path.relative(repoRoot, resolved);
-    if (!relative.startsWith("..") && !path.isAbsolute(relative)) {
-      return relative.split(path.sep).join("/");
-    }
-    return arg.replaceAll("\\", "/");
+    return relative;
   });
 }
 
@@ -24,7 +21,13 @@ function commandExists(command, probeArgs) {
   return !probe.error && probe.status === 0;
 }
 
-const args = normalizeArgs(process.argv.slice(2));
+let args;
+try {
+  args = normalizeArgs(process.argv.slice(2));
+} catch (error) {
+  console.error(error.message);
+  process.exit(2);
+}
 
 if (commandExists("actionlint", ["-version"])) {
   const result = spawnSync("actionlint", args, {
@@ -37,7 +40,7 @@ if (commandExists("actionlint", ["-version"])) {
 if (commandExists("docker", ["--version"])) {
   const result = spawnSync(
     "docker",
-    ["run", "--rm", "-v", `${repoRoot}:/repo`, "-w", "/repo", ACTIONLINT_IMAGE, ...args],
+    ["run", "--rm", "--network=none", "-v", `${repoRoot}:/repo:ro`, "-w", "/repo", ACTIONLINT_IMAGE, ...args],
     {
       cwd: repoRoot,
       stdio: "inherit",

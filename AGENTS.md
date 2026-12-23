@@ -22,7 +22,7 @@ When modifying files under `.github/`, also run `actionlint` locally using `npm 
 ```bash
 npm run lint:workflows
 # or directly with the pinned CI Docker image:
-docker run --rm -v "$(pwd):/repo" --workdir /repo rhysd/actionlint:1.7.7
+docker run --rm --network=none -v "$(pwd):/repo:ro" --workdir /repo rhysd/actionlint:1.7.7
 # or, if installed locally:
 actionlint
 ```

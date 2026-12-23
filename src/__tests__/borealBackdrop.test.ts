@@ -3,11 +3,14 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   DIMMED_FRAG_SHADER,
+  DIMMED_HERO_ENTER_THRESHOLD,
+  DIMMED_HERO_EXIT_THRESHOLD,
   DIMMED_MIN_FRAME_INTERVAL_MS,
   DIMMED_TARGET_FPS,
   FRAG_SHADER,
   GL_RESOLUTION_SCALE,
   MIN_FRAME_INTERVAL_MS,
+  resolveDimmedMode,
   SNOW_ALPHA_STYLES,
   SNOW_LINE_WIDTHS,
   STAR_ALPHA_BUCKETS,
@@ -161,7 +164,41 @@ describe("BorealBackdropCanvas performance budget", () => {
 
     expect(dimmedFbmPerPixel).toBe(7);
     expect(dimmedFbmPerPixel * dimmedOctaves).toBe(14);
+    expect(DIMMED_TARGET_FPS).toBe(12);
     expect(DIMMED_TARGET_FPS).toBeLessThan(TARGET_FPS);
     expect(DIMMED_MIN_FRAME_INTERVAL_MS).toBeGreaterThan(MIN_FRAME_INTERVAL_MS);
+
+    const pixels1080p =
+      Math.round(1920 * GL_RESOLUTION_SCALE) *
+      Math.round(1080 * GL_RESOLUTION_SCALE);
+    const dimmedNoisePerSecond =
+      pixels1080p * (dimmedFbmPerPixel * dimmedOctaves) * DIMMED_TARGET_FPS;
+    expect(dimmedNoisePerSecond).toBe(87_091_200);
+  });
+
+  it("evaluates dimmed mode on non-home routes and below the homepage hero with hysteresis", () => {
+    expect(DIMMED_HERO_ENTER_THRESHOLD).toBe(1);
+    expect(DIMMED_HERO_EXIT_THRESHOLD).toBeLessThan(DIMMED_HERO_ENTER_THRESHOLD);
+
+    // Non-home routes are always dimmed regardless of heroProgress
+    expect(resolveDimmedMode(false, 0, false)).toBe(true);
+    expect(resolveDimmedMode(false, 0.5, true)).toBe(true);
+
+    // Home route stays full-rate inside the hero
+    expect(resolveDimmedMode(true, 0, false)).toBe(false);
+    expect(resolveDimmedMode(true, 0.95, false)).toBe(false);
+
+    // Reaching heroProgress >= 1 enters dimmed mode
+    expect(resolveDimmedMode(true, 1, false)).toBe(true);
+
+    // Small upward scroll within the hysteresis band stays dimmed
+    const insideHysteresis =
+      (DIMMED_HERO_ENTER_THRESHOLD + DIMMED_HERO_EXIT_THRESHOLD) / 2;
+    expect(resolveDimmedMode(true, insideHysteresis, true)).toBe(true);
+
+    // Scrolling back past the exit threshold resumes full-rate hero rendering
+    expect(resolveDimmedMode(true, DIMMED_HERO_EXIT_THRESHOLD, true)).toBe(false);
+    expect(resolveDimmedMode(true, 0.5, true)).toBe(false);
+    expect(resolveDimmedMode(true, 0, true)).toBe(false);
   });
 });
