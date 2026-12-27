@@ -69,7 +69,7 @@ export function ProjectCard({
       onFocus={handleActivateTint}
       onMouseLeave={handleResetTint}
       onBlur={handleBlur}
-      className={`${projectTheme(project)} project-card focus-ring-container slot-trigger group relative flex flex-col overflow-hidden transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
+      className={`${projectTheme(project)} project-card focus-ring-container slot-trigger group relative flex flex-col overflow-hidden  ${
         featuredLead && hasVisual ? "lg:grid lg:grid-cols-[1.15fr_1fr]" : ""
       }`}
     >
@@ -151,13 +151,19 @@ export function ProjectCard({
           </div>
 
           <div className="pointer-events-none mt-2">
-            <Heading
-              className={`card-title font-semibold leading-snug tracking-[-0.015em] text-foreground transition-colors group-hover:text-accent ${
-                featuredLead ? "text-2xl sm:text-[1.65rem]" : "text-xl"
-              }`}
+            <ViewTransition
+              name={"title-" + project.slug}
+              share="winter-title"
+              default="none"
             >
-              {project.title}
-            </Heading>
+              <Heading
+                className={`card-title font-semibold leading-snug tracking-[-0.015em] text-foreground transition-colors group-hover:text-accent ${
+                  featuredLead ? "text-2xl sm:text-[1.65rem]" : "text-xl"
+                }`}
+              >
+                {project.title}
+              </Heading>
+            </ViewTransition>
 
             <p className="mt-2.5 max-w-[58ch] text-[15px] leading-relaxed text-soft">
               {project.oneLiner}

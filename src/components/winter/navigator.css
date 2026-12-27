@@ -317,7 +317,7 @@
 }
 @media (max-width: 780px) {
   .trail {
-    width: min(510px, 100% - 24px);
+    width: calc(100% - 24px);
     border-radius: 16px;
   }
   .trail-stars {
@@ -443,5 +443,68 @@
   .trail-stars button[aria-current] {
     outline: 2px solid Highlight;
     outline-offset: -3px;
+  }
+}
+.trail-study {
+  display: none;
+}
+@media (max-width: 780px) {
+  .trail-study {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-width: 44px;
+    min-height: 44px;
+    padding-inline: 10px;
+    font-size: 13px;
+    color: var(--star);
+    border-radius: 12px;
+    background: #d3ebff0d;
+  }
+  .trail-study:focus-visible {
+    outline: 2px solid var(--star);
+  }
+}
+@media (max-width: 510px) {
+  .trail-count {
+    display: none;
+  }
+}
+@media (max-width: 440px) {
+  .trail-study span {
+    display: none;
+  }
+}
+@media (max-width: 780px) {
+  /* A narrow fade keeps the preceding line of text out of the top inset. */
+  .trail::before {
+    content: "";
+    position: absolute;
+    inset: -16px -12px auto;
+    height: 24px;
+    pointer-events: none;
+    background: linear-gradient(#0c1b30 45%, transparent);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:active-view-transition-type(winter-jump) .trail {
+    view-transition-name: demo-map;
+  }
+  :root:active-view-transition-type(winter-jump)::view-transition-old(root),
+  :root:active-view-transition-type(winter-jump)::view-transition-new(root) {
+    animation-duration: 220ms;
+    animation-timing-function: ease-in-out;
+  }
+  ::view-transition-group(demo-map) {
+    z-index: 1;
+    animation-duration: 180ms;
+  }
+  ::view-transition-old(demo-map) {
+    display: none;
+  }
+  ::view-transition-new(demo-map) {
+    animation: none;
   }
 }

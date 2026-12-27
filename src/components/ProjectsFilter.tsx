@@ -1,7 +1,7 @@
 "use client";
 
 import { Search, SlidersHorizontal } from "lucide-react";
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useState, useLayoutEffect, type ReactNode } from "react";
 import { LiveStatusRegion } from "@/components/ui/LiveStatusRegion";
 import type { ProjectDomain } from "@/content/projects";
 
@@ -37,6 +37,60 @@ export function ProjectsFilter({ items }: ProjectsFilterProps) {
     key: number;
   }>({ message: "", key: 0 });
 
+  // Restore only on return to this history entry, after the matching cards mount.
+  useLayoutEffect(() => {
+    function restore() {
+      const params = new URLSearchParams(location.search);
+      setQuery(params.get("q") ?? "");
+      setFilter(
+        filters.find((f) => f.value === params.get("domain"))?.value ?? "all",
+      );
+    }
+    restore();
+    window.addEventListener("popstate", restore);
+    const frame = requestAnimationFrame(() => {
+      const path = history.state?.archiveCard;
+      if (!path) return;
+      const card = Array.from(
+        document.querySelectorAll<HTMLAnchorElement>(
+          "main a.focus-ring-target",
+        ),
+      ).find((a) => a.pathname === path);
+      card?.focus({ preventScroll: true });
+      if (
+        card &&
+        (card.getBoundingClientRect().bottom < 60 ||
+          card.getBoundingClientRect().top > innerHeight - 60)
+      )
+        card.scrollIntoView({ block: "center", behavior: "instant" });
+    });
+    function remember(event: MouseEvent) {
+      const link =
+        event.target instanceof Element &&
+        event.target.closest<HTMLAnchorElement>("a.focus-ring-target");
+      if (link && !event.metaKey && !event.ctrlKey)
+        history.replaceState(
+          { ...history.state, archiveCard: link.pathname },
+          "",
+        );
+    }
+    document.addEventListener("click", remember, true);
+    return () => {
+      window.removeEventListener("popstate", restore);
+      cancelAnimationFrame(frame);
+      document.removeEventListener("click", remember, true);
+    };
+  }, []);
+
+  function save(text: string, domain: Filter) {
+    const url = new URL(location.href);
+    if (text) url.searchParams.set("q", text);
+    else url.searchParams.delete("q");
+    if (domain !== "all") url.searchParams.set("domain", domain);
+    else url.searchParams.delete("domain");
+    history.replaceState(null, "", url);
+  }
+
   const matches = items.filter((item) =>
     query
       .toLowerCase()
@@ -48,6 +102,7 @@ export function ProjectsFilter({ items }: ProjectsFilterProps) {
   );
   const handleSelectFilter = (nextFilter: Filter, source = matches) => {
     setFilter(nextFilter);
+    save(source === items ? "" : query, nextFilter);
     const nextCount =
       nextFilter === "all"
         ? source.length
@@ -100,6 +155,7 @@ export function ProjectsFilter({ items }: ProjectsFilterProps) {
             onChange={(e) => {
               setQuery(e.target.value);
               if (!e.target.value) handleSelectFilter(filter, items);
+              else save(e.target.value, filter);
             }}
           />
         </label>

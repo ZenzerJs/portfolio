@@ -9,6 +9,8 @@ import { CommandPalette } from "@/components/layout/CommandPalette";
 import "./globals.css";
 import "./winter.css";
 import "./gallery.css";
+import { DemoSession } from "@/components/winter/DemoSession";
+import "./interactions.css";
 
 const newsreader = Newsreader({
   subsets: ["latin"],
@@ -84,7 +86,9 @@ export default function RootLayout({
         </a>
         <SmoothScrollProvider>
           <BorealAtmosphereProvider>
-            <PageTransitionShell>{children}</PageTransitionShell>
+            <DemoSession>
+              <PageTransitionShell>{children}</PageTransitionShell>
+            </DemoSession>
             <CommandPalette />
           </BorealAtmosphereProvider>
         </SmoothScrollProvider>

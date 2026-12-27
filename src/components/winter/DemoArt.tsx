@@ -89,7 +89,7 @@ export function DemoArt({ slug }: { slug: string }) {
               fontStyle="italic"
               fill="#30315c"
             >
-              O(n log n)
+              O(log n)
             </text>
           </g>
         </>

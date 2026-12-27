@@ -1,3 +1,4 @@
+import { ViewTransition } from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, ArrowUp, GitMerge } from "lucide-react";
 import { Hero } from "@/components/hero/Hero";
@@ -82,7 +83,13 @@ export default function HomePage() {
                     <Valley index={index} />
                     <div className="story-copy">
                       <div className="eyebrow">{field}</div>
-                      <h3>{title}</h3>
+                      <ViewTransition
+                        name={"title-" + slug}
+                        share="winter-title"
+                        default="none"
+                      >
+                        <h3>{title}</h3>
+                      </ViewTransition>
                       <h4>{question}</h4>
                       <p>{summary}</p>
                       <div className="journal-links">

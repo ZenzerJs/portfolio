@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useContext, useState, type CSSProperties } from "react";
 import { ArrowRight, ArrowUpRight, ArrowLeftRight } from "lucide-react";
 import { SideSelection, sideDemos } from "./DemoNavigator";
+import { useDemoState } from "./DemoSession";
 import { Stack } from "./Stack";
 import { useDemoVisibility } from "./useDemoVisibility";
 import { useBorealAtmosphereState } from "@/components/boreal/BorealAtmosphereContext";
@@ -12,20 +13,72 @@ const spells = [
   ["Frost", "#e2fdff", "#49cdff", 6],
   ["Void", "#ffcaff", "#b74aff", 5],
 ] as const;
+const gestures = [
+  ["Aegis Ward", "Hold one open palm steady."],
+  ["Storm Weave", "Spread both hands side by side."],
+  ["Void Singularity", "Stack your palms, then pull apart."],
+];
+function HandPose({ type }: { type: number }) {
+  const id = "palm-" + type;
+  return (
+    <svg width="56" height="50" viewBox="0 0 64 54" aria-hidden="true">
+      <defs>
+        <path
+          id={id}
+          d="M12 44C11 35 3 33 2 25Q2 21 6 23L12 28L9 10Q9 6 13 8L17 22L16 4Q18 0 20 4L22 21L24 6Q26 2 28 7L27 22L31 12Q34 9 35 13L33 30Q33 36 28 44Z M14 30Q20 26 25 31 M14 47H28"
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeWidth="2"
+        />
+      </defs>
+      {type === 0 ? (
+        <use href={"#" + id} transform="translate(13 1)" />
+      ) : type === 1 ? (
+        <>
+          <use href={"#" + id} transform="translate(0 8) scale(.79)" />
+          <use href={"#" + id} transform="translate(64 8) scale(-.79 .79)" />
+        </>
+      ) : (
+        <>
+          <use
+            href={"#" + id}
+            transform="translate(8 21) rotate(-85) scale(.65)"
+          />
+          <use
+            href={"#" + id}
+            transform="translate(55 33) rotate(95) scale(.65)"
+          />
+        </>
+      )}
+    </svg>
+  );
+}
 function Arcane() {
-  const [type, set] = useState(0);
-  const [pulse, cast] = useState({ x: 50, y: 50, count: 0 });
+  const [type, set] = useDemoState("spell", 0);
+  const [chain, link] = useDemoState<number[]>("spell-chain", []);
+  const [pulse, cast] = useDemoState("spell-pulse", { x: 50, y: 50, count: 0 });
   const [, core, glow, sides] = spells[type];
   return (
     <div
       className="arcane"
       style={{ "--glow": glow, "--core": core } as CSSProperties}
     >
+      <div className="spell-chain" role="status">
+        {Array.from({ length: 3 }, (_, i) => (
+          <i key={i} style={{ background: spells[chain[i]]?.[2] }} />
+        ))}
+        {new Set(chain).size === 3
+          ? "Triad cast · all three elements"
+          : "Chain three different elements"}
+      </div>
       <button
         className="arena"
+        data-triad={new Set(chain).size === 3}
         aria-label="Cast a spell"
         onClick={(e) => {
           const rect = e.currentTarget.getBoundingClientRect();
+          link((old) => [...old.slice(-2), type]);
           cast({
             x: e.detail ? (100 * (e.clientX - rect.left)) / rect.width : 50,
             y: e.detail ? (100 * (e.clientY - rect.top)) / rect.height : 50,
@@ -95,6 +148,13 @@ function Arcane() {
           </button>
         ))}
       </div>
+      <div className="pose-guide">
+        <HandPose type={type} />
+        <span>
+          <b>In the full game · {gestures[type][0]}</b>
+          {gestures[type][1]}
+        </span>
+      </div>
     </div>
   );
 }
@@ -121,22 +181,69 @@ const cards = [
     "What’s the worst-case time complexity?",
   ],
 ];
+const handwriting = [
+  "M14 40q-6 -12 4 -17t-1 20l6 -31m11 -4 -9 42m13 -10q-7 -11 4 -17t-1 19l6 -30m5 14 9 14m2 -17 -14 18m28 -28q-12 16 -2 34m8 -22 13 15m1 -18 -17 20m20 -32q14 -7 6 2q9 7 -5 8m16 9h16m-8 -9v19m18 -17q14 -13 12 0l-16 17h14m6 -16 10 16m2 -17 -15 19m25 -31q7 22 -3 37",
+  "M20 12q-12 19 -1 32m7 -22q11 -14 12 0l-13 14h14m7 0 -3 8m12 -24q16 -9 7 3q11 10 -7 14m19 -25q10 20 -2 32M90 28h2m19 -17q-11 19 -2 32m15 -28 -9 15h18m-6 -13v23m12 -4 -3 7m9 -15h9m7 -10 5 -4 -2 24m12 -27q9 20 -1 33",
+  "M5 17h74v27H5ZM23 17v27M42 17v27M60 17v27M42 9v15l-5 -5m5 5 5 -5M87 30h19l-5 -5m5 5 -5 5m13 -17h39v26h-39ZM133 17v27m26 -14h16l-5 -5m5 5 -5 5m12 -16h17v25h-17Z",
+];
 function Notes() {
-  const [card, next] = useState(0),
-    [answer, flip] = useState(false);
+  const [card, next] = useDemoState("note", 0),
+    [answer, flip] = useDemoState("answer", false);
+  const [raw, showRaw] = useDemoState("raw-note", false);
   const [subject, question, solution, explain, prompt] = cards[card];
   return (
     <div className="notes">
-      <div className="study-card" key={card + "-" + answer} aria-live="polite">
+      <div className="note-steps">
+        <button aria-pressed={raw} onClick={() => showRaw(true)}>
+          Sample notes
+        </button>
+        <ArrowRight size={15} />
+        <button aria-pressed={!raw} onClick={() => showRaw(false)}>
+          Study card
+        </button>
+      </div>
+      <div
+        className="study-card"
+        data-raw={raw}
+        key={card + "-" + answer + raw}
+        aria-live="polite"
+      >
         <small>
           {subject} · {card + 1} / 3
         </small>
-        <strong>{answer ? solution : question}</strong>
-        <p>{answer ? explain : prompt}</p>
+        {raw ? (
+          <>
+            <svg viewBox="0 0 205 56" role="img" aria-label={question}>
+              <path
+                d={handwriting[card]}
+                stroke="#36519a"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+                pathLength="1"
+              />
+            </svg>
+            <p>{prompt}</p>
+          </>
+        ) : (
+          <>
+            <strong>{answer ? solution : question}</strong>
+            <p>{answer ? explain : prompt}</p>
+          </>
+        )}
       </div>
       <div className="switcher">
-        <button className="reveal" onClick={() => flip(!answer)}>
-          {answer ? "Show question" : "Reveal answer"}
+        <button
+          className="reveal"
+          onClick={() => {
+            if (raw) {
+              showRaw(false);
+              flip(false);
+            } else flip(!answer);
+          }}
+        >
+          {raw ? "Typeset card" : answer ? "Show question" : "Reveal answer"}
         </button>
         <button
           onClick={() => {
@@ -170,8 +277,9 @@ const cities = [
   ["Mexico City", 19.43, -99.13],
 ] as const;
 function Route() {
-  const [from, start] = useState(9),
-    [to, end] = useState(15);
+  const [from, start] = useDemoState("city-from", 9),
+    [to, end] = useDemoState("city-to", 15);
+  const [origin, pickOrigin] = useDemoState("pick-start", false);
   const rad = Math.PI / 180;
   const [, lat, lon] = cities[from],
     [, destLat, destLon] = cities[to];
@@ -205,6 +313,27 @@ function Route() {
         <b aria-live="polite">{km.toLocaleString("en-CA")} km</b>
       </div>
       <svg
+        onClick={(event) => {
+          const svg = event.currentTarget;
+          const ctm = svg.getScreenCTM();
+          if (!ctm) return;
+          const point = new DOMPoint(
+            event.clientX,
+            event.clientY,
+          ).matrixTransform(ctm.inverse());
+          const distances = cities.map(([, lat, lon]) =>
+            Math.hypot(
+              point.x - (28 + (lon + 124) * 7.5),
+              point.y - (28 + (50 - lat) * 5.8),
+            ),
+          );
+          const nearest = Math.min(...distances);
+          if (nearest * ctm.a > 24) return;
+          const city = distances.indexOf(nearest);
+          if (city === (origin ? to : from)) swap();
+          else (origin ? start : end)(city);
+          pickOrigin(!origin);
+        }}
         viewBox="0 0 456 230"
         aria-label={cities[from][0] + " to " + cities[to][0]}
         role="img"
@@ -225,9 +354,14 @@ function Route() {
             key={city}
             cx={28 + (x + 124) * 7.5}
             cy={28 + (50 - y) * 5.8}
-            r="3"
+            r="4"
+            stroke="#9ddfd8"
+            strokeOpacity=".2"
+            strokeWidth="7"
             fill="#9ddfd8"
-          />
+          >
+            <title>{city}</title>
+          </circle>
         ))}
         <path
           key={path}
@@ -245,13 +379,25 @@ function Route() {
           </g>
         ))}
       </svg>
+      <div className="map-instruction">
+        <span>Tap a city to set</span>
+        <button aria-pressed={origin} onClick={() => pickOrigin(true)}>
+          Origin
+        </button>
+        <button aria-pressed={!origin} onClick={() => pickOrigin(false)}>
+          Destination
+        </button>
+      </div>
       <div className="itinerary">
         {[from, to].map((current, i) => (
           <label key={i}>
             {i ? "To" : "From"}
             <select
               value={current}
-              onChange={(e) => (i ? end : start)(+e.target.value)}
+              onChange={(e) => {
+                (i ? end : start)(+e.target.value);
+                pickOrigin(i === 1);
+              }}
             >
               {cities.map(([name], j) => (
                 <option key={name} value={j} disabled={j === (i ? from : to)}>
@@ -344,7 +490,10 @@ export function Playground({
             <strong>{title}</strong>
             <p>{copy}</p>
             <div className="journal-links">
-              <Link href={"/projects/" + slug}>
+              <Link
+                transitionTypes={["nav-forward"]}
+                href={"/projects/" + slug}
+              >
                 Case study <ArrowRight size={16} />
               </Link>
               {links?.[slug] && (

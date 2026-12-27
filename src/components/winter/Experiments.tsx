@@ -1,9 +1,13 @@
 "use client";
 import {
+  ViewTransition,
+  useLayoutEffect,
   useId,
   useState,
+  useRef,
   useSyncExternalStore,
   type CSSProperties,
+  type ReactNode,
 } from "react";
 import {
   ArrowUpRight,
@@ -11,11 +15,18 @@ import {
   BadgeCheck,
   Ban,
   Layers,
+  X,
+  ZoomIn,
+  ZoomOut,
+  Maximize2,
   ImageIcon,
   Timer,
   ArrowRight,
 } from "lucide-react";
+import Link from "next/link";
 import Image from "next/image";
+import { useDemoState } from "./DemoSession";
+import { acquireScrollLock } from "@/lib/scrollLock";
 import { useDemoVisibility } from "./useDemoVisibility";
 import equity from "@/content/ripple-equity.json";
 
@@ -48,28 +59,31 @@ function Switch({
 
 const examples = [
   [
-    "I wrote Python scripts to automate weekly reports.",
+    "I wrote",
+    "Python scripts to automate weekly reports.",
     "Automated weekly reporting with Python",
     "saving 20 hours a week",
     "No hours recorded",
   ],
   [
-    "I built a React dashboard for the support team.",
+    "I built a",
+    "React dashboard for the support team.",
     "Built a support dashboard in React",
     "used by 500 people",
     "No user count recorded",
   ],
   [
-    "I added unit tests to the checkout service.",
+    "I added",
+    "unit tests to the checkout service.",
     "Added unit tests for checkout",
     "reaching 98% coverage",
     "No coverage figure recorded",
   ],
 ];
 function Forge() {
-  const [index, set] = useState(0);
-  const [example, change] = useState(0);
-  const [original, edit, claim, reason] = examples[example];
+  const [index, set] = useDemoState("forge-mode", 0);
+  const [example, change] = useDemoState("forge-example", 0);
+  const [action, evidence, edit, claim, reason] = examples[example];
   return (
     <div className="paper">
       <svg
@@ -96,7 +110,9 @@ function Forge() {
       </div>
       <div className="sheet-copy" key={example}>
         <small>Original note</small>
-        <p>{original}</p>
+        <p>
+          {action} <span className="evidence">{evidence}</span>
+        </p>
         <small>Résumé edit</small>
         <p>
           <ins>{edit}</ins>
@@ -114,6 +130,11 @@ function Forge() {
           </>
         )}
       </div>
+      {index === 1 && (
+        <button className="repair-claim" onClick={() => set(0)}>
+          Remove unsupported claim <ArrowRight size={14} />
+        </button>
+      )}
       <Switch
         label="Try a résumé edit"
         choices={["Cited edit", "Add a claim"]}
@@ -126,12 +147,27 @@ function Forge() {
 
 // Public dashboard snapshot, IDs 1/2, 9/10 and 13/14. Costs are usage estimates.
 const runs = [
-  { task: "EXP-001", price: [0.074687, 0.224694], seconds: [38.74, 108.5] },
-  { task: "EXP-003", price: [0.178298, 0.128271], seconds: [65.81, 43.69] },
-  { task: "EXP-006", price: [0.521546, 0.18608], seconds: [135.9, 57.48] },
+  {
+    task: "EXP-001",
+    name: "Text normalization",
+    price: [0.074687, 0.224694],
+    seconds: [38.74, 108.5],
+  },
+  {
+    task: "EXP-003",
+    name: "Code analysis",
+    price: [0.178298, 0.128271],
+    seconds: [65.81, 43.69],
+  },
+  {
+    task: "EXP-006",
+    name: "Transactional ledger",
+    price: [0.521546, 0.18608],
+    seconds: [135.9, 57.48],
+  },
 ];
 function Lab() {
-  const [index, set] = useState(2),
+  const [index, set] = useDemoState("lab-task", 2),
     [round, replay] = useState(0),
     run = runs[index];
   const faster = run.seconds[0] < run.seconds[1] ? 0 : 1;
@@ -139,8 +175,8 @@ function Lab() {
   return (
     <div className="lab">
       <div className="instrument-top">
-        <small>Run 1 · Both passed</small>
-        <button onClick={() => replay(round + 1)}>
+        <small>{run.name}</small>
+        <button className="replay-gauges" onClick={() => replay(round + 1)}>
           <RotateCcw size={14} />
           Replay
         </button>
@@ -210,6 +246,30 @@ function Lab() {
         {labels[faster]} finished{" "}
         {Math.abs(run.seconds[0] - run.seconds[1]).toFixed(1)} s sooner
       </div>
+      <div className="run-delta" aria-live="polite">
+        <span>Structured cost</span>
+        <div key={index} aria-hidden="true">
+          {run.price.map((v, i) => (
+            <i
+              key={i}
+              style={{
+                transform: "scaleX(" + v / Math.max(...run.price) + ")",
+              }}
+            />
+          ))}
+        </div>
+        <strong>
+          {Math.abs(100 * (1 - run.price[1] / run.price[0])).toFixed(1)}%{" "}
+          {run.price[1] > run.price[0] ? "more" : "less"}
+        </strong>
+      </div>
+      <p className="lab-verdict">
+        {index === 0
+          ? "Both passed. On this short task, planning tripled the cost."
+          : index === 1
+            ? "Both passed. Planning saved about five cents on this analysis."
+            : "Both passed. Planning saved about 34 cents on the ledger task."}
+      </p>
       <Switch
         choices={runs.map((r) => r.task)}
         label="Choose coding task"
@@ -252,9 +312,44 @@ const curves = strategies.map(
       .map((row, i) => plotX(i) + "," + plotY(Number(row[j + 1])))
       .join("L"),
 );
-function Ripple() {
-  const [index, set] = useState(0),
-    [sample, scrub] = useState(last);
+// All three bookmarks are derived from the same daily series as the chart.
+const largestMove = equity.reduce(
+  (lowest, row, i) =>
+    i &&
+    Number(row[1]) / Number(equity[i - 1][1]) <
+      Number(equity[lowest][1]) / Number(equity[lowest - 1][1])
+      ? i
+      : lowest,
+  1,
+);
+const lead = equity.reduce(
+  (best, row, i) =>
+    Number(row[2]) - Number(row[3]) >
+    Number(equity[best][2]) - Number(equity[best][3])
+      ? i
+      : best,
+  0,
+);
+const turns = [
+  {
+    i: largestMove,
+    label: "Worst day",
+    note: "The largest single-session percentage drop for equal weight in this replay.",
+  },
+  {
+    i: lead,
+    label: "Widest gap",
+    note: "EWMA’s largest dollar lead over random forest. Compare it with the finish.",
+  },
+  {
+    i: last,
+    label: "Finish",
+    note: "Equal weight finished ahead of both models after trading costs.",
+  },
+];
+function Ripple({ home }: { home: boolean }) {
+  const [index, set] = useDemoState("replay-view", 0),
+    [sample, scrub] = useDemoState("replay-date", last);
   const id = useId(),
     row = equity[sample];
   return (
@@ -364,11 +459,41 @@ function Ripple() {
         choices={["Final equity", "Trading costs"]}
         label="Choose backtest measure"
         value={index}
-        select={(i) => {
-          set(i);
-          scrub(last);
-        }}
+        select={set}
       />
+      {index === 0 ? (
+        <div className="milestones">
+          {turns.map(({ label, i }) => (
+            <button
+              key={label}
+              aria-pressed={sample === i}
+              onClick={() => scrub(i)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      ) : home ? (
+        <Link
+          href="/projects/ripple"
+          className="explain-cost"
+          transitionTypes={["nav-forward"]}
+        >
+          Why did it cost more? <ArrowRight size={15} />
+        </Link>
+      ) : (
+        <p className="cost-note">
+          Random forest incurred $282.25 more in fees than EWMA. With the same
+          fee per dollar traded, more turnover meant higher costs. It also
+          finished $931.96 behind after fees.
+        </p>
+      )}
+      {index === 0 && (
+        <p className="cost-note replay-note">
+          {turns.find((t) => t.i === sample)?.note ??
+            "Each line tracks the same $10,000 investment after trading costs."}
+        </p>
+      )}
       <a
         href={source}
         target="_blank"
@@ -380,97 +505,219 @@ function Ripple() {
     </div>
   );
 }
-// One shared vertex and two 9-vertex edges. This illustrates the definition only.
-const dots = Array.from({ length: 17 }, (_, i) => {
-  const angle = (((i - 1) % 8) * Math.PI) / 4;
-  return i === 0
-    ? [50, 50]
-    : [(i < 9 ? 27 : 73) + Math.sin(angle) * 12, 50 + Math.cos(angle) * 29];
-});
+function Viewer({
+  title,
+  close,
+  children,
+}: {
+  title: string;
+  close: () => void;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const panel = ref.current!;
+    const release = acquireScrollLock();
+    panel.showModal();
+    return () => {
+      panel.close();
+      release();
+    };
+  }, []);
+  return (
+    <dialog
+      className="demo-viewer"
+      ref={ref}
+      aria-label={title}
+      data-lenis-prevent=""
+      onCancel={close}
+      onKeyDown={(e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") close();
+      }}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) close();
+      }}
+    >
+      <div className="viewer-bar">
+        <strong>{title}</strong>
+        <button aria-label="Close viewer" onClick={close}>
+          <X size={22} />
+        </button>
+      </div>
+      {children}
+    </dialog>
+  );
+}
+
 export function Proof() {
-  const [selected, set] = useState<number[]>([3, 13]);
+  const [selected, set] = useDemoState<number[]>("graph-choice", [3, 13]);
+  const [split, puzzle] = useDemoState("graph-split", false);
+  const [large, enlarge] = useState(false);
   const hit = [
     selected.some((i) => i <= 8),
     selected.some((i) => i === 0 || i >= 9),
   ];
-  return (
-    <div className="proof">
-      <small>Challenge · Touch both edges with one vertex</small>
-      <div className="hypergraph">
-        <svg viewBox="0 0 400 200" aria-hidden="true">
-          {hit.map((on, i) => (
-            <g
-              key={i}
-              opacity={on ? 0.48 : 0.09}
-              stroke={i ? "#6efedf" : "#c2a6ff"}
-              fill="none"
-            >
-              {Array.from({ length: 12 }, (_, k) => (
+  const solved = hit.every(Boolean) && selected.length === (split ? 2 : 1);
+  const dots = Array.from({ length: 17 }, (_, i) => {
+    const angle = (((i - 1) % 8) * Math.PI) / 4;
+    return i === 0
+      ? [50, 50]
+      : [(i < 9 ? 26 : 74) + Math.sin(angle) * 15, 50 + Math.cos(angle) * 31];
+  });
+  function choose(i: number) {
+    set((old) => (old.includes(i) ? old.filter((j) => j !== i) : [...old, i]));
+  }
+  const phone = useSyncExternalStore(
+    subscribeToViewport,
+    phoneSnapshot,
+    () => false,
+  );
+  function game(expanded = false) {
+    const vertical = phone && expanded;
+    const points = vertical ? dots.map(([x, y]) => [100 - y, x]) : dots;
+    return (
+      <>
+        <small>
+          {split
+            ? "Challenge · Cover two separate edges"
+            : "Challenge · Touch both edges with one vertex"}
+        </small>
+        <div
+          className="hypergraph"
+          data-vertical={vertical}
+          data-solved={solved}
+          onClick={(e) => {
+            if ((e.target as Element).closest("button")) return;
+            const rect = e.currentTarget.getBoundingClientRect();
+            const distances = points.map(([x, y], i) =>
+              i === 0 && split
+                ? Infinity
+                : Math.hypot(
+                    rect.x + (x * rect.width) / 100 - e.clientX,
+                    rect.y + (y * rect.height) / 100 - e.clientY,
+                  ),
+            );
+            const distance = Math.min(...distances);
+            if (distance < Math.max(22, rect.width * 0.055))
+              choose(distances.indexOf(distance));
+          }}
+        >
+          <svg
+            viewBox="0 0 400 200"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <g transform={vertical ? "matrix(0 .5 -2 0 400 0)" : undefined}>
+              {hit.map((on, i) => (
+                <g
+                  key={i}
+                  opacity={on ? 0.48 : 0.09}
+                  stroke={i ? "#6efedf" : "#c2a6ff"}
+                  fill="none"
+                >
+                  {Array.from({ length: 12 }, (_, k) => (
+                    <ellipse
+                      key={k}
+                      cx={i ? 292 : 108}
+                      cy={100}
+                      rx={83}
+                      ry={32}
+                      strokeWidth=".75"
+                      transform={
+                        "rotate(" + k * 15 + " " + (i ? 292 : 108) + " 100)"
+                      }
+                    />
+                  ))}
+                </g>
+              ))}
+              {hit.map((on, i) => (
                 <ellipse
-                  key={k}
-                  cx={i ? 292 : 108}
-                  cy={100}
-                  rx={83}
-                  ry={32}
-                  strokeWidth=".75"
-                  transform={
-                    "rotate(" + k * 15 + " " + (i ? 292 : 108) + " 100)"
-                  }
+                  key={i}
+                  cx={i ? 296 : 104}
+                  cy="100"
+                  rx={split ? 83 : 104}
+                  ry="89"
+                  fill={i ? "#9ff3da" : "#c2a6ff"}
+                  fillOpacity={on ? 0.15 : 0.02}
+                  stroke={i ? "#9ff3da" : "#c2a6ff"}
+                  strokeDasharray={on ? "" : "4 6"}
                 />
               ))}
             </g>
-          ))}
-          {hit.map((on, i) => (
-            <ellipse
-              key={i}
-              cx={i ? 285 : 115}
-              cy="100"
-              rx="96"
-              ry="89"
-              fill={i ? "#9ff3da" : "#c2a6ff"}
-              fillOpacity={on ? 0.15 : 0.02}
-              stroke={i ? "#9ff3da" : "#c2a6ff"}
-              strokeDasharray={on ? "" : "4 6"}
-            />
-          ))}
-        </svg>
-        {dots.map(([x, y], i) => (
+          </svg>
+          {points.map(
+            ([x, y], i) =>
+              !(split && i === 0) && (
+                <button
+                  key={i}
+                  style={{ left: x + "%", top: y + "%" }}
+                  aria-label={
+                    i === 0
+                      ? "Shared vertex"
+                      : (vertical
+                          ? i < 9
+                            ? "Top"
+                            : "Bottom"
+                          : i < 9
+                            ? "Left"
+                            : "Right") +
+                        " vertex " +
+                        (((i - 1) % 8) + 1)
+                  }
+                  aria-pressed={selected.includes(i)}
+                  onClick={() => choose(i)}
+                />
+              ),
+          )}
+        </div>
+        <div className="proof-hint" aria-live="polite">
+          {solved
+            ? split
+              ? "Solved. With no overlap, each edge needs its own vertex."
+              : "Solved. The shared vertex touches both edges."
+            : hit.every(Boolean)
+              ? "Both covered. Can you do it with fewer?"
+              : split
+                ? "No shared point this time. How many do you need?"
+                : "Choose a point on each side or in the overlap."}
+        </div>
+        <div className="proof-result">
+          <span role="status">
+            {selected.length} selected · {hit.filter(Boolean).length} of 2 edges
+            hit
+          </span>
+          <button onClick={() => set([])}>
+            <RotateCcw size={15} />
+            Reset
+          </button>
+        </div>
+        <div className="puzzle-actions">
           <button
-            key={i}
-            style={{ left: x + "%", top: y + "%" }}
-            aria-label={
-              i === 0
-                ? "Shared vertex"
-                : (i < 9 ? "Left" : "Right") + " vertex " + (((i - 1) % 8) + 1)
-            }
-            aria-pressed={selected.includes(i)}
-            onClick={() =>
-              set(
-                selected.includes(i)
-                  ? selected.filter((j) => j !== i)
-                  : [...selected, i],
-              )
-            }
-          />
-        ))}
-      </div>
-      <div className="proof-hint">
-        {hit.every(Boolean)
-          ? selected.length === 1
-            ? "Solved. The shared vertex touches both edges."
-            : "Both covered. Can you do it with fewer?"
-          : "Choose a point on each side or in the overlap."}
-      </div>
-      <div className="proof-result">
-        <span role="status">
-          {selected.length} selected · {hit.filter(Boolean).length} of 2 edges
-          hit
-        </span>
-        <button onClick={() => set([])}>
-          <RotateCcw size={15} />
-          Reset
-        </button>
-      </div>
+            onClick={() => {
+              puzzle(!split);
+              set([]);
+            }}
+          >
+            {split ? "Shared edges" : "Try separate edges"}{" "}
+            <ArrowRight size={14} />
+          </button>
+          {!expanded && (
+            <button onClick={() => enlarge(true)}>
+              <Maximize2 size={15} /> Enlarge
+            </button>
+          )}
+        </div>
+      </>
+    );
+  }
+  return (
+    <div className="proof">
+      {game()}
+      {large && (
+        <Viewer title="Open Math Lab" close={() => enlarge(false)}>
+          <div className="puzzle-zoom">{game(true)}</div>
+        </Viewer>
+      )}
       <a
         href="https://github.com/ZenzerJs/math/tree/main/shan-transversal-r9"
         target="_blank"
@@ -482,36 +729,84 @@ export function Proof() {
     </div>
   );
 }
-const phoneQuery = "(max-width: 600px)";
+const phoneQuery = "(max-width: 600px) and (orientation: portrait)";
+const phoneSnapshot = () => window.matchMedia(phoneQuery).matches;
 function subscribeToViewport(update: () => void) {
   const query = window.matchMedia(phoneQuery);
   query.addEventListener("change", update);
   return () => query.removeEventListener("change", update);
 }
 
-function InterfacePreview({ image, title }: { image: string; title: string }) {
+function InterfacePreview({
+  image,
+  title,
+  close,
+}: {
+  image: string;
+  title: string;
+  close: () => void;
+}) {
   const phone = useSyncExternalStore(
     subscribeToViewport,
-    () => window.matchMedia(phoneQuery).matches,
+    phoneSnapshot,
     () => false,
   );
-  const src = phone ? image.replace(".png", "-mobile.png") : image;
+  const [override, setDesktop] = useState<boolean>();
+  const desktop = override ?? !phone;
+  const [workspace, setWorkspace] = useState(true);
+  const [zoom, setZoom] = useState(false);
+  const path = workspace
+    ? image.replace("/interfaces/", "/workspaces/")
+    : image;
+  const src = desktop ? path : path.replace(".png", "-mobile.png");
   return (
-    <a
-      className="screenshot"
-      href={src}
-      target="_blank"
-      rel="noopener noreferrer"
-      aria-label={"Full screenshot of " + title + " (opens in a new tab)"}
-    >
-      <Image
-        src={src}
-        width={phone ? 780 : 1440}
-        height={phone ? 1560 : 960}
-        sizes="(max-width: 600px) 280px, 510px"
-        alt={title + " interface"}
-      />
-    </a>
+    <Viewer title={title + " interface"} close={close}>
+      <div className="viewer-tools">
+        <Switch
+          label="Screen"
+          choices={["Workspace", "Overview"]}
+          value={workspace ? 0 : 1}
+          select={(i) => setWorkspace(!i)}
+        />
+        <button onClick={() => setDesktop(!desktop)}>
+          {desktop ? "Phone" : "Desktop"}
+        </button>
+        <button
+          aria-label={zoom ? "Fit screen" : "Zoom in"}
+          onClick={() => setZoom(!zoom)}
+        >
+          {zoom ? <ZoomOut size={19} /> : <ZoomIn size={19} />}
+        </button>
+      </div>
+      <div className="viewer-frame" key={src} data-zoom={zoom}>
+        <button
+          className="screenshot"
+          aria-label={zoom ? "Fit image" : "Enlarge image"}
+          onClick={() => setZoom(!zoom)}
+        >
+          <Image
+            src={src}
+            width={desktop ? 1440 : 780}
+            height={desktop ? 960 : 1560}
+            unoptimized
+            loading="eager"
+            alt={
+              title +
+              (workspace ? " workspace" : " overview") +
+              (desktop ? " on desktop" : " on phone")
+            }
+          />
+        </button>
+      </div>
+      <div className="viewer-bottom">
+        <a href={src} target="_blank" rel="noopener noreferrer">
+          Original <ArrowUpRight size={14} />
+        </a>
+        <button onClick={close}>
+          <Layers size={16} /> Return to demo
+        </button>
+      </div>
+    </Viewer>
   );
 }
 
@@ -527,51 +822,55 @@ export function Experiment({
   title: string;
 }) {
   const stage = useDemoVisibility();
-  const [preview, set] = useState(0);
+  const [preview, set] = useState(false);
   return (
-    <div
-      className={"experiment " + slug}
-      id={navigable ? "demo-" + slug : undefined}
-      role={navigable ? "group" : undefined}
-      aria-label={navigable ? title + " demo" : undefined}
-      tabIndex={navigable ? -1 : undefined}
-      onFocus={(e) => {
-        if (e.target === e.currentTarget) set(0);
-      }}
-    >
-      <div className="workbench" ref={stage} hidden={!!preview}>
-        {slug === "resumeforge" ? (
-          <Forge />
-        ) : slug === "ai-lab" ? (
-          <Lab />
-        ) : slug === "ripple" ? (
-          <Ripple />
-        ) : (
-          <Proof />
-        )}
-      </div>
-      {image && (
-        <>
-          {preview === 1 && <InterfacePreview image={image} title={title} />}
-          <button
-            className="preview-link"
-            aria-pressed={!!preview}
-            onClick={() => set(1 - preview)}
-          >
-            {preview ? (
-              <>
-                <Layers size={16} />
-                Return to demo
-              </>
-            ) : (
-              <>
-                <ImageIcon size={16} />
-                View interface
-              </>
+    <ViewTransition name={"demo-" + slug} share="winter-demo" default="none">
+      <div
+        className={"experiment " + slug}
+        id={navigable ? "demo-" + slug : undefined}
+        role={navigable ? "group" : undefined}
+        aria-label={navigable ? title + " demo" : undefined}
+        tabIndex={navigable ? -1 : undefined}
+        onFocus={(e) => {
+          if (e.target === e.currentTarget) set(false);
+        }}
+      >
+        {image && (
+          <>
+            {preview && (
+              <InterfacePreview
+                image={image}
+                title={title}
+                close={() => set(false)}
+              />
             )}
-          </button>
-        </>
-      )}
-    </div>
+            <div className="demo-tools">
+              <span>
+                <Layers size={15} /> Interactive demo
+              </span>
+              <button
+                className="preview-link"
+                aria-haspopup="dialog"
+                aria-expanded={preview}
+                onClick={() => set(true)}
+              >
+                <ImageIcon size={16} /> View interface
+              </button>
+            </div>
+          </>
+        )}
+        <div className="workbench" ref={stage}>
+          {slug === "resumeforge" ? (
+            <Forge />
+          ) : slug === "ai-lab" ? (
+            <Lab />
+          ) : slug === "ripple" ? (
+            <Ripple home={!!navigable} />
+          ) : (
+            <Proof />
+          )}
+        </div>
+      </div>
+    </ViewTransition>
   );
 }

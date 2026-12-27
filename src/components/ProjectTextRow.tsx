@@ -1,5 +1,6 @@
 "use client";
 
+import { ViewTransition } from "react";
 import type { ReactNode } from "react";
 import { projectTheme } from "./winter/projectTheme";
 import Link from "next/link";
@@ -15,7 +16,7 @@ interface ProjectTextRowProps {
 export function ProjectTextRow({ project, techTags }: ProjectTextRowProps) {
   return (
     <article
-      className={`${projectTheme(project)} editorial-surface focus-ring-container slot-trigger group relative flex flex-col gap-4 overflow-hidden p-5 transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-border-hover sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6 sm:py-5 motion-reduce:transition-none motion-reduce:hover:translate-y-0`}
+      className={`${projectTheme(project)} editorial-surface focus-ring-container slot-trigger group relative flex flex-col gap-4 overflow-hidden p-5  sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6 sm:py-5`}
     >
       <span
         aria-hidden="true"
@@ -31,9 +32,15 @@ export function ProjectTextRow({ project, techTags }: ProjectTextRowProps) {
 
       <div className="pointer-events-none min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h2 className="text-lg font-semibold leading-snug tracking-[-0.015em] text-foreground transition-colors group-hover:text-accent">
-            {project.title}
-          </h2>
+          <ViewTransition
+            name={"title-" + project.slug}
+            share="winter-title"
+            default="none"
+          >
+            <h2 className="text-lg font-semibold leading-snug tracking-[-0.015em] text-foreground transition-colors group-hover:text-accent">
+              {project.title}
+            </h2>
+          </ViewTransition>
           <span className="font-mono text-[13px] font-medium tabular-nums text-accent">
             {project.metric}
           </span>

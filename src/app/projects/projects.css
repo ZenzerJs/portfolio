@@ -368,7 +368,7 @@
   font-size: clamp(16px, 1.25vw, 18px);
   line-height: 1.78;
 }
-.case-notes aside {
+.case-notes .project-facts {
   position: sticky;
   top: 42px;
 }
@@ -383,22 +383,22 @@
 .case-notes h2 {
   margin-bottom: 16px;
 }
-.case-notes aside h2 {
+.case-notes .project-facts h2 {
   font-size: clamp(25px, 2.15vw, 34px);
   margin: 18px 0 12px;
   overflow-wrap: anywhere;
 }
-.case-notes aside p {
+.case-notes .project-facts p {
   font-size: 16px;
   line-height: 1.65;
 }
-.case-notes aside ul {
+.case-notes .project-facts ul {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 24px;
 }
-.case-notes aside li {
+.case-notes .project-facts li {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -497,11 +497,16 @@
     padding-inline: 14px;
   }
   .archive-mobile select {
+    appearance: none;
+    -webkit-appearance:none;
+    padding-right:18px;
     font-size: 16px;
     color-scheme: dark;
     min-height: 44px;
     background: transparent;
   }
+  .archive-mobile label {position:relative}
+  .archive-mobile label:after {content:"";position:absolute;right:15px;pointer-events:none; width:7px;height:7px;transform:translateY(-2px) rotate(45deg);border: solid currentColor; border-width:0 1.5px 1.5px 0}
   .archive-mobile option {
     background: #0c1b2b;
   }
@@ -530,7 +535,7 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 48px;
   }
-  .case-notes aside {
+  .case-notes .project-facts {
     position: static;
     padding-bottom: 34px;
     border-bottom: 1px solid #ffffff24;

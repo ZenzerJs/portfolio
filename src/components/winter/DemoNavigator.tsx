@@ -11,7 +11,16 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, Map, X } from "lucide-react";
+import { flushSync } from "react-dom";
+import Link from "next/link";
+import {
+  BookOpen,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Map,
+  X,
+} from "lucide-react";
 import { navigateToSection } from "@/lib/sectionNavigation";
 import { acquireScrollLock } from "@/lib/scrollLock";
 import { useBorealAtmosphereState } from "@/components/boreal/BorealAtmosphereContext";
@@ -174,6 +183,23 @@ export function DemoNavigator({ children }: { children: ReactNode }) {
     requestJump({ index });
   }, []);
 
+  // Only user-initiated jumps blend two views. Deep links and history
+  // restoration must land immediately, even before the first paint.
+  function travel(index: number) {
+    if (
+      motionPaused ||
+      !document.startViewTransition ||
+      !bar.current?.isConnected
+    ) {
+      go(index);
+      return;
+    }
+    const transition = document.startViewTransition(() =>
+      flushSync(() => go(index)),
+    );
+    transition.types?.add("winter-jump");
+  }
+
   useEffect(() => {
     const readLink = () => {
       const index = demos.findIndex((d) => location.hash === "#demo-" + d.slug);
@@ -194,10 +220,16 @@ export function DemoNavigator({ children }: { children: ReactNode }) {
     const slug = demos[jump.index].slug;
     const target = document.getElementById("demo-" + slug);
     if (!target) return;
-    const top = (bar.current?.offsetHeight ?? 68) + 26;
-    const spare = window.innerHeight - top - target.offsetHeight;
-    // Keep the entire link row or side-project chooser visible when it fits.
-    // Otherwise put the demo directly below the map, especially in landscape.
+    const top =
+      (bar.current?.offsetHeight ?? 68) +
+      Math.max(
+        10,
+        bar.current ? parseFloat(getComputedStyle(bar.current).top) || 0 : 0,
+      ) +
+      14;
+    const stage = target.querySelector<HTMLElement>(".side-scene") ?? target;
+    const spare = window.innerHeight - top - stage.offsetHeight;
+    // Always clear the primary actions. Include the side chooser when it fits.
     const mobile = window.matchMedia("(max-width: 820px)").matches;
     const sideDemo = jump.index >= studies.length;
     const controls = sideDemo
@@ -208,7 +240,7 @@ export function DemoNavigator({ children }: { children: ReactNode }) {
         controls.getBoundingClientRect().top
       : 0;
     const extra = mobile
-      ? spare >= lead
+      ? !sideDemo || spare >= lead
         ? lead
         : 0
       : sideDemo
@@ -224,6 +256,24 @@ export function DemoNavigator({ children }: { children: ReactNode }) {
       immediate: true,
       offset: padding - top - extra,
     });
+    // Native fragment restoration can run after React restores a cached route.
+    const frame = requestAnimationFrame(() => {
+      if (
+        !sideDemo &&
+        mobile &&
+        controls &&
+        location.hash === "#" + target.id &&
+        controls.getBoundingClientRect().top < top - 2
+      ) {
+        navigateToSection(target.id, {
+          immediate: true,
+          offset: padding - top - extra,
+          updateHash: false,
+          focus: false,
+        });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
   }, [jump]);
 
   useEffect(() => {
@@ -287,7 +337,16 @@ export function DemoNavigator({ children }: { children: ReactNode }) {
             <strong>{current.title}</strong>
           </span>
         </button>
-        <Stars active={active} go={go} />
+        <Stars active={active} go={travel} />
+        <Link
+          href={"/projects/" + current.slug}
+          className="trail-study"
+          aria-label={"Case study for " + current.title}
+          transitionTypes={["nav-forward"]}
+        >
+          <BookOpen size={18} />
+          <span>Case study</span>
+        </Link>
         <span className="trail-count" aria-hidden="true">
           {active + 1}
           <span> / {demos.length}</span>
@@ -296,7 +355,7 @@ export function DemoNavigator({ children }: { children: ReactNode }) {
           type="button"
           className="trail-arrow"
           aria-label="Previous demo"
-          onClick={() => go((active + demos.length - 1) % demos.length)}
+          onClick={() => travel((active + demos.length - 1) % demos.length)}
         >
           <ChevronLeft size={20} />
         </button>
@@ -304,7 +363,7 @@ export function DemoNavigator({ children }: { children: ReactNode }) {
           type="button"
           className="trail-arrow"
           aria-label="Next demo"
-          onClick={() => go((active + 1) % demos.length)}
+          onClick={() => travel((active + 1) % demos.length)}
         >
           <ChevronRight size={20} />
         </button>
@@ -341,7 +400,7 @@ export function DemoNavigator({ children }: { children: ReactNode }) {
                   aria-current={i === active ? "step" : undefined}
                   onClick={() => {
                     close();
-                    go(i);
+                    travel(i);
                   }}
                 >
                   <Icon size={21} aria-hidden="true" />

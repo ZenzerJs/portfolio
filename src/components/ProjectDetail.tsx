@@ -1,6 +1,6 @@
 import { ProjectSky } from "./winter/ProjectSky";
 import { projectTheme } from "./winter/projectTheme";
-import { archiveOrder, sideDemos } from "./winter/demos";
+import { archiveOrder, demos, sideDemos } from "./winter/demos";
 import { Valley } from "./winter/Valley";
 import { Playground } from "@/components/winter/Playground";
 import { Experiment } from "@/components/winter/Experiments";
@@ -32,6 +32,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
     [...projects].sort(archiveOrder),
   );
 
+  const star = demos.find((entry) => entry.slug === project.slug)?.color;
   const hasDemo = HOMEPAGE_SLUGS.some((slug) => slug === project.slug);
   const side = sideDemos.some((d) => d.slug === project.slug);
   const hasShowcasePlate = Boolean(project.image || project.diagram);
@@ -79,10 +80,28 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
                   >
                     <div className="case-copy">
                       <div className="project-label">
+                        <svg
+                          width="20"
+                          height="20"
+                          viewBox="0 0 20 20"
+                          aria-hidden="true"
+                          style={{ color: star ?? "var(--tone)" }}
+                        >
+                          <path
+                            d="M10 0Q11 9 20 10Q11 11 10 20Q9 11 0 10Q9 9 10 0"
+                            fill="currentColor"
+                          />
+                        </svg>
                         {project.domain} <span> / </span> {project.year}{" "}
                         <span> / </span> {statusLabel}
                       </div>
-                      <h1>{project.title}</h1>
+                      <ViewTransition
+                        name={"title-" + project.slug}
+                        share="winter-title"
+                        default="none"
+                      >
+                        <h1>{project.title}</h1>
+                      </ViewTransition>
                       <p>{project.oneLiner}</p>
                       {project.liveUrl ||
                       project.repoUrl ||
@@ -162,7 +181,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
               <div className="project-wrap case-body">
                 <ProjectReadmePlate project={project}>
                   {side && project.image && (
-                    <ProjectShowcaseStage project={project} />
+                    <ProjectShowcaseStage belowFold project={project} />
                   )}
                   {hasDiagramPlate && (
                     <ProjectVisual project={project} mode="diagram" framed />

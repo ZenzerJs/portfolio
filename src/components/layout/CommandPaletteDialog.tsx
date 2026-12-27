@@ -528,7 +528,7 @@ export function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
         aria-modal="true"
         aria-label="Quick switcher"
         onKeyDown={handleDialogKeyDown}
-        className="glass-panel animate-modal-enter w-full max-w-xl overflow-hidden rounded-xl border-border-hover/50"
+        className="glass-panel w-full max-w-xl overflow-hidden rounded-xl border-border-hover/50"
       >
         <LiveStatusRegion
           message={actionAnnouncement.message}

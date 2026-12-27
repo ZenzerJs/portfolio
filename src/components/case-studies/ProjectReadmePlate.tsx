@@ -12,7 +12,7 @@ export function ProjectReadmePlate({
 }) {
   return (
     <div className="case-notes">
-      <aside>
+      <section className="project-facts" aria-label="At a glance">
         <div className="project-label">
           <Telescope size={18} aria-hidden="true" /> At a glance
         </div>
@@ -26,7 +26,7 @@ export function ProjectReadmePlate({
             </li>
           ))}
         </ul>
-      </aside>
+      </section>
       <div className="case-sections">
         <section>
           <h2>Overview</h2>

@@ -619,7 +619,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    .story .experiment,
+    .story .experiment .workbench,
     .chapter-block .entry {
       animation: approach linear both;
       animation-timeline: view();

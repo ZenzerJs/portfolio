@@ -2,6 +2,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
+import { DemoSession } from "@/components/winter/DemoSession";
 import { Experiment } from "@/components/winter/Experiments";
 import { getHomepageProjects } from "@/content/projects";
 import { stackIntegrity } from "@/components/winter/Stack";
@@ -28,7 +29,7 @@ describe("Winter portfolio", () => {
   }
   function click(label: string) {
     const found = Array.from(container.querySelectorAll("button")).find(
-      (b) => (b.getAttribute("aria-label") ?? b.textContent) === label,
+      (b) => (b.getAttribute("aria-label") ?? b.textContent)?.trim() === label,
     );
     expect(found).toBeDefined();
     act(() => found!.click());
@@ -89,6 +90,70 @@ describe("Winter portfolio", () => {
     } finally {
       history.replaceState(null, "", oldUrl);
     }
+  });
+  it("keeps replay position and costs across route remounts", () => {
+    function route(home: boolean) {
+      act(() =>
+        root.render(
+          <BorealAtmosphereProvider>
+            <DemoSession>
+              <Experiment
+                key={String(home)}
+                navigable={home}
+                slug="ripple"
+                title="Ripple"
+              />
+            </DemoSession>
+          </BorealAtmosphereProvider>,
+        ),
+      );
+    }
+    route(true);
+    click("Worst day");
+    const day = container.querySelector("time")?.textContent;
+    click("Trading costs");
+    expect(container.querySelector(".explain-cost")?.getAttribute("href")).toBe(
+      "/projects/ripple",
+    );
+    route(false);
+    expect(container.textContent).toContain("$282.25");
+    route(true);
+    expect(container.querySelector(".explain-cost")).toBeTruthy();
+    click("Final equity");
+    expect(container.querySelector("time")?.textContent).toBe(day);
+  });
+  it("requires independent picks on the separate edges", () => {
+    show("open-math-lab");
+    click("Try separate edges");
+    expect(container.querySelector('[aria-label="Shared vertex"]')).toBeNull();
+    click("Left vertex 1");
+    expect(container.textContent).not.toContain("Solved.");
+    click("Right vertex 3");
+    expect(container.textContent).toContain("Solved.");
+  });
+  it("restores side demo answers and hand poses after switching projects", () => {
+    act(() =>
+      root.render(
+        <BorealAtmosphereProvider>
+          <DemoSession>
+            <Playground />
+          </DemoSession>
+        </BorealAtmosphereProvider>,
+      ),
+    );
+    for (const name of ["Ember", "Frost", "Void"]) {
+      click(name);
+      click("Cast a spell");
+    }
+    expect(container.textContent).toContain("Triad cast");
+    click("NoteCreator");
+    click("Sample notes");
+    click("Typeset card");
+    click("Reveal answer");
+    click("Arcane Handcasting");
+    expect(container.textContent).toContain("Void Singularity");
+    click("NoteCreator");
+    expect(container.textContent).toContain("3x² + 2");
   });
   it("casts the selected spell without needing a camera", () => {
     openGallery();
