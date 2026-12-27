@@ -1,26 +1,29 @@
 import type { Metadata } from "next";
-import { JetBrains_Mono, Manrope, Syne } from "next/font/google";
+import { JetBrains_Mono, Manrope, Newsreader } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { siteConfig } from "@/lib/site";
-import { ScrollProgress } from "@/components/ui/ScrollProgress";
 import { SmoothScrollProvider } from "@/components/boreal/SmoothScrollProvider";
 import { BorealAtmosphereProvider } from "@/components/boreal/BorealAtmosphereContext";
-import { BorealBackdropCanvas } from "@/components/boreal/BorealBackdropCanvas";
 import { PageTransitionShell } from "@/components/boreal/PageTransitionShell";
 import { CommandPalette } from "@/components/layout/CommandPalette";
 import "./globals.css";
+import "./winter.css";
+import "./gallery.css";
+import { DemoSession } from "@/components/winter/DemoSession";
+import "./interactions.css";
 
-const syne = Syne({
+const newsreader = Newsreader({
   subsets: ["latin"],
-  weight: ["600", "700"],
-  variable: "--font-syne",
+  weight: "variable",
+  style: ["normal", "italic"],
+  variable: "--font-newsreader",
   display: "swap",
   preload: true,
 });
 
 const manrope = Manrope({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: "variable",
   variable: "--font-manrope",
   display: "swap",
   preload: true,
@@ -28,7 +31,7 @@ const manrope = Manrope({
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
-  weight: ["400", "500"],
+  weight: "variable",
   variable: "--font-jetbrains",
   display: "swap",
   preload: true,
@@ -72,7 +75,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`h-full antialiased ${syne.variable} ${manrope.variable} ${jetbrainsMono.variable}`}
+      className={`h-full antialiased ${newsreader.variable} ${manrope.variable} ${jetbrainsMono.variable}`}
     >
       <body
         suppressHydrationWarning
@@ -83,13 +86,14 @@ export default function RootLayout({
         </a>
         <SmoothScrollProvider>
           <BorealAtmosphereProvider>
-            <BorealBackdropCanvas />
-            <ScrollProgress />
-            <PageTransitionShell>{children}</PageTransitionShell>
+            <DemoSession>
+              <PageTransitionShell>{children}</PageTransitionShell>
+            </DemoSession>
             <CommandPalette />
           </BorealAtmosphereProvider>
         </SmoothScrollProvider>
-        <Analytics />
+        {process.env.VERCEL === "1" &&
+          process.env.NODE_ENV === "production" && <Analytics />}
       </body>
     </html>
   );

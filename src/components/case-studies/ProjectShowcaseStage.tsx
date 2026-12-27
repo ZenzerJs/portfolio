@@ -5,6 +5,7 @@ import type { Project } from "@/content/projects";
 
 interface ProjectShowcaseStageProps {
   project: Project;
+  belowFold?: boolean;
 }
 
 function formatHostLabel(url?: string): string {
@@ -20,7 +21,10 @@ function formatHostLabel(url?: string): string {
   }
 }
 
-export function ProjectShowcaseStage({ project }: ProjectShowcaseStageProps) {
+export function ProjectShowcaseStage({
+  project,
+  belowFold,
+}: ProjectShowcaseStageProps) {
   const targetUrl = project.liveUrl ?? project.repoUrl ?? project.bohrUrl;
   const hostLabel = formatHostLabel(targetUrl);
 
@@ -34,7 +38,7 @@ export function ProjectShowcaseStage({ project }: ProjectShowcaseStageProps) {
 
   const visualNode = (
     <ViewTransition
-      name={`project-visual-${project.slug}`}
+      name={belowFold ? undefined : `project-visual-${project.slug}`}
       share="morph"
       default="none"
     >

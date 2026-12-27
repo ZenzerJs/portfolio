@@ -24,6 +24,29 @@ export function toCommandPaletteProject(
 }
 
 export const commandPaletteProjects: readonly CommandPaletteProject[] = [
+{
+  "slug": "open-math-lab",
+  "title": "Open Math Lab",
+  "metric": "3 combinatorics studies",
+  "domain": "Research",
+  "tags": [
+    "Lean 4",
+    "Combinatorics",
+    "LaTeX"
+  ]
+},
+{
+  "slug": "note-creator",
+  "title": "NoteCreator",
+  "metric": "Lecture notes to PDF",
+  "domain": "Developer Tools",
+  "tags": [
+    "Python",
+    "Typst",
+    "Docker",
+    "Anki"
+  ]
+},
   {
     slug: "clinical-license-tracker",
     title: "Clinical License Tracker",
@@ -172,7 +195,7 @@ export const commandPaletteProjects: readonly CommandPaletteProject[] = [
     slug: "stacktris",
     title: "Stacktris",
     metric: "Python CLI · SVG Boards",
-    domain: "Full-Stack",
+    domain: "Developer Tools",
     tags: ["Python", "CLI", "SVG", "GitHub"],
   },
   {

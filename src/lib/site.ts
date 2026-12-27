@@ -4,9 +4,9 @@ export const siteUrl = new URL(
 
 export const siteConfig = {
   name: "Jayden Saha",
-  title: "Jayden Saha — CS Student · Full-Stack & AI Systems",
+  title: "Jayden Saha — Software Developer",
   description:
-    "Computer Science student at Wilfrid Laurier University and former IT Operations (Software Development Co-op) at Trillium Health Partners. Building full-stack web apps, local-first AI tools, and reproducible ML systems.",
+    "Software developer and computer science co-op student at Wilfrid Laurier University. Explore interactive projects in AI evaluation, local-first tools, financial ML and combinatorics.",
   url: siteUrl,
   locale: "en_CA",
   keywords: [

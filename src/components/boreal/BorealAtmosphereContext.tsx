@@ -14,14 +14,10 @@ import {
 } from "react";
 import {
   AURORA_PRESET_STRENGTH,
-  DEFAULT_AURORA_TINT,
   getAuroraPreset,
   type AuroraIntensity,
-  type RgbColor,
   type SnowMode,
 } from "@/components/boreal/types";
-
-export { DEFAULT_AURORA_TINT };
 
 export const MOTION_PAUSED_STORAGE_KEY = "boreal-motion-paused";
 
@@ -76,14 +72,20 @@ function subscribeMotionPaused(callback: () => void): () => void {
 }
 
 function getReducedMotionSnapshot(): boolean {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+  if (
+    typeof window === "undefined" ||
+    typeof window.matchMedia !== "function"
+  ) {
     return false;
   }
   return window.matchMedia(REDUCED_MOTION_QUERY).matches;
 }
 
 function subscribeReducedMotion(callback: () => void): () => void {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+  if (
+    typeof window === "undefined" ||
+    typeof window.matchMedia !== "function"
+  ) {
     return () => {};
   }
   const mq = window.matchMedia(REDUCED_MOTION_QUERY);
@@ -107,15 +109,12 @@ export interface BorealAtmosphereStateValue {
 }
 
 export interface BorealAtmosphereActionsValue {
-  setAuroraStrength: (value: number) => void;
   auroraStrengthRef: MutableRefObject<number>;
   cycleAurora: () => void;
   toggleSnow: () => void;
   toggleStoked: () => void;
   toggleMotionPaused: () => void;
   motionPausedRef: MutableRefObject<boolean>;
-  auroraTintRef: MutableRefObject<RgbColor>;
-  setAuroraTint: (rgb: RgbColor | null, owner?: string) => void;
   stokedRef: MutableRefObject<boolean>;
   snowRef: MutableRefObject<SnowMode>;
   subscribeAtmosphereChange: (listener: () => void) => () => void;
@@ -153,8 +152,6 @@ export function BorealAtmosphereProvider({
   const motionPausedRef = useRef(motionPaused);
   const osReducedMotionRef = useRef(osReducedMotion);
   const auroraStrengthRef = useRef<number>(60);
-  const auroraTintRef = useRef<RgbColor>([...DEFAULT_AURORA_TINT]);
-  const tintOwnerRef = useRef<string | null>(null);
   const stokedRef = useRef(false);
   const snowRef = useRef<SnowMode>("flurry");
   const listenersRef = useRef<Set<() => void>>(new Set());
@@ -186,13 +183,14 @@ export function BorealAtmosphereProvider({
     }
 
     notifyListeners();
-  }, [auroraStrength, snow, stoked, motionPaused, osReducedMotion, notifyListeners]);
-
-  const setAuroraStrength = useCallback((value: number) => {
-    const clamped = Math.max(0, Math.min(100, Math.round(value)));
-    auroraStrengthRef.current = clamped;
-    setAuroraStrengthState(clamped);
-  }, []);
+  }, [
+    auroraStrength,
+    snow,
+    stoked,
+    motionPaused,
+    osReducedMotion,
+    notifyListeners,
+  ]);
 
   const cycleAurora = useCallback(() => {
     setAuroraStrengthState((prev) => {
@@ -228,26 +226,6 @@ export function BorealAtmosphereProvider({
     writeStoredMotionPaused(next);
   }, []);
 
-  const setAuroraTint = useCallback(
-    (rgb: RgbColor | null, owner?: string) => {
-      if (rgb === null) {
-        // Prevent an unmounting card from clearing a page-owned tint.
-        if (owner && tintOwnerRef.current && tintOwnerRef.current !== owner) {
-          return;
-        }
-        auroraTintRef.current = [...DEFAULT_AURORA_TINT];
-        tintOwnerRef.current = null;
-        notifyListeners();
-        return;
-      }
-
-      auroraTintRef.current = [rgb[0], rgb[1], rgb[2]];
-      tintOwnerRef.current = owner ?? null;
-      notifyListeners();
-    },
-    [notifyListeners],
-  );
-
   const aurora = getAuroraPreset(auroraStrength);
 
   const stateValue = useMemo<BorealAtmosphereStateValue>(
@@ -264,26 +242,21 @@ export function BorealAtmosphereProvider({
 
   const actionsValue = useMemo<BorealAtmosphereActionsValue>(
     () => ({
-      setAuroraStrength,
       auroraStrengthRef,
       cycleAurora,
       toggleSnow,
       toggleStoked,
       toggleMotionPaused,
-      auroraTintRef,
-      setAuroraTint,
       stokedRef,
       snowRef,
       motionPausedRef,
       subscribeAtmosphereChange,
     }),
     [
-      setAuroraStrength,
       cycleAurora,
       toggleSnow,
       toggleStoked,
       toggleMotionPaused,
-      setAuroraTint,
       subscribeAtmosphereChange,
     ],
   );

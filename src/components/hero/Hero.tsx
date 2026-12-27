@@ -1,119 +1,128 @@
 "use client";
-
-import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { useBorealAtmosphere } from "@/components/boreal/BorealAtmosphereContext";
-import { BorealHeroStage } from "@/components/boreal/BorealHeroStage";
-import { scrollToTarget } from "@/components/boreal/SmoothScrollProvider";
-import { SlotRollText } from "@/components/ui/SlotRollText";
-import { links, profile } from "@/data/portfolio";
+import { useEffect, useRef } from "react";
+import { ArrowDown, ArrowUpRight, Flame, Pause, Play } from "lucide-react";
+import {
+  useBorealAtmosphereActions,
+  useBorealAtmosphereState,
+} from "@/components/boreal/BorealAtmosphereContext";
+import { Navigation } from "@/components/winter/Navigation";
+import { links } from "@/data/portfolio";
+import { navigateToSection } from "@/lib/sectionNavigation";
 
 export function Hero() {
-  const { aurora, auroraStrength, snow, stoked, toggleStoked, motionPaused } =
-    useBorealAtmosphere();
-
-  const handleWorkClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
-    event.preventDefault();
-    scrollToTarget("#work");
-    window.history.replaceState(null, "", "#work");
-  };
-
+  const stage = useRef<HTMLCanvasElement>(null);
+  const actions = useBorealAtmosphereActions();
+  const { motionPaused, osReducedMotion, stoked, snow, aurora } =
+    useBorealAtmosphereState();
+  useEffect(() => {
+    const canvas = stage.current;
+    if (
+      !canvas ||
+      !window.WebGL2RenderingContext ||
+      osReducedMotion ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      (navigator as Navigator & { connection?: { saveData?: boolean } })
+        .connection?.saveData
+    )
+      return;
+    let disposed = false;
+    let release: (() => void) | undefined;
+    import("@/components/winter/scene")
+      .then(async ({ createWinterScene }) => {
+        if (
+          disposed ||
+          !canvas.getContext("webgl2", {
+            alpha: true,
+            powerPreference: "low-power",
+          })
+        )
+          return;
+        release = await createWinterScene(canvas, actions);
+        if (disposed) release();
+      })
+      .catch(() => {
+        canvas.style.opacity = "0";
+      });
+    return () => {
+      disposed = true;
+      release?.();
+      canvas.style.opacity = "0";
+    };
+  }, [actions, osReducedMotion]);
   return (
-    <BorealHeroStage
+    <header
+      className="winter"
       id="top"
-      ariaLabelledBy="hero-heading"
-      aurora={aurora}
-      auroraStrength={auroraStrength}
-      snow={snow}
-      stoked={stoked}
-      motionPaused={motionPaused}
-      onStokeCabin={toggleStoked}
-      className="min-h-[100svh]"
-      contentClassName="pt-20 pb-56 sm:pb-52 lg:pt-14 lg:pb-52"
+      aria-labelledby="hero-heading"
+      data-aurora={aurora}
+      data-paused={motionPaused}
+      data-snow={snow}
     >
-      <div className="page-container">
-        <div className="pointer-events-auto max-w-[42rem]">
-          <h1
-            id="hero-heading"
-            className="text-[clamp(2.5rem,5.5vw,4.35rem)] font-semibold leading-[1.04] tracking-[-0.025em] text-foreground"
+      <div className="still-sky" aria-hidden="true" />
+      <div className="still-land" aria-hidden="true" />
+      <div className="still-snow" aria-hidden="true" />
+      <canvas aria-hidden="true" ref={stage} />
+      <Navigation home />
+      <div className="winter-intro">
+        <div className="eyebrow">
+          Software developer &nbsp; / &nbsp; CS co-op at WLU
+        </div>
+        <h1 id="hero-heading">
+          Jayden <i>Saha</i>
+        </h1>
+        <p>
+          I build tools, then try to break
+          <br />
+          my own conclusions.
+        </p>
+        <div className="winter-actions">
+          <a
+            className="work-link"
+            href="#work"
+            onClick={(e) => {
+              e.preventDefault();
+              navigateToSection("work");
+            }}
           >
-            <span className="inline-block overflow-hidden align-bottom">
-              <span data-hero-line className="inline-block">
-                {profile.name}
-              </span>
-            </span>
-          </h1>
-
-          <p
-            data-hero-item
-            className="mt-3 text-base font-medium text-soft sm:text-lg"
-          >
-            {profile.role}
-          </p>
-
-          <p
-            data-hero-item
-            className="mt-5 max-w-[44ch] text-[clamp(1.2rem,2.2vw,1.5rem)] font-medium leading-[1.38] tracking-[-0.015em] text-foreground"
-          >
-            {profile.tagline}
-          </p>
-
-          <p
-            data-hero-item
-            className="mt-4 max-w-[36rem] text-base leading-relaxed text-soft"
-          >
-            {profile.intro}
-          </p>
-
-          <dl
-            data-hero-item
-            className="mt-7 grid grid-cols-1 gap-4 border-y border-white/12 py-4 sm:grid-cols-3 sm:gap-6 sm:py-5"
-          >
-            {profile.proofPoints.map((point) => (
-              <div key={point.value} className="flex flex-col-reverse">
-                <dt className="mt-1 text-sm leading-snug text-muted">
-                  {point.label}
-                </dt>
-                <dd className="font-mono text-xl font-medium tabular-nums tracking-[-0.02em] text-accent sm:text-2xl">
-                  {point.value}
-                </dd>
-              </div>
-            ))}
-          </dl>
-
-          <div
-            data-hero-item
-            className="mt-7 flex flex-wrap items-center gap-3"
-          >
-            <a
-              href="#work"
-              onClick={handleWorkClick}
-              className="btn-primary slot-trigger"
-            >
-              <SlotRollText>View shipped work</SlotRollText>
-              <ArrowRight size={16} aria-hidden="true" />
-            </a>
-
-            <a
-              href={links.resume}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn-secondary slot-trigger"
-            >
-              <SlotRollText>View résumé</SlotRollText>
-              <ArrowUpRight size={16} aria-hidden="true" />
-            </a>
-          </div>
-
-          {profile.available ? (
-            <p
-              data-hero-item
-              className="mt-5 text-[13px] text-soft/90 drop-shadow-[0_1px_8px_rgba(7,11,20,0.85)]"
-            >
-              {profile.availability} · {profile.location}
-            </p>
-          ) : null}
+            Selected work <ArrowDown size={17} />
+          </a>
+          <a href={links.resume} target="_blank" rel="noopener noreferrer">
+            Résumé <ArrowUpRight size={17} />
+          </a>
         </div>
       </div>
-    </BorealHeroStage>
+      <button
+        type="button"
+        className="hearth"
+        aria-label="Stoke cabin hearth"
+        title="Stoke cabin hearth"
+        aria-pressed={stoked}
+        onClick={actions.toggleStoked}
+      />
+      <div className="winter-foot">
+        <span>Waterloo, Ontario</span>
+        <div className="scene-controls">
+          <button
+            type="button"
+            aria-pressed={stoked}
+            onClick={actions.toggleStoked}
+          >
+            <Flame size={14} aria-hidden="true" /> Hearth
+          </button>
+          <button
+            type="button"
+            disabled={osReducedMotion}
+            onClick={actions.toggleMotionPaused}
+          >
+            {motionPaused ? <Play size={13} /> : <Pause size={13} />}
+            {osReducedMotion
+              ? "Reduced motion"
+              : motionPaused
+                ? "Play motion"
+                : "Pause motion"}
+          </button>
+        </div>
+      </div>
+    </header>
   );
 }

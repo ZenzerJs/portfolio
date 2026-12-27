@@ -1,44 +1,15 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  type ReactNode,
-} from "react";
+import { useCallback, useEffect, useRef, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import type Lenis from "lenis";
-import {
-  getLoadedScrollTrigger,
-  loadLenis,
-  shouldLoadDesktopMotion,
-} from "@/lib/motionLoader";
-
-import { subscribeDocumentLayout, scheduleDocumentLayoutMeasure, type DocumentLayoutSnapshot } from "@/lib/documentLayoutObserver";
+import { loadLenis, shouldLoadDesktopMotion } from "@/lib/motionLoader";
 
 declare global {
   interface Window {
     __lenis?: Lenis | null;
   }
 }
-
-export interface ScrollBusState {
-  scroll: number;
-  progress: number;
-  velocity: number;
-  heroProgress: number;
-}
-
-/**
- * Shared mutable scroll bus (zero React re-renders).
- * Synced on Lenis scroll ticks on desktop home and native scroll events elsewhere.
- */
-export const scrollBus: ScrollBusState = {
-  scroll: 0,
-  progress: 0,
-  velocity: 0,
-  heroProgress: 0,
-};
 
 const IDLE_VELOCITY_THRESHOLD = 0.01;
 const IDLE_SETTLE_FRAMES = 6;
@@ -55,38 +26,6 @@ const SCROLL_KEYS = new Set([
 let isSmoothScrollPaused = false;
 let wakeActiveLoop: (() => void) | null = null;
 let stopActiveLoop: (() => void) | null = null;
-
-function smoothstep(edge0: number, edge1: number, x: number): number {
-  const span = Math.max(1, edge1 - edge0);
-  const t = Math.max(0, Math.min(1, (x - edge0) / span));
-  return t * t * (3 - 2 * t);
-}
-
-let cachedDocMax = 1;
-let cachedHeroSpan = 320;
-let hasHero = false;
-
-function refreshLayoutMetrics(snapshot?: DocumentLayoutSnapshot) {
-  if (typeof window === "undefined") return;
-  const docHeight = snapshot?.docHeight ?? document.documentElement.scrollHeight;
-  const viewportHeight = snapshot?.viewportHeight ?? window.innerHeight;
-  cachedDocMax = Math.max(1, docHeight - viewportHeight);
-  const heroEl = document.getElementById("top");
-  hasHero = heroEl !== null;
-  cachedHeroSpan = heroEl ? Math.max(320, heroEl.offsetHeight * 0.84) : 320;
-}
-
-function updateScrollBusMetrics(scrollY: number, velocity: number) {
-  scrollBus.scroll = scrollY;
-  scrollBus.progress = Math.max(0, Math.min(1, scrollY / cachedDocMax));
-  scrollBus.velocity = velocity;
-
-  if (!hasHero) {
-    scrollBus.heroProgress = 1;
-  } else {
-    scrollBus.heroProgress = smoothstep(0, cachedHeroSpan, scrollY);
-  }
-}
 
 export interface ScrollToTargetOptions {
   offset?: number;
@@ -165,7 +104,6 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const isHome = pathname === "/";
   const lenisRef = useRef<Lenis | null>(null);
-  const pendingRouteRefreshRef = useRef(true);
 
   const destroyLenis = useCallback(() => {
     if (lenisRef.current) {
@@ -183,38 +121,11 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
 
     let cancelled = false;
     let setupVersion = 0;
-    let usingNativeFallback = false;
     let hasWakeListeners = false;
-    let lastNativeY = window.scrollY;
-    let lastNativeTime = performance.now();
     let rafId = 0;
     let virtualTime = 0;
     let lastFrameTime = 0;
     let idleFrames = 0;
-
-    const onNativeScroll = () => {
-      const now = performance.now();
-      const y = window.scrollY;
-      const dt = Math.max(8, now - lastNativeTime);
-      const rawVel = ((y - lastNativeY) / dt) * 16;
-      lastNativeY = y;
-      lastNativeTime = now;
-      updateScrollBusMetrics(y, rawVel);
-    };
-
-    const attachNativeFallback = () => {
-      if (usingNativeFallback) return;
-      usingNativeFallback = true;
-      lastNativeY = window.scrollY;
-      lastNativeTime = performance.now();
-      window.addEventListener("scroll", onNativeScroll, { passive: true });
-    };
-
-    const detachNativeFallback = () => {
-      if (!usingNativeFallback) return;
-      window.removeEventListener("scroll", onNativeScroll);
-      usingNativeFallback = false;
-    };
 
     const stopLoop = () => {
       if (rafId !== 0) {
@@ -242,13 +153,11 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
       virtualTime += dt;
 
       lenis.raf(virtualTime);
-      scrollBus.velocity *= 0.9;
 
       const isActive =
         (lenis.isScrolling === "smooth" && Number.isFinite(lenis.limit)) ||
         (Number.isFinite(lenis.velocity) &&
-          Math.abs(lenis.velocity) >= IDLE_VELOCITY_THRESHOLD) ||
-        Math.abs(scrollBus.velocity) >= IDLE_VELOCITY_THRESHOLD;
+          Math.abs(lenis.velocity) >= IDLE_VELOCITY_THRESHOLD);
 
       if (isActive) {
         idleFrames = 0;
@@ -258,7 +167,6 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
         if (idleFrames < IDLE_SETTLE_FRAMES) {
           rafId = requestAnimationFrame(tick);
         } else {
-          scrollBus.velocity = 0;
           lastFrameTime = 0;
           idleFrames = 0;
         }
@@ -300,7 +208,6 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
     const teardown = () => {
       stopLoop();
       detachWakeListeners();
-      detachNativeFallback();
       if (wakeActiveLoop === wakeLoop) {
         wakeActiveLoop = null;
       }
@@ -313,10 +220,6 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
     const setup = () => {
       const version = ++setupVersion;
       teardown();
-      scheduleDocumentLayoutMeasure();
-
-      // Native passive scroll tracking works immediately with zero external libraries.
-      attachNativeFallback();
 
       if (!isHome || !shouldLoadDesktopMotion()) {
         return;
@@ -326,8 +229,6 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
         if (cancelled || version !== setupVersion || !LenisCtor) {
           return;
         }
-
-        detachNativeFallback();
 
         const lenis = new LenisCtor({
           lerp: 0.09,
@@ -342,10 +243,6 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
           lenis.stop();
         }
 
-        lenis.on("scroll", (instance: Lenis) => {
-          updateScrollBusMetrics(instance.scroll, instance.velocity);
-          getLoadedScrollTrigger()?.update();
-        });
         lenis.on("virtual-scroll", wakeLoop);
 
         wakeActiveLoop = wakeLoop;
@@ -354,42 +251,19 @@ export function SmoothScrollProvider({ children }: { children: ReactNode }) {
       });
     };
 
-    const unsubscribeLayout = subscribeDocumentLayout((snapshot) => {
-      refreshLayoutMetrics(snapshot);
-      const isRouteRefresh = pendingRouteRefreshRef.current;
-      const currentY = lenisRef.current?.scroll ?? snapshot.scrollY;
-      updateScrollBusMetrics(currentY, isRouteRefresh ? 0 : scrollBus.velocity);
-      if (isRouteRefresh) {
-        pendingRouteRefreshRef.current = false;
-        lenisRef.current?.resize();
-        getLoadedScrollTrigger()?.refresh();
-      }
-    });
-
     setup();
 
-    const handleChange = () => {
-      pendingRouteRefreshRef.current = true;
-      setup();
-    };
-
-    motionQuery.addEventListener("change", handleChange);
-    coarseQuery.addEventListener("change", handleChange);
+    motionQuery.addEventListener("change", setup);
+    coarseQuery.addEventListener("change", setup);
 
     return () => {
       cancelled = true;
       setupVersion += 1;
-      unsubscribeLayout();
-      motionQuery.removeEventListener("change", handleChange);
-      coarseQuery.removeEventListener("change", handleChange);
+      motionQuery.removeEventListener("change", setup);
+      coarseQuery.removeEventListener("change", setup);
       teardown();
     };
   }, [destroyLenis, isHome]);
-
-  useEffect(() => {
-    pendingRouteRefreshRef.current = true;
-    scheduleDocumentLayoutMeasure();
-  }, [pathname]);
 
   return <>{children}</>;
 }
