@@ -32,7 +32,7 @@ import {
   AURORA_PRESET_STRENGTH,
   type AuroraIntensity,
 } from "@/components/boreal/types";
-import { applyInertToElements } from "@/components/layout/sidebarNavLogic";
+import { applyInertToElements } from "@/lib/inert";
 import { LiveStatusRegion } from "@/components/ui/LiveStatusRegion";
 import { commandPaletteProjects } from "@/content/projectSearchIndex";
 import { links, navSections, profile } from "@/data/portfolio";
@@ -461,6 +461,24 @@ export function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
     }
   };
 
+  // Mobile keyboards can shrink the visual viewport without resizing the page.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const overlay = overlayRef.current;
+    if (!viewport || !overlay) return;
+    const fit = () => {
+      overlay.style.height = viewport.height + "px";
+      overlay.style.top = viewport.offsetTop + "px";
+    };
+    fit();
+    viewport.addEventListener("resize", fit);
+    viewport.addEventListener("scroll", fit);
+    return () => {
+      viewport.removeEventListener("resize", fit);
+      viewport.removeEventListener("scroll", fit);
+    };
+  }, []);
+
   const handleDialogKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key === "Escape") {
       e.preventDefault();
@@ -497,7 +515,7 @@ export function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
   return (
     <div
       ref={overlayRef}
-      className="fixed inset-0 z-[70] flex items-start justify-center bg-[#050a14]/84 px-4 pt-[min(14vh,7rem)]"
+      className="palette-overlay fixed inset-0 z-[70] flex items-start justify-center bg-[#050a14]/84 px-4 pt-[min(14vh,7rem)]"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           onClose();
@@ -510,7 +528,7 @@ export function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
         aria-modal="true"
         aria-label="Quick switcher"
         onKeyDown={handleDialogKeyDown}
-        className="glass-panel animate-modal-enter w-full max-w-xl overflow-hidden rounded-xl border-border-hover/50"
+        className="glass-panel w-full max-w-xl overflow-hidden rounded-xl border-border-hover/50"
       >
         <LiveStatusRegion
           message={actionAnnouncement.message}
@@ -542,7 +560,7 @@ export function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
               setActiveIndex(0);
             }}
             onKeyDown={handleInputKeyDown}
-            placeholder="Search commands, projects, sections..."
+            placeholder="Search projects & more"
             className="command-palette-input min-h-12 w-full bg-transparent px-3 text-sm text-foreground placeholder:text-muted"
           />
           {query ? (
@@ -564,6 +582,9 @@ export function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
               ESC
             </kbd>
           )}
+          <button type="button" className="palette-close" onClick={onClose}>
+            Close
+          </button>
         </div>
 
         <div
@@ -671,7 +692,7 @@ export function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
           )}
         </div>
 
-        <div className="flex min-h-11 items-center justify-between border-t border-border/80 px-4 py-2 font-mono text-[13px] text-muted">
+        <div className="palette-hints flex min-h-11 items-center justify-between border-t border-border/80 px-4 py-2 font-mono text-[13px] text-muted">
           <div className="flex items-center gap-2">
             <span>↑↓ Navigate</span>
             <span>·</span>
@@ -679,7 +700,7 @@ export function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
             <span>·</span>
             <span>ESC Close</span>
           </div>
-          <span className="hidden text-[13px] sm:inline">Boreal Navigator</span>
+          <span className="hidden text-[13px] sm:inline">Portfolio search</span>
         </div>
       </div>
     </div>

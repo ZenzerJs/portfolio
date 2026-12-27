@@ -1,0 +1,22 @@
+[
+  {
+    "repo": "monkeytypegame/monkeytype",
+    "number": 8672,
+    "title": "Keep typing statistics in sync when filters change"
+  },
+  {
+    "repo": "UKGovernmentBEIS/inspect_ai",
+    "number": 7241,
+    "title": "Preserve model settings when rescoring evaluations"
+  },
+  {
+    "repo": "UKGovernmentBEIS/inspect_ai",
+    "number": 7290,
+    "title": "Handle dataset limits larger than the available samples"
+  },
+  {
+    "repo": "UKGovernmentBEIS/inspect_ai",
+    "number": 7478,
+    "title": "Document the Inspect Tinker extension"
+  }
+]

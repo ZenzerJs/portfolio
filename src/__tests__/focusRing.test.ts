@@ -21,12 +21,11 @@ describe("Unified focus-ring architecture", () => {
     // Command palette inset focus ring
     expect(css).toContain(".command-palette-input:focus-visible");
 
-    // Aurora slider does not strip outline and uses two-color focus indicator on both engines
-    expect(css).not.toMatch(/\.aurora-slider[\s\S]*?outline:\s*none/);
-    expect(css).toContain(".aurora-slider:focus-visible::-webkit-slider-thumb");
-    expect(css).toContain(".aurora-slider:focus-visible::-moz-range-thumb");
-    expect(css).toContain("0 0 0 2px #080b12");
-    expect(css).toContain("0 0 0 4px var(--accent)");
+    // The current slider is transparent over the entire Ripple chart.
+    const gallery = readSource("src/app/gallery.css");
+    expect(gallery).toMatch(
+      /\.plot:focus-within\s*\{[^}]*outline:\s*2px solid/,
+    );
 
     // Hover-only media query must not gate :focus-within or :focus-visible
     const hoverMediaMatch = css.match(

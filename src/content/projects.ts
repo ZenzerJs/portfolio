@@ -3,6 +3,8 @@ import { laurierCourses } from "@/data/courses";
 export type ProjectDomain =
   | "AI Systems"
   | "Full-Stack"
+  | "Research"
+  | "Developer Tools"
   | "Spatial & ML"
   | "Coursework";
 export type ProjectCategory = "featured" | "coursework";
@@ -66,22 +68,205 @@ export function toProjectCardSummary(project: Project): ProjectCardSummary {
   };
 }
 
-export const HOMEPAGE_SLUGS = [
-  "clinical-license-tracker",
-  "resumeforge",
-  "ripple",
-  "ai-lab",
-  "stock-analyst-agent",
-  "arcane-hand-casting",
-  "wc26-travel-mapper",
-] as const;
+type HomepageProject = Project & {
+  field: string;
+  question: string;
+  summary: string;
+};
+
+const resumeForge: HomepageProject = {
+  slug: "resumeforge",
+  field: "Local-first editor",
+  question: "Can a résumé editor defend its edits?",
+  summary:
+    "ResumeForge checks résumé edits against the original notes. Main CI passes 1,374 unit, 18 PostgreSQL integration, and 10 browser tests. See what happens when you add an unsupported claim.",
+  title: "ResumeForge",
+  oneLiner:
+    "Tailor a résumé to a job posting, check each edit against its source and keep the original intact.",
+  overview:
+    "ResumeForge is a split-pane tailoring workspace that adapts a protected master resume to target job postings without inventing experience. Every proposed bullet adjustment is validated against structured Evidence Bank records in PostgreSQL, scored by a deterministic 100-point ATS rubric, and compiled in real time in the browser via Typst WASM for instant PDF and DOCX export.",
+  category: "featured",
+  domain: "AI Systems",
+  status: "shipped",
+  year: "2026",
+  metric: "resumeforge.studio",
+  architectureMoat:
+    "Client-side Typst WASM PDF compilation, PostgreSQL Evidence Bank & 100-pt ATS rubric",
+  stackSummary: "Next.js · TypeScript · Prisma · PostgreSQL · Typst WASM",
+  tags: [
+    "Next.js",
+    "TypeScript",
+    "Prisma",
+    "PostgreSQL",
+    "Typst WASM",
+    "Playwright",
+    "Vitest",
+    "Tailwind CSS",
+  ],
+  repoUrl: "https://github.com/ZenzerJs/ResumeForge",
+  liveUrl: "https://resumeforge.studio/",
+  image: "/projects/interfaces/resumeforge-studio.png",
+  highlights: [
+    "Tailors a protected master resume against job descriptions with Zod-validated edits while verifying every bullet claim against Evidence Bank records.",
+    "Hardened client and API security with browser-side AES-GCM key encryption, SSRF/IDOR protections, per-user data isolation, and safe SVG rendering.",
+    "Renders instant in-browser PDF previews through Typst WASM alongside clean DOCX/PDF exports, Docker self-hosting, and job-board connectors.",
+    "Main CI passed 1,374 unit, 18 PostgreSQL integration, and 10 Playwright browser tests.",
+  ],
+  whatIBuilt: [
+    "Next.js and React split-pane workspace with real-time client-side Typst WASM compilation and Docker self-hosting.",
+    "Protected Master Resume and Evidence Bank relational schema modeled with Prisma and PostgreSQL.",
+    "Deterministic export guards and a 100-point ATS scorer paired with a Zod-validated BYOK AI patch gateway.",
+    "Browser-side AES-GCM key encryption and Vitest/Playwright security suites covering SSRF/IDOR defense, secret redaction, and evidence isolation.",
+  ],
+};
+
+const aiLab: HomepageProject = {
+  slug: "ai-lab",
+  field: "Agent evaluation",
+  question: "When is a plan worth the extra tokens?",
+  summary:
+    "I ran each coding task with and without a structured workflow across 1,008 recorded runs, 41 tasks, and 9 models. Both approaches passed here, but the cheaper one varied by task.",
+  title: "Ai-Lab",
+  oneLiner:
+    "I ran the same coding tasks with and without a structured workflow to see when extra planning pays off.",
+  overview:
+    "Ai-Lab is an A/B evaluation harness that benchmarks governed AI coding agents against baseline runs across controlled software engineering tasks verified by Pytest. It logs per-task token cost, wall-clock runtime, and defect counts into public telemetry datasets, showing that governance structure reduced defects on complex tasks while adding token and runtime overhead on simpler ones.",
+  category: "featured",
+  domain: "AI Systems",
+  status: "shipped",
+  year: "2026",
+  metric: "Agent A/B Harness · Telemetry",
+  architectureMoat:
+    "Pytest-verified task suite logging token spend, wall-clock latency, and defect deltas",
+  stackSummary: "Python · Pytest · AI Agents · Telemetry",
+  tags: ["Python", "Pytest", "AI Agents", "Telemetry", "GitHub Pages"],
+  repoUrl: "https://github.com/ZenzerJs/Ai-Lab",
+  liveUrl: "https://zenzerjs.github.io/Ai-Lab/",
+  image: "/projects/interfaces/ai-lab.png",
+  diagram: "ailab-pipeline",
+  highlights: [
+    "Built a Python A/B harness comparing coding-agent workflows against a baseline across 1,008 recorded runs, 41 tasks, and 9 models.",
+    "Isolated trials in disposable Git worktrees with hidden grading tests and logged tokens, cache reads, tool calls, and pass/fail outcomes to SQLite.",
+    "Audited an apparent cost saving and traced it to replayed test data, separating live results from fixtures in provenance records.",
+    "Published a React and Recharts dashboard on GitHub Pages to explore task-level outcomes and cost-quality tradeoffs.",
+  ],
+  whatIBuilt: [
+    "Python A/B runner isolating governed and baseline agent trials in disposable Git worktrees with hidden Pytest grading suites.",
+    "SQLite telemetry ledger with provenance tracking and automated CI regression checks for cost accounting and aggregation.",
+    "Public React and Recharts dashboard on GitHub Pages separating live results from fixtures.",
+  ],
+};
+
+const ripple: HomepageProject = {
+  slug: "ripple",
+  field: "Financial ML",
+  question: "Do better volatility forecasts pay off?",
+  summary:
+    "Drag through a four-ETF replay with trading costs included. Equal weighting finished ahead of my supervised models in this exploratory test on previously studied data.",
+  title: "Ripple",
+  oneLiner:
+    "Can volatility forecasts improve a portfolio after trading costs? I built a market replay to test that question.",
+  overview:
+    "Ripple is a reproducible Python financial ML lab evaluating whether scikit-learn and PyTorch volatility forecasts improve portfolio allocation after transaction costs. Tested across walk-forward splits and stress regimes, the study reports honest empirical results—supervised ML models did not outperform simpler volatility baselines after trading costs—and publishes an interactive results viewer on GitHub Pages.",
+  category: "featured",
+  domain: "Spatial & ML",
+  status: "shipped",
+  year: "2026",
+  metric: "Financial ML Lab · Walk-Forward",
+  architectureMoat:
+    "Walk-forward splits in scikit-learn & PyTorch with transaction-cost sensitivity benchmarks",
+  stackSummary: "Python · scikit-learn · PyTorch · GitHub Pages",
+  tags: ["Python", "scikit-learn", "PyTorch", "Time-Series ML", "GitHub Pages"],
+  repoUrl: "https://github.com/ZenzerJs/Ripple",
+  liveUrl: "https://zenzerjs.github.io/Ripple/",
+  image: "/projects/interfaces/ripple.png",
+  diagram: "ripple-pipeline",
+  highlights: [
+    "Built an offline portfolio backtester and tamper-evident decision ledger testing whether volatility forecasts improve portfolio decisions after trading costs.",
+    "Tested 18 block-bootstrap scenarios and walk-forward splits comparing scikit-learn models against simpler volatility baselines.",
+    "Reported honest empirical findings: supervised ML showed no utility improvement over simpler baselines in the exploratory historical replay.",
+    "Published an interactive results viewer on GitHub Pages for inspecting per-regime performance and cost sensitivity.",
+  ],
+  whatIBuilt: [
+    "Reproducible Python feature and walk-forward evaluation pipeline using scikit-learn and PyTorch.",
+    "Transaction-cost and stress-testing harness comparing ML signals against baseline estimators.",
+    "Interactive static results viewer deployed to GitHub Pages.",
+  ],
+};
+
+const openMathLab: HomepageProject = {
+  slug: "open-math-lab",
+  field: "Combinatorics",
+  question: "How few vertices can touch every edge?",
+  summary:
+    "Each oval represents an edge containing nine vertices. Try covering both edges with a single point. This small example illustrates one of the problems I study with written proofs and Lean 4.",
+  title: "Open Math Lab",
+  metric: "3 combinatorics studies",
+  domain: "Research",
+  tags: ["Lean 4", "Combinatorics", "LaTeX"],
+  repoUrl: "https://github.com/ZenzerJs/math",
+  oneLiner:
+    "A collection of combinatorics proofs with readable explanations, Lean formalizations and independent checks.",
+  overview:
+    "I use AI-assisted exploration to investigate combinatorics problems, then separate each argument into a readable proof, a machine-checked statement and a record of what was verified. The collection covers the Caro–Yuster component problem, Shan’s transversal problem at uniformity nine and thirteen-color spanning trees.",
+  architectureMoat:
+    "Each argument is paired with a proof map or readable source and a verification record.",
+  highlights: [
+    "Shan’s problem asks how few vertices can meet every edge of a hypergraph.",
+    "The Caro–Yuster study examines how a component count changes as the graph grows.",
+    "The spanning-tree study treats thirteen available edge colors.",
+  ],
+  whatIBuilt: [
+    "Lean 4 formalizations and reproducible statement checks.",
+    "Proof guides, source references and independent verification records.",
+  ],
+  category: "featured",
+  status: "shipped",
+  year: "2026",
+  stackSummary: "Lean 4 · Combinatorics · LaTeX",
+};
+
+const homepageProjects: HomepageProject[] = [
+  resumeForge,
+  aiLab,
+  ripple,
+  openMathLab,
+];
+export const HOMEPAGE_SLUGS = homepageProjects.map(({ slug }) => slug);
 
 export const projects: Project[] = [
+  openMathLab,
+  {
+    slug: "note-creator",
+    title: "NoteCreator",
+    metric: "Lecture notes to PDF",
+    domain: "Developer Tools",
+    tags: ["Python", "Typst", "Docker", "Anki"],
+    repoUrl: "https://github.com/ZenzerJs/Note-Creator",
+    oneLiner:
+      "A local workflow that turns handwritten lectures into typeset study guides and flashcards.",
+    overview:
+      "I wanted to review the same lecture on a tablet, on paper and in Anki. NoteCreator separates the content from the layout so a single set of notes can become a reference guide and a workbook with room for handwritten answers.",
+    architectureMoat:
+      "Python renders diagrams separately from the Typst page layout.",
+    highlights: [
+      "Landscape and portrait layouts for stylus and print use.",
+      "Practice questions and an Anki export for spaced repetition.",
+    ],
+    whatIBuilt: [
+      "A local Python and Typst pipeline for study guides.",
+      "A separate rendering step for high-resolution mathematical diagrams.",
+    ],
+    category: "featured",
+    status: "shipped",
+    year: "2026",
+    stackSummary: "Python · Typst · Docker · Anki",
+  },
   {
     slug: "clinical-license-tracker",
     title: "Clinical License Tracker",
     oneLiner:
-      "On-premises hospital portal managing 1,000+ clinical software licenses with isolated pools, RBAC, idempotent n8n intake, and a 4-bit Ollama assistant.",
+      "An internal portal that helps hospital staff assign, renew and audit more than 1,000 clinical software licenses.",
     overview:
       "Clinical License Tracker replaces spreadsheet seat tracking across 1,000+ clinical software licenses with an on-premises Next.js and Prisma portal. It separates staff and learner pools under role-based access control, automates intake verification through idempotent n8n and Active Directory workflows, and runs a 4-bit quantized Ollama assistant grounded strictly in live local inventory so zero clinical records leave the hospital network.",
     category: "featured",
@@ -118,52 +303,12 @@ export const projects: Project[] = [
       "Vitest and Playwright test suites verifying transactional lifecycle mutations and RBAC policies.",
     ],
   },
-  {
-    slug: "resumeforge",
-    title: "ResumeForge",
-    oneLiner:
-      "Local-first workspace that tailors a protected master resume to job postings, enforcing evidence grounding and blocking unsupported or uncited claims.",
-    overview:
-      "ResumeForge is a split-pane tailoring workspace that adapts a protected master resume to target job postings without inventing experience. Every proposed bullet adjustment is validated against structured Evidence Bank records in PostgreSQL, scored by a deterministic 100-point ATS rubric, and compiled in real time in the browser via Typst WASM for instant PDF and DOCX export.",
-    category: "featured",
-    domain: "AI Systems",
-    status: "shipped",
-    year: "2026",
-    metric: "resumeforge.studio",
-    architectureMoat:
-      "Client-side Typst WASM PDF compilation, PostgreSQL Evidence Bank & 100-pt ATS rubric",
-    stackSummary: "Next.js · TypeScript · Prisma · PostgreSQL · Typst WASM",
-    tags: [
-      "Next.js",
-      "TypeScript",
-      "Prisma",
-      "PostgreSQL",
-      "Typst WASM",
-      "Playwright",
-      "Vitest",
-      "Tailwind CSS",
-    ],
-    repoUrl: "https://github.com/ZenzerJs/ResumeForge",
-    liveUrl: "https://resumeforge.studio/",
-    image: "/projects/resumeforge-studio.png",
-    highlights: [
-      "Tailors a protected master resume against job descriptions while verifying every bullet claim against Evidence Bank records.",
-      "Engineered deterministic job-description parsing and a 100-point ATS evaluation rubric paired with a BYOK AI patch gateway.",
-      "Renders instant in-browser PDF previews through Typst WASM alongside clean DOCX and PDF exports.",
-      "Maintains automated Vitest unit and Playwright E2E test suites covering SSRF defense, redaction, and private-evidence isolation.",
-    ],
-    whatIBuilt: [
-      "Next.js and React split-pane workspace with real-time client-side Typst WASM compilation.",
-      "Protected Master Resume and Evidence Bank relational schema modeled with Prisma and PostgreSQL.",
-      "Deterministic requirement-gap analyzer and 100-point ATS scorer paired with a BYOK patch gateway.",
-      "Automated Vitest and Playwright security test suites covering SSRF defense, secret redaction, and evidence isolation.",
-    ],
-  },
+  resumeForge,
   {
     slug: "stock-analyst-agent",
     title: "AI Stock Analyst Agent",
     oneLiner:
-      "Full-stack AI research agent synthesizing SEC 10-K/10-Q filings, historical market pricing, and live analyst sentiment into source-backed equity reports.",
+      "A research tool that brings SEC filings, market prices and analyst sentiment into a report with source citations.",
     overview:
       "AI Stock Analyst Agent coordinates multi-turn financial tool calls in a cyclical Python LangGraph state graph backed by FastAPI and React. It pre-caches eight quarters of financial statements in SQLite to reduce third-party API latency, routes inference through Groq with automatic Gemini 429 failover, and links every equity claim directly to SEC EDGAR 10-K/10-Q filings and Finnhub data.",
     category: "featured",
@@ -206,7 +351,7 @@ export const projects: Project[] = [
     slug: "wc26-travel-mapper",
     title: "WC26 Travel Mapper",
     oneLiner:
-      "World Cup 2026 travel planner with multimodal routing, venue POI discovery, and flight search across 16 North American host cities.",
+      "Compare routes, find flights and explore the areas around stadiums across 16 World Cup host cities.",
     overview:
       "WC26 Travel Mapper unifies stadium navigation, multimodal transit routing, lodging and dining POI search, and flight comparisons across all 16 World Cup 2026 host cities in the United States, Canada, and Mexico. All Mapbox Directions, Foursquare Places, and flight search requests run through Next.js server route proxies equipped with TTL caching and token-bucket rate limiting.",
     category: "featured",
@@ -246,7 +391,7 @@ export const projects: Project[] = [
     slug: "arcane-hand-casting",
     title: "Arcane Handcasting",
     oneLiner:
-      "Browser-based spellcasting arena built with a close friend, driven by webcam hand tracking, MediaPipe Vision WASM landmarks, PixiJS particle shaders, and Matter.js physics.",
+      "A friend and I built a browser arena where players cast spells with hand gestures captured by their webcam.",
     overview:
       "Built collaboratively with a close friend, Arcane Handcasting turns a standard webcam into a real-time spellcasting arena entirely inside the browser. It processes 21-keypoint 3D hand landmarks locally through MediaPipe Vision WASM with temporal smoothing, translating gestures into four PixiJS particle spells and Matter.js rigid-body wave combat without sending video frames to a server.",
     category: "featured",
@@ -287,7 +432,7 @@ export const projects: Project[] = [
     slug: "omni-architect",
     title: "OmniArchitect",
     oneLiner:
-      "Hybrid local-vision and cloud-reasoning pipeline turning UI wireframes and design briefs into structured specifications and starter code.",
+      "A local vision model reads wireframes, then a cloud model turns the design brief into specifications and starter code.",
     overview:
       "OmniArchitect pairs local multimodal vision with cloud code generation so UI sketches, wireframes, and PDF design briefs can be parsed on-premise via DeepSeek-VL and PyMuPDF. An interactive clarification loop refines ambiguous requirements into typed markdown specifications before streaming starter application code through FastAPI and Next.js under JWT-isolated sessions.",
     category: "featured",
@@ -325,7 +470,7 @@ export const projects: Project[] = [
     slug: "bespoke-creative-showcase",
     title: "Sia Creative Portfolio",
     oneLiner:
-      "Interactive client portfolio built with Next.js 15, React 19, GSAP ScrollTrigger timelines, trigonometric orbit motion, and a custom CRT player.",
+      "A portfolio for a creative client, with an orbiting gallery, scroll-driven transitions and a custom CRT player.",
     overview:
       "Sia Creative Portfolio is a bespoke four-route client showcase engineered with Next.js 15, React 19, GSAP 3 ScrollTrigger, and Lenis smooth scrolling. It features a custom CRT television console with simulated scanlines and channel controls alongside a scroll-linked trigonometric orbit engine that converges case-study thumbnails radially with zero layout shift.",
     category: "featured",
@@ -365,7 +510,7 @@ export const projects: Project[] = [
     slug: "ml-stock-simulator",
     title: "ML Stock Simulator",
     oneLiner:
-      "Multi-model time-series workbench benchmarking ARIMA, Ridge Regression, and Random Forest across 10 years of walk-forward market backtests.",
+      "A testing workspace for comparing three forecasting models across ten years of historical market data.",
     overview:
       "ML Stock Simulator benchmarks ARIMA, Ridge Regression, and Random Forest models across 10 years of historical equity data using rolling moving-average, volatility, and volume-trend features. Strict walk-forward cross-validation prevents look-ahead leakage across folds while reporting comparative MAE and RMSE metrics inside an interactive Next.js and Python workbench.",
     category: "featured",
@@ -400,85 +545,17 @@ export const projects: Project[] = [
       "Containerized Railway deployment with clear educational model disclosures.",
     ],
   },
-  {
-    slug: "ripple",
-    title: "Ripple",
-    oneLiner:
-      "Reproducible financial ML lab testing whether volatility forecasts improve portfolio decisions after trading costs, with stress testing and an interactive results viewer; supervised ML did not beat simpler baselines in the exploratory backtest.",
-    overview:
-      "Ripple is a reproducible Python financial ML lab evaluating whether scikit-learn and PyTorch volatility forecasts improve portfolio allocation after transaction costs. Tested across walk-forward splits and stress regimes, the study reports honest empirical results—supervised ML models did not outperform simpler volatility baselines after trading costs—and publishes an interactive results viewer on GitHub Pages.",
-    category: "featured",
-    domain: "Spatial & ML",
-    status: "shipped",
-    year: "2026",
-    metric: "Financial ML Lab · Walk-Forward",
-    architectureMoat:
-      "Walk-forward splits in scikit-learn & PyTorch with transaction-cost sensitivity benchmarks",
-    stackSummary: "Python · scikit-learn · PyTorch · GitHub Pages",
-    tags: [
-      "Python",
-      "scikit-learn",
-      "PyTorch",
-      "Time-Series ML",
-      "GitHub Pages",
-    ],
-    repoUrl: "https://github.com/ZenzerJs/Ripple",
-    liveUrl: "https://zenzerjs.github.io/Ripple/",
-    image: "/projects/ripple.png",
-    diagram: "ripple-pipeline",
-    highlights: [
-      "Built a reproducible financial ML lab testing whether volatility forecasts improve portfolio allocation decisions after accounting for trading costs.",
-      "Benchmarked scikit-learn and PyTorch models against simpler volatility baselines under walk-forward splits and stress-test regimes.",
-      "Reported honest empirical findings: supervised ML did not beat simpler baselines in the exploratory backtest.",
-      "Published an interactive results viewer on GitHub Pages for inspecting per-regime performance and cost sensitivity.",
-    ],
-    whatIBuilt: [
-      "Reproducible Python feature and walk-forward evaluation pipeline using scikit-learn and PyTorch.",
-      "Transaction-cost and stress-testing harness comparing ML signals against baseline estimators.",
-      "Interactive static results viewer deployed to GitHub Pages.",
-    ],
-  },
-  {
-    slug: "ai-lab",
-    title: "Ai-Lab",
-    oneLiner:
-      "A/B harness for governed vs. baseline AI coding agents with public telemetry and per-task cost, runtime, and quality dashboard; results are task-dependent: structure cut defects on harder tasks and added overhead on simpler ones.",
-    overview:
-      "Ai-Lab is an A/B evaluation harness that benchmarks governed AI coding agents against baseline runs across controlled software engineering tasks verified by Pytest. It logs per-task token cost, wall-clock runtime, and defect counts into public telemetry datasets, showing that governance structure reduced defects on complex tasks while adding token and runtime overhead on simpler ones.",
-    category: "featured",
-    domain: "AI Systems",
-    status: "shipped",
-    year: "2026",
-    metric: "Agent A/B Harness · Telemetry",
-    architectureMoat:
-      "Pytest-verified task suite logging token spend, wall-clock latency, and defect deltas",
-    stackSummary: "Python · Pytest · AI Agents · Telemetry",
-    tags: ["Python", "Pytest", "AI Agents", "Telemetry", "GitHub Pages"],
-    repoUrl: "https://github.com/ZenzerJs/Ai-Lab",
-    liveUrl: "https://zenzerjs.github.io/Ai-Lab/",
-    image: "/projects/ai-lab.png",
-    diagram: "ailab-pipeline",
-    highlights: [
-      "Designed an A/B evaluation harness comparing governed AI coding agents against baseline agent runs across controlled software tasks.",
-      "Captured per-task token cost, wall-clock runtime, and Pytest defect counts into public telemetry datasets.",
-      "Observed task-dependent tradeoffs: added structure cut defects on harder tasks while introducing overhead on simpler ones.",
-      "Shipped a public dashboard on GitHub Pages to explore task-level outcomes and cost-quality curves.",
-    ],
-    whatIBuilt: [
-      "Python A/B runner orchestrating governed and baseline agent trials with Pytest verification.",
-      "Telemetry collector logging per-task cost, runtime, and defect rates.",
-      "Public GitHub Pages evaluation dashboard visualizing task-by-task tradeoffs.",
-    ],
-  },
+  ripple,
+  aiLab,
   {
     slug: "stacktris",
     title: "Stacktris",
     oneLiner:
-      "Python CLI generating animated Tetris-style skill boards for GitHub READMEs with custom stack definitions, colour palettes, and drop timing.",
+      "A Python tool that turns a developer’s tech stack into an animated falling-block board for their GitHub profile.",
     overview:
       "Stacktris is a zero-dependency Python CLI tool that compiles custom developer skill definitions into animated Tetris-style SVG boards for GitHub profile READMEs. It computes deterministic grid placements and keyframe drop timings with configurable color palettes to output self-contained SVG assets.",
     category: "featured",
-    domain: "Full-Stack",
+    domain: "Developer Tools",
     status: "shipped",
     year: "2026",
     metric: "Python CLI · SVG Boards",
@@ -643,13 +720,14 @@ export function getProjectBySlug(slug: string): Project | undefined {
   return projects.find((p) => p.slug === slug);
 }
 
-export function getHomepageProjects(): Project[] {
-  return HOMEPAGE_SLUGS.map((slug) =>
-    projects.find((p) => p.slug === slug),
-  ).filter((p): p is Project => p !== undefined);
+export function getHomepageProjects(): HomepageProject[] {
+  return [...homepageProjects];
 }
 
-export function getAdjacentProjects(slug: string): {
+export function getAdjacentProjects(
+  slug: string,
+  ordered: Project[] = projects,
+): {
   prev: Project | null;
   next: Project | null;
 } {
@@ -657,7 +735,7 @@ export function getAdjacentProjects(slug: string): {
   if (!current) {
     return { prev: null, next: null };
   }
-  const pool = projects.filter((p) => p.category === current.category);
+  const pool = ordered.filter((p) => p.category === current.category);
   const index = pool.findIndex((p) => p.slug === slug);
   if (index === -1) {
     return { prev: null, next: null };
