@@ -1,3 +1,4 @@
+import { Playground } from "@/components/winter/Playground";
 import { Proof } from "@/components/winter/Experiments";
 import { ViewTransition } from "react";
 import Link from "next/link";
@@ -161,6 +162,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
                 </div>
 
                 <div className="mt-10 min-w-0 space-y-10 lg:mt-0">
+                  <Playground only={project.slug}/>
                   {hasShowcasePlate ? (
                     <ProjectShowcaseStage project={project} />
                   ) : null}

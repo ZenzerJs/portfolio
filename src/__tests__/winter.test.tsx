@@ -4,6 +4,8 @@ import { createRoot } from "react-dom/client";
 import { describe, it, expect, afterEach, beforeEach } from "vitest";
 import { Experiment } from "@/components/winter/Experiments";
 import { getHomepageProjects } from "@/content/projects";
+import { Playground } from "@/components/winter/Playground";
+import { BorealAtmosphereProvider } from "@/components/boreal/BorealAtmosphereContext";
 import upstream from "@/content/upstream.json";
 import { statSync } from "node:fs";
 
@@ -25,6 +27,64 @@ describe("Winter portfolio", () => {
     expect(found).toBeDefined();
     act(() => found!.click());
   }
+  function openGallery() {
+    act(() =>
+      root.render(
+        <BorealAtmosphereProvider>
+          <Playground />
+        </BorealAtmosphereProvider>,
+      ),
+    );
+  }
+  it("casts the selected spell without needing a camera", () => {
+    openGallery();
+    click("Frost");
+    click("Cast a spell");
+    expect(container.textContent).toContain("Frost · 1 cast");
+  });
+  it("hides answers when switching flashcards", () => {
+    openGallery();
+    click("NoteCreator");
+    click("Reveal answer");
+    expect(container.textContent).toContain("3x² + 2");
+    click("Next card →");
+    expect(container.textContent).toContain("Calculate the dot product");
+    expect(container.textContent).toContain("Reveal answer");
+  });
+  it("switches between technology sets", () => {
+    openGallery();
+    click("Stacktris");
+    click("Backend");
+    click("Replay");
+    expect(container.textContent).toContain("FastAPI");
+    expect(container.textContent).not.toContain("React");
+  });
+  it("reverses the selected cities without changing their distance", () => {
+    openGallery();
+    click("WC26 Travel Mapper");
+    const selects = container.querySelectorAll("select");
+    expect(selects[0].options.length).toBe(16);
+    const before = Array.from(selects, (s) => s.value);
+    const distance = container.querySelector(".trip b")?.textContent;
+    click("Swap cities");
+    expect(Array.from(selects, (s) => s.value)).toEqual(before.reverse());
+    expect(container.querySelector(".trip b")?.textContent).toBe(distance);
+  });
+  it("can scrub equity to a published session and reset it", () => {
+    show("ripple");
+    const input = container.querySelector("input")!;
+    act(() => {
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        "value",
+      )!.set!.call(input, "194");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(container.textContent).toContain("2022-12-19");
+    expect(container.textContent).toContain("$12,539.58");
+    click("Reset");
+    expect(container.textContent).toContain("2026-11-04");
+  });
   it("renders four curated experiments and unique upstream merges", () => {
     expect(getHomepageProjects().map((p) => p.slug)).toEqual([
       "resumeforge",

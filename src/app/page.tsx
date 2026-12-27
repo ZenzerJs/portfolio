@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, ArrowUp, GitMerge } from "lucide-react";
 import { Hero } from "@/components/hero/Hero";
-import { Experiment, Stack } from "@/components/winter/Experiments";
+import { Experiment } from "@/components/winter/Experiments";
 import { CopyEmailButton } from "@/components/layout/CopyEmailButton";
 import {
   profile,
@@ -9,7 +9,9 @@ import {
   experiences,
   educationEntries,
 } from "@/data/portfolio";
-import { getHomepageProjects } from "@/content/projects";
+import { Playground } from "@/components/winter/Playground";
+import { Valley } from "@/components/winter/Valley";
+import { getHomepageProjects, projects } from "@/content/projects";
 import contributions from "@/content/upstream.json";
 import { siteConfig } from "@/lib/site";
 
@@ -37,12 +39,12 @@ const stories = {
   ripple: [
     "Financial ML",
     "Does a better forecast pay off?",
-    "I replayed four ETFs with identical cost assumptions. In this exploratory backtest, equal weighting finished ahead of my supervised models. The data had been examined before.",
+    "Drag through a four-ETF replay with trading costs included. Equal weighting finished ahead of my supervised models in this exploratory test on previously studied data.",
   ],
   "open-math-lab": [
     "Combinatorics",
     "How few vertices can touch every edge?",
-    "Each oval represents an edge containing nine vertices. Try removing the shared vertex. This small example illustrates one of the problems I study with written proofs and Lean 4.",
+    "Each oval represents an edge containing nine vertices. Try covering both edges with a single point. This small example illustrates one of the problems I study with written proofs and Lean 4.",
   ],
 } as const;
 export default function HomePage() {
@@ -70,11 +72,12 @@ export default function HomePage() {
             </Link>
           </div>
           {getHomepageProjects().map(
-            ({ slug, image, title, repoUrl, liveUrl }) => {
+            ({ slug, image, title, repoUrl, liveUrl }, index) => {
               const [field, question, summary] =
                 stories[slug as keyof typeof stories];
               return (
-                <article className="story" key={slug}>
+                <article className={"story vista-" + slug} key={slug}>
+                  <Valley index={index} />
                   <div className="story-copy">
                     <div className="eyebrow">{field}</div>
                     <h3>{title}</h3>
@@ -103,45 +106,23 @@ export default function HomePage() {
             },
           )}
         </section>
-        <section className="chapter-block" id="skills" tabIndex={-1}>
-          <div>
-            <div className="eyebrow">Experiments</div>
-            <h2>
-              On the <i>side</i>
-            </h2>
-            <p>A few tools I use for school, play and programming.</p>
-          </div>
-          <div>
-            <Stack />
-            {[
-              [
-                "stacktris",
-                "Stacktris",
-                "Generate a falling-block SVG for a GitHub README.",
-              ],
-              [
-                "note-creator",
-                "NoteCreator",
-                "Turn lectures into typeset notes and Anki cards.",
-              ],
-              [
-                "arcane-hand-casting",
-                "Arcane Handcasting",
-                "Cast spells with hand tracking. Built with a friend.",
-              ],
-            ].map(([slug, name, desc]) => (
-              <Link href={"/projects/" + slug} key={slug} className="entry">
-                <div>
-                  <strong>{name}</strong>
-                  <p>{desc}</p>
-                </div>
-                <ArrowUpRight />
-              </Link>
-            ))}
+        <section id="skills" tabIndex={-1}>
+          <div className="chapter">
+            <div>
+              <div className="eyebrow">Experiments</div>
+              <h2>
+                On the <i>side</i>
+              </h2>
+            </div>
             <Link className="journal-link" href="/projects">
-              Browse projects and coursework <ArrowRight size={18} />
+              Explore the archive <ArrowRight size={18} />
             </Link>
           </div>
+          <Playground
+            links={Object.fromEntries(
+              projects.map((p) => [p.slug, p.liveUrl ?? p.repoUrl ?? ""]),
+            )}
+          />
         </section>
         <section className="chapter-block" id="open-source">
           <div>

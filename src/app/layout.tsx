@@ -8,6 +8,7 @@ import { PageTransitionShell } from "@/components/boreal/PageTransitionShell";
 import { CommandPalette } from "@/components/layout/CommandPalette";
 import "./globals.css";
 import "./winter.css";
+import "./gallery.css";
 
 const syne = Syne({
   subsets: ["latin"],

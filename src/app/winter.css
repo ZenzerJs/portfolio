@@ -117,7 +117,7 @@
 .entry small,
 .proof-result,
 .proof button,
-.stack button,
+
 .source,
 .verified,
 .warning {
@@ -478,43 +478,6 @@
 .lab > .switcher {
   margin: 24px auto 0;
 }
-.bar-row {
-  margin: 18px 0;
-}
-.bar-row > div:first-child {
-  display: flex;
-  justify-content: space-between;
-  gap: 9px;
-  align-items: center;
-}
-.bar-row strong {
-  font:
-    500 15px var(--font-jetbrains),
-    monospace;
-}
-.bar-row small {
-  font-size: 11px;
-}
-.track {
-  height: 10px;
-  background: #ffffff10;
-  border-radius: 3px;
-  margin: 8px 0 4px;
-}
-.track span {
-  display: block;
-  height: 100%;
-  transform-origin: left;
-  background: var(--tint);
-  transition: transform 0.48s var(--ease-out);
-  border-radius: 3px;
-}
-.bar-row:first-child span {
-  background: #9ff3da;
-}
-.bar-row:nth-child(3) span {
-  background: #ecb683;
-}
 .source {
   margin: 12px auto -8px;
   color: var(--text);
@@ -569,8 +532,7 @@
 .proof-result {
   font-size: 15px;
 }
-.proof-result button,
-.stack button {
+.proof-result button {
   color: var(--accent);
   gap: 7px;
 }
@@ -606,33 +568,6 @@
 }
 .entry + .journal-link {
   margin-top: 18px;
-}
-.stack > div {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
-  overflow: hidden;
-}
-.stack span {
-  background: #203956;
-  color: #d8e9ff;
-  text-align: center;
-  padding: 12px 0;
-  border-radius: 4px;
-  font:
-    14px/1.5 Consolas,
-    monospace;
-}
-.stack span:nth-child(3n + 1) {
-  background: #174340;
-  color: #a9ffec;
-}
-.stack span:nth-child(2n) {
-  background: #373254;
-  color: #e0d4ff;
-}
-.stack button {
-  margin-left: auto;
 }
 .journal footer {
   border-top: 1px solid var(--line);
@@ -675,9 +610,7 @@
       transform: none;
     }
   }
-  .dropping span {
-    animation: drop 380ms var(--ease-out) backwards;
-  }
+
   @supports (animation-timeline: view()) {
     .story .experiment,
     .chapter-block .entry {
@@ -826,9 +759,7 @@
   .winter-nav {
     font-size: 14px;
   }
-  .stack span {
-    font-size: 12px;
-  }
+
   .experiment {
     font-size: 14px;
   }
@@ -836,7 +767,6 @@
     font-size: 13px;
     padding: 0 8px;
   }
-  .bar-row strong,
   .proof-result {
     font-size: 13px;
   }
