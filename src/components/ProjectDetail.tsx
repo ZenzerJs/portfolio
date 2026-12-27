@@ -16,7 +16,6 @@ import {
 import { ProjectVisual } from "@/components/ProjectVisual";
 import { Footer } from "@/components/layout/Footer";
 import { Navigation } from "@/components/winter/Navigation";
-import { ProjectAtmosphereSync } from "@/components/boreal/ProjectAtmosphereSync";
 import { ProjectReadmePlate } from "@/components/case-studies/ProjectReadmePlate";
 import { ProjectShowcaseStage } from "@/components/case-studies/ProjectShowcaseStage";
 import { SlotRollText } from "@/components/ui/SlotRollText";
@@ -42,7 +41,6 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
     <div
       className={"site-page winter-pages case-page " + projectTheme(project)}
     >
-      <ProjectAtmosphereSync slug={project.slug} />
       <Navigation />
 
       <div className="site-shell">

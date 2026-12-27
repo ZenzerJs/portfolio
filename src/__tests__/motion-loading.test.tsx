@@ -1,17 +1,12 @@
 // @vitest-environment happy-dom
 import fs from "node:fs";
 import path from "node:path";
+import ts from "typescript";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { loadLenis, shouldLoadDesktopMotion } from "@/lib/motionLoader";
 import {
-  loadGsapMotion,
-  loadLenis,
-  shouldLoadDesktopMotion,
-} from "@/lib/motionLoader";
-import { observeOneShotReveal } from "@/lib/revealObserver";
-import {
-  scrollBus,
   scrollToTarget,
   SmoothScrollProvider,
 } from "@/components/boreal/SmoothScrollProvider";
@@ -24,7 +19,10 @@ vi.mock("next/navigation", () => ({
 
 const SRC_ROOT = path.resolve(process.cwd(), "src");
 
-function resolveLocalModule(fromFile: string, specifier: string): string | null {
+function resolveLocalModule(
+  fromFile: string,
+  specifier: string,
+): string | null {
   let base: string;
   if (specifier.startsWith("@/")) {
     base = path.join(SRC_ROOT, specifier.slice(2));
@@ -53,49 +51,62 @@ function resolveLocalModule(fromFile: string, specifier: string): string | null 
   return null;
 }
 
-function extractStaticValueImports(source: string): string[] {
-  const specifiers: string[] = [];
-  // Strip block and line comments to avoid matching commented-out code.
-  const stripped = source
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/^\s*\/\/.*$/gm, "");
-
-  // Match static import/export-from declarations (excluding `import type` / `export type`).
-  const importRegex =
-    /(?:^|\n)\s*(?:import|export)\s+(?!type\b)(?:[^;\n]*?\s+from\s+)?["']([^"']+)["']/g;
-
-  let match: RegExpExecArray | null;
-  while ((match = importRegex.exec(stripped)) !== null) {
-    const specifier = match[1];
-    if (specifier) {
-      specifiers.push(specifier);
+function moduleSpecifiers(file: string, includeLazyAndTypes: boolean) {
+  const source = fs.readFileSync(file, "utf8");
+  const sourceFile = ts.createSourceFile(file, source, ts.ScriptTarget.Latest);
+  const imports: string[] = [];
+  function visit(node: ts.Node) {
+    if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
+      const typeOnly = ts.isImportDeclaration(node)
+        ? node.importClause?.isTypeOnly
+        : node.isTypeOnly;
+      if (
+        node.moduleSpecifier &&
+        ts.isStringLiteral(node.moduleSpecifier) &&
+        (includeLazyAndTypes || !typeOnly)
+      )
+        imports.push(node.moduleSpecifier.text);
     }
+    if (
+      includeLazyAndTypes &&
+      ts.isCallExpression(node) &&
+      node.expression.kind === ts.SyntaxKind.ImportKeyword &&
+      node.arguments.length &&
+      ts.isStringLiteral(node.arguments[0])
+    )
+      imports.push(node.arguments[0].text);
+    if (includeLazyAndTypes) ts.forEachChild(node, visit);
   }
-  return specifiers;
+  ts.forEachChild(sourceFile, visit);
+  return imports;
 }
 
-function collectStaticImportGraph(entryFile: string): {
+function collectImportGraph(
+  entries: string[],
+  includeLazyAndTypes = false,
+): {
   visited: Set<string>;
   externalSpecifiers: Map<string, Set<string>>;
 } {
   const visited = new Set<string>();
   const externalSpecifiers = new Map<string, Set<string>>();
-  const queue = [entryFile];
+  const queue = [...entries];
 
   while (queue.length > 0) {
     const current = queue.pop()!;
     if (visited.has(current)) continue;
     visited.add(current);
 
-    const source = fs.readFileSync(current, "utf8");
-    for (const specifier of extractStaticValueImports(source)) {
+    if (!/\.[cm]?[jt]sx?$/.test(current)) continue;
+    for (const specifier of moduleSpecifiers(current, includeLazyAndTypes)) {
       const resolved = resolveLocalModule(current, specifier);
       if (resolved) {
         if (!visited.has(resolved)) {
           queue.push(resolved);
         }
       } else {
-        const importers = externalSpecifiers.get(specifier) ?? new Set<string>();
+        const importers =
+          externalSpecifiers.get(specifier) ?? new Set<string>();
         importers.add(path.relative(process.cwd(), current));
         externalSpecifiers.set(specifier, importers);
       }
@@ -105,22 +116,43 @@ function collectStaticImportGraph(entryFile: string): {
   return { visited, externalSpecifiers };
 }
 
-describe("Static import graph regression", () => {
-  const forbiddenPackages = ["gsap", "gsap/ScrollTrigger", "lenis"];
+describe("Production import graph", () => {
+  it("keeps components and helpers reachable from the app, including lazy imports", () => {
+    const sources = fs
+      .readdirSync(SRC_ROOT, { recursive: true, encoding: "utf8" })
+      .filter(
+        (file) =>
+          /\.tsx?$/.test(file) &&
+          !file.endsWith(".d.ts") &&
+          !file.startsWith("__tests__" + path.sep),
+      )
+      .map((file) => path.join(SRC_ROOT, file));
+    const { visited } = collectImportGraph(
+      sources.filter((file) =>
+        file.startsWith(path.join(SRC_ROOT, "app") + path.sep),
+      ),
+      true,
+    );
+    expect(
+      sources
+        .filter((file) => !visited.has(file))
+        .map((file) => path.relative(SRC_ROOT, file)),
+    ).toEqual([]);
+  });
+
+  const forbiddenPackages = ["three", "lenis"];
 
   const entrypoints = [
     "src/app/layout.tsx",
     "src/app/projects/page.tsx",
     "src/app/projects/[slug]/page.tsx",
-    "src/components/boreal/EditorialMotion.tsx",
-    "src/components/SkillChipsMotion.tsx",
-    "src/components/ui/SectionHeader.tsx",
+    "src/app/page.tsx",
   ];
 
   for (const entry of entrypoints) {
-    it(`excludes static gsap/lenis imports from ${entry}`, () => {
+    it(`excludes static Three.js/Lenis imports from ${entry}`, () => {
       const fullPath = path.resolve(process.cwd(), entry);
-      const { externalSpecifiers } = collectStaticImportGraph(fullPath);
+      const { externalSpecifiers } = collectImportGraph([fullPath]);
 
       for (const pkg of forbiddenPackages) {
         const importers = externalSpecifiers.get(pkg);
@@ -165,139 +197,12 @@ describe("motionLoader device gating", () => {
 
     reducedMotion = true;
     expect(shouldLoadDesktopMotion()).toBe(false);
-    expect(await loadGsapMotion()).toBeNull();
     expect(await loadLenis()).toBeNull();
 
     reducedMotion = false;
     coarsePointer = true;
     expect(shouldLoadDesktopMotion()).toBe(false);
-    expect(await loadGsapMotion()).toBeNull();
     expect(await loadLenis()).toBeNull();
-  });
-});
-
-describe("observeOneShotReveal", () => {
-  let reducedMotion = false;
-  let observerCallback: IntersectionObserverCallback | null = null;
-  let observeSpy: ReturnType<typeof vi.fn<(target: Element) => void>>;
-  let unobserveSpy: ReturnType<typeof vi.fn<(target: Element) => void>>;
-
-  beforeEach(() => {
-    reducedMotion = false;
-    observerCallback = null;
-    observeSpy = vi.fn<(target: Element) => void>();
-    unobserveSpy = vi.fn<(target: Element) => void>();
-
-    vi.spyOn(window, "matchMedia").mockImplementation((query: string) => ({
-      matches: query.includes("prefers-reduced-motion") ? reducedMotion : false,
-      media: query,
-      onchange: null,
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    }));
-
-    class MockIntersectionObserver implements IntersectionObserver {
-      readonly root = null;
-      readonly rootMargin = "0px 0px -4% 0px";
-      readonly thresholds = [0];
-      constructor(cb: IntersectionObserverCallback) {
-        observerCallback = cb;
-      }
-      observe = observeSpy;
-      unobserve = unobserveSpy;
-      disconnect = vi.fn();
-      takeRecords = vi.fn(() => []);
-    }
-
-    vi.stubGlobal("IntersectionObserver", MockIntersectionObserver);
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    vi.restoreAllMocks();
-  });
-
-  it("keeps elements already in viewport or under reduced motion cleanly at rest", () => {
-    const el = document.createElement("div");
-    vi.spyOn(el, "getBoundingClientRect").mockReturnValue({
-      top: 100,
-      bottom: 200,
-      left: 0,
-      right: 100,
-      width: 100,
-      height: 100,
-      x: 0,
-      y: 100,
-      toJSON: () => ({}),
-    });
-
-    const onReveal = vi.fn();
-    observeOneShotReveal(el, onReveal, { rootMargin: "0px 0px -1% 0px" });
-    expect(el.getBoundingClientRect).not.toHaveBeenCalled();
-    observerCallback?.([{ target: el, isIntersecting: true, boundingClientRect: new DOMRect(0, 100, 100, 100) } as unknown as IntersectionObserverEntry], {} as IntersectionObserver);
-    expect(unobserveSpy).toHaveBeenCalledWith(el);
-    expect(onReveal).not.toHaveBeenCalled();
-
-    reducedMotion = true;
-    vi.spyOn(el, "getBoundingClientRect").mockReturnValue({
-      top: 2000,
-      bottom: 2100,
-      left: 0,
-      right: 100,
-      width: 100,
-      height: 100,
-      x: 0,
-      y: 2000,
-      toJSON: () => ({}),
-    });
-    expect(
-      observeOneShotReveal(el, onReveal, {
-        rootMargin: "0px 0px -2% 0px",
-      }),
-    ).toBeNull();
-  });
-
-  it("observes below-fold elements and fires one-shot reveal when intersecting", () => {
-    const el = document.createElement("div");
-    vi.spyOn(el, "getBoundingClientRect").mockReturnValue({
-      top: 2000,
-      bottom: 2100,
-      left: 0,
-      right: 100,
-      width: 100,
-      height: 100,
-      x: 0,
-      y: 2000,
-      toJSON: () => ({}),
-    });
-
-    const onReveal = vi.fn();
-    const cleanup = observeOneShotReveal(el, onReveal, {
-      rootMargin: "0px 0px -3% 0px",
-    });
-
-    expect(cleanup).not.toBeNull();
-    expect(observeSpy).toHaveBeenCalledWith(el);
-
-    observerCallback?.([{ target: el, isIntersecting: false, boundingClientRect: new DOMRect(0, 2000, 100, 100) } as unknown as IntersectionObserverEntry], {} as IntersectionObserver);
-    observerCallback?.(
-      [
-        {
-          target: el,
-          isIntersecting: true,
-          boundingClientRect: { top: 400, bottom: 500 } as DOMRectReadOnly,
-        } as unknown as IntersectionObserverEntry,
-      ],
-      {} as IntersectionObserver,
-    );
-
-    expect(onReveal).toHaveBeenCalledTimes(1);
-    expect(unobserveSpy).toHaveBeenCalledWith(el);
-
-    cleanup?.();
   });
 });
 
@@ -321,6 +226,11 @@ describe("SmoothScrollProvider lazy loading and on-demand loop", () => {
     window.__lenis = null;
     Object.defineProperty(window, "innerHeight", {
       value: 800,
+      configurable: true,
+    });
+    // happy-dom may expose the window proxy as an element to Lenis.
+    Object.defineProperty(window, "scrollHeight", {
+      value: 2400,
       configurable: true,
     });
     Object.defineProperty(window, "clientHeight", {
@@ -397,12 +307,9 @@ describe("SmoothScrollProvider lazy loading and on-demand loop", () => {
 
     expect(window.__lenis).toBeNull();
 
-    Object.defineProperty(window, "scrollY", { value: 240, configurable: true });
-    act(() => {
-      window.dispatchEvent(new Event("scroll"));
-    });
-
-    expect(scrollBus.scroll).toBe(240);
+    const scroll = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    scrollToTarget(240, { offset: -16, immediate: true });
+    expect(scroll).toHaveBeenCalledWith({ top: 224, behavior: "auto" });
   });
 
   it("uses native scroll without instantiating Lenis on / when coarse pointer or reduced motion matches", async () => {
@@ -433,13 +340,7 @@ describe("SmoothScrollProvider lazy loading and on-demand loop", () => {
       expect(window.__lenis).toBeTruthy();
     });
 
-    // Drain the initial pathname sync RAF (not the Lenis ticker)
-    const initialCount = rafQueue.length;
-    for (let i = 0; i < initialCount; i++) {
-      const next = rafQueue.shift();
-      next?.cb(16);
-    }
-
+    expect(Number.isFinite(window.__lenis?.limit)).toBe(true);
     // No idle ticker frame should be scheduled at rest
     expect(rafQueue).toHaveLength(0);
 
@@ -460,7 +361,7 @@ describe("SmoothScrollProvider lazy loading and on-demand loop", () => {
     }
 
     expect(rafQueue).toHaveLength(0);
-    expect(scrollBus.velocity).toBe(0);
+    expect(window.__lenis?.isScrolling).toBeFalsy();
 
     // scrollToTarget wakes the loop again
     act(() => {

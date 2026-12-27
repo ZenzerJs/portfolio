@@ -18,11 +18,6 @@ export function ProjectTextRow({ project, techTags }: ProjectTextRowProps) {
     <article
       className={`${projectTheme(project)} editorial-surface focus-ring-container slot-trigger group relative flex flex-col gap-4 overflow-hidden p-5  sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6 sm:py-5`}
     >
-      <span
-        aria-hidden="true"
-        className="card-top-sheen pointer-events-none absolute inset-x-0 top-0 z-20 h-px group-hover:opacity-100 group-focus-within:opacity-100"
-      />
-
       <Link
         href={`/projects/${project.slug}`}
         transitionTypes={["nav-forward"]}

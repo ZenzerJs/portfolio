@@ -59,7 +59,6 @@ export default function ProjectsPage() {
       node: hasVisual ? (
         <ProjectCard
           project={summary}
-          headingAs="h2"
           visual={
             renderProjectVisualSlot(summary, { priority: index < 2 }) ?? (
               <DemoArt slug={summary.slug} />

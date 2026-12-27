@@ -6,14 +6,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BorealAtmosphereProvider } from "@/components/boreal/BorealAtmosphereContext";
 import { Hero } from "@/components/hero/Hero";
-import { HeroWorkBridgeButton } from "@/components/hero/HeroWorkBridgeButton";
-import { CommandPalette } from "@/components/layout/CommandPalette";
 import { CommandPaletteDialog } from "@/components/layout/CommandPaletteDialog";
-import { SidebarNav } from "@/components/layout/SidebarNav";
-import {
-  acquireScrollLock,
-  isScrollLocked,
-} from "@/lib/scrollLock";
+import { acquireScrollLock, isScrollLocked } from "@/lib/scrollLock";
 import {
   getSectionScrollOffset,
   navigateToSection,
@@ -62,24 +56,6 @@ vi.mock("@/components/boreal/SmoothScrollProvider", () => ({
   scrollToTarget: scrollToTargetMock,
   pauseSmoothScroll: pauseSmoothScrollMock,
   resumeSmoothScroll: resumeSmoothScrollMock,
-}));
-
-vi.mock("@/lib/documentLayoutObserver", () => ({
-  subscribeDocumentLayout: () => () => {},
-}));
-
-vi.mock("@/components/boreal/BorealHeroStage", () => ({
-  BorealHeroStage: ({
-    id,
-    children,
-  }: {
-    id?: string;
-    children?: ReactNode;
-  }) => (
-    <section id={id} tabIndex={-1}>
-      {children}
-    </section>
-  ),
 }));
 
 function createSectionLandmark(id: string): HTMLElement {
@@ -177,7 +153,6 @@ describe("Shared scroll lock & accessible section navigation", () => {
       expect(document.body.style.overflow).toBe("clip");
       expect(resumeSmoothScrollMock).toHaveBeenCalledTimes(1);
     });
-
   });
 
   describe("navigateToSection utility", () => {
@@ -233,156 +208,33 @@ describe("Shared scroll lock & accessible section navigation", () => {
   });
 
   describe("Homepage navigation controls", () => {
-    it("desktop SidebarNav jumps to #experience with -16 offset and focuses #experience", () => {
-      const experience = createSectionLandmark("experience");
-      document.body.appendChild(experience);
-
-      act(() => {
-        root.render(
-          <BorealAtmosphereProvider>
-            <SidebarNav />
-          </BorealAtmosphereProvider>,
-        );
+    it("moves mobile focus to Contact from the winter navigation", () => {
+      Object.defineProperty(window, "innerWidth", {
+        value: 375,
+        configurable: true,
       });
-
-      const expLink = container.querySelector<HTMLAnchorElement>(
-        'aside nav a[href="#experience"]',
-      );
-      expect(expLink).not.toBeNull();
-
-      act(() => {
-        expLink!.click();
-      });
-
-      expect(scrollToTargetMock).toHaveBeenCalledWith(experience, {
-        offset: -16,
-        immediate: undefined,
-      });
-      expect(window.location.hash).toBe("#experience");
-      expect(document.activeElement).toBe(experience);
-    });
-
-    it("mobile SidebarNav drawer unlocks scroll and inert synchronously before scrolling to #contact and focusing it", () => {
-      window.innerWidth = 375;
-
-      const shell = document.createElement("div");
-      shell.className = "site-shell";
       const contact = createSectionLandmark("contact");
-      shell.appendChild(contact);
-      document.body.appendChild(shell);
-
-      act(() => {
+      document.body.appendChild(contact);
+      act(() =>
         root.render(
           <BorealAtmosphereProvider>
-            <SidebarNav />
+            <Hero />
           </BorealAtmosphereProvider>,
-        );
-      });
-
-      const menuToggle = container.querySelector<HTMLButtonElement>(
-        'button[aria-label="Open navigation menu"]',
+        ),
       );
-      expect(menuToggle).not.toBeNull();
-
-      act(() => {
-        menuToggle!.click();
-      });
-
-      expect(document.body.style.overflow).toBe("hidden");
-      expect(shell.inert).toBe(true);
-      expect(pauseSmoothScrollMock).toHaveBeenCalledTimes(1);
-
-      let overflowDuringScroll = "";
-      let inertDuringScroll = true;
-      scrollToTargetMock.mockImplementation(() => {
-        overflowDuringScroll = document.body.style.overflow;
-        inertDuringScroll = shell.inert;
-      });
-
-      const mobileContactLink = container.querySelector<HTMLAnchorElement>(
-        '#mobile-menu-panel a[href="#contact"]',
+      act(() =>
+        container
+          .querySelector<HTMLAnchorElement>('.winter-nav a[href="#contact"]')!
+          .click(),
       );
-      expect(mobileContactLink).not.toBeNull();
-
-      act(() => {
-        mobileContactLink!.click();
-      });
-
-      expect(overflowDuringScroll).toBe("");
-      expect(inertDuringScroll).toBe(false);
-      expect(document.body.style.overflow).toBe("");
-      expect(shell.inert).toBe(false);
-      expect(resumeSmoothScrollMock).toHaveBeenCalledTimes(1);
       expect(scrollToTargetMock).toHaveBeenCalledWith(contact, {
         offset: -56,
         immediate: undefined,
       });
-      expect(window.location.hash).toBe("#contact");
       expect(document.activeElement).toBe(contact);
-      expect(container.querySelector("#mobile-menu-panel")).toBeNull();
     });
 
-    it("hands off from a mobile drawer to the keyboard palette, restoring or moving focus correctly", async () => {
-      window.innerWidth = 375;
-      const shell = document.createElement("div");
-      shell.className = "site-shell";
-      const work = createSectionLandmark("work");
-      shell.appendChild(work);
-      document.body.appendChild(shell);
-
-      await act(async () => {
-        root.render(
-          <BorealAtmosphereProvider>
-            <SidebarNav />
-            <CommandPalette />
-          </BorealAtmosphereProvider>,
-        );
-      });
-
-      const launcher = container.querySelector<HTMLButtonElement>(
-        'button[aria-label="Open navigation menu"]',
-      )!;
-      const openPaletteFromDrawer = async (shortcut: { ctrlKey: true } | { metaKey: true }) => {
-        act(() => launcher.click());
-        expect(container.querySelector("#mobile-menu-panel")).not.toBeNull();
-        expect(shell.inert).toBe(true);
-        expect(isScrollLocked()).toBe(true);
-
-        await act(async () => {
-          window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ...shortcut }));
-        });
-        await vi.waitFor(() => {
-          expect(container.querySelector('input[role="combobox"]')).not.toBeNull();
-        });
-        expect(container.querySelector("#mobile-menu-panel")).toBeNull();
-        expect(document.body.style.overflow).toBe("hidden");
-        expect(shell.inert).toBe(true);
-      };
-
-      await openPaletteFromDrawer({ ctrlKey: true });
-      const input = container.querySelector<HTMLInputElement>('input[role="combobox"]')!;
-      act(() => {
-        input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-      });
-      expect(launcher.getAttribute("aria-expanded")).toBe("false");
-      expect(document.activeElement).toBe(launcher);
-      expect(shell.inert).toBe(false);
-      expect(isScrollLocked()).toBe(false);
-
-      await openPaletteFromDrawer({ metaKey: true });
-      act(() => {
-        container.querySelector<HTMLButtonElement>("#cmd-option-section-work")!.click();
-      });
-      expect(isScrollLocked()).toBe(false);
-      expect(shell.inert).toBe(false);
-      expect(scrollToTargetMock).toHaveBeenCalledWith(work, {
-        offset: -56,
-        immediate: undefined,
-      });
-      expect(document.activeElement).toBe(work);
-    });
-
-    it("Hero CTA and HeroWorkBridgeButton scroll to #work and focus #work", () => {
+    it("Hero CTA scrolls to #work and focus #work", () => {
       const work = createSectionLandmark("work");
       document.body.appendChild(work);
 
@@ -390,7 +242,6 @@ describe("Shared scroll lock & accessible section navigation", () => {
         root.render(
           <BorealAtmosphereProvider>
             <Hero />
-            <HeroWorkBridgeButton />
           </BorealAtmosphereProvider>,
         );
       });
@@ -402,24 +253,6 @@ describe("Shared scroll lock & accessible section navigation", () => {
 
       act(() => {
         heroCta!.click();
-      });
-
-      expect(scrollToTargetMock).toHaveBeenCalledWith(work, {
-        offset: -16,
-        immediate: undefined,
-      });
-      expect(document.activeElement).toBe(work);
-
-      // Move focus away and test HeroWorkBridgeButton
-      const bridgeButton = container.querySelector<HTMLButtonElement>("header + button");
-      expect(bridgeButton).not.toBeNull();
-      bridgeButton!.focus();
-      expect(document.activeElement).toBe(bridgeButton);
-
-      scrollToTargetMock.mockClear();
-
-      act(() => {
-        bridgeButton!.click();
       });
 
       expect(scrollToTargetMock).toHaveBeenCalledWith(work, {
@@ -529,22 +362,17 @@ describe("Shared scroll lock & accessible section navigation", () => {
         path.resolve(process.cwd(), "src/app/page.tsx"),
         "utf8",
       );
-      for (const id of ["work", "experience", "skills", "education", "contact"]) {
+      for (const id of [
+        "work",
+        "experience",
+        "skills",
+        "education",
+        "contact",
+      ]) {
         expect(pageSource).toMatch(
           new RegExp(`id="${id}"[\\s\\S]{0,60}tabIndex=\\{-1\\}`),
         );
       }
-
-      const heroStageSource = fs.readFileSync(
-        path.resolve(
-          process.cwd(),
-          "src/components/boreal/BorealHeroStage.tsx",
-        ),
-        "utf8",
-      );
-      expect(heroStageSource).toMatch(
-        /<section[\s\S]{0,80}id=\{id\}[\s\S]{0,40}tabIndex=\{-1\}/,
-      );
     });
   });
 });

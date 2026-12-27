@@ -40,7 +40,10 @@ Jayden Saha’s software engineering portfolio uses Next.js, React, TypeScript a
 - Run `npm run generate:winter` to rebuild the SVG-derived textures, still skies and social artwork from `scripts/winter.mjs`. Commit the output in `public/winter/`. The CSS fallback and Three.js renderer share framing and texture assets.
 - Use the search button or Ctrl/⌘ K for the project palette, snowfall, aurora strength and hearth. System reduced motion uses the still illustration.
 - `public/winter/stack.svg` is the [generated Stacktris board](https://github.com/ZenzerJs/Stacktris/blob/490ec98c59983776bdf9860ab0f2a43e270508d9/output/stack.svg). When updating it, review the SVG, update the integrity hash in `Stack.tsx` and verify the finale timing.
-- Edit `src/content/projects.ts` and keep the five search fields in `src/content/projectSearchIndex.ts` synchronized. The test suite verifies these entries. Study examples live in `src/components/winter/Experiments.tsx` and `Playground.tsx`. `src/content/ripple-equity.json` contains 390 aligned session dates with equal weight, EWMA and random forest equity values from the [published run](https://github.com/ZenzerJs/Ripple/blob/ac5b51bf3a52c7d0db4df6117501c0448c539550/frontend/public/runs/ripple-phase4b-to-6-lab.json).
+- Define each homepage study as a `HomepageProject` in `src/content/projects.ts`. Include its `field`, `question` and `summary`, then reference the same object in `homepageProjects` and `projects`. Keep the demo order in `src/components/winter/demos.ts` in sync.
+- Add an optional `caseStudy` slug to the corresponding experience in `src/data/portfolio.ts` to link a job to a project.
+- Run `npm run generate:tech-sprite` to refresh the technology icons from the development dependency `simple-icons`.
+- When editing the catalog, keep the five search fields in `src/content/projectSearchIndex.ts` synchronized. The test suite verifies these entries. Study examples live in `src/components/winter/Experiments.tsx` and `Playground.tsx`. `src/content/ripple-equity.json` contains 390 aligned session dates with equal weight, EWMA and random forest equity values from the [published run](https://github.com/ZenzerJs/Ripple/blob/ac5b51bf3a52c7d0db4df6117501c0448c539550/frontend/public/runs/ripple-phase4b-to-6-lab.json).
 - Run `node scripts/review-github.mjs` for candidate public projects and upstream contributions. The weekly workflow writes a review summary. Update `src/content/upstream.json` after reviewing new merges. No live GitHub requests are needed to load the website.
 
 ## Key Capabilities
@@ -68,7 +71,7 @@ flowchart LR
 | Layer | Technology |
 | :--- | :--- |
 | Framework | Next.js 16 (`App Router`, Server Components, `next/og`) |
-| UI & Styling | React 19, Tailwind CSS v4 (`@tailwindcss/postcss`), `lucide-react`, `simple-icons` |
+| UI & Styling | React 19, Tailwind CSS v4 (`@tailwindcss/postcss`), `lucide-react` |
 | Typography | Newsreader, Manrope and JetBrains Mono |
 | Motion & Graphics | Three.js, WebGL2 shaders, SVG, CSS animations and Lenis |
 | Testing & Quality | Vitest, TypeScript 5 (`tsc --noEmit`), ESLint 9 (`eslint-config-next`) |
@@ -130,9 +133,9 @@ portfolio/
 │   │   ├── page.tsx           # Portfolio homepage
 │   │   ├── robots.ts          # Dynamic robots.txt
 │   │   └── sitemap.ts         # Dynamic XML sitemap
-│   ├── components/            # Modular React components (boreal, case-studies, education, experience, hero, layout, ui)
+│   ├── components/            # Modular React components (boreal, case-studies, hero, layout, ui, winter)
 │   ├── content/               # Project metadata & case study entries (projects.ts)
-│   ├── data/                  # Profile, experience, skills & coursework data
+│   ├── data/                  # Profile, experience, education & coursework data
 │   └── lib/                   # Site configuration and URL helpers
 ├── next.config.ts             # Next.js config & security headers
 ├── vercel.json                # Vercel asset cache rules

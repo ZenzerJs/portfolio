@@ -246,6 +246,11 @@ describe("Winter portfolio", () => {
         const png = readFileSync(path);
         return [png.readUInt32BE(16), png.readUInt32BE(20)];
       };
+      const workspace = file.replace("/interfaces/", "/workspaces/");
+      expect(dimensions(workspace)).toEqual([1440, 960]);
+      expect(dimensions(workspace.replace(".png", "-mobile.png"))).toEqual([
+        780, 1560,
+      ]);
       expect(dimensions(file)).toEqual([1440, 960]);
       expect(dimensions(file.replace(".png", "-mobile.png"))).toEqual([
         780, 1560,

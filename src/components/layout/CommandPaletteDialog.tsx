@@ -32,7 +32,7 @@ import {
   AURORA_PRESET_STRENGTH,
   type AuroraIntensity,
 } from "@/components/boreal/types";
-import { applyInertToElements } from "@/components/layout/sidebarNavLogic";
+import { applyInertToElements } from "@/lib/inert";
 import { LiveStatusRegion } from "@/components/ui/LiveStatusRegion";
 import { commandPaletteProjects } from "@/content/projectSearchIndex";
 import { links, navSections, profile } from "@/data/portfolio";

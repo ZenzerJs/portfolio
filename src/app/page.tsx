@@ -27,28 +27,6 @@ const structuredData = {
   sameAs: [links.github, links.linkedin],
 };
 
-const stories = {
-  resumeforge: [
-    "Local-first editor",
-    "Can a résumé editor defend its edits?",
-    "ResumeForge checks résumé edits against the original notes. Main CI passes 1,374 unit, 18 PostgreSQL integration, and 10 browser tests. See what happens when you add an unsupported claim.",
-  ],
-  "ai-lab": [
-    "Agent evaluation",
-    "When is a plan worth the extra tokens?",
-    "I ran each coding task with and without a structured workflow across 1,008 recorded runs, 41 tasks, and 9 models. Both approaches passed here, but the cheaper one varied by task.",
-  ],
-  ripple: [
-    "Financial ML",
-    "Does a better forecast pay off?",
-    "Drag through a four-ETF replay with trading costs included. Equal weighting finished ahead of my supervised models in this exploratory test on previously studied data.",
-  ],
-  "open-math-lab": [
-    "Combinatorics",
-    "How few vertices can touch every edge?",
-    "Each oval represents an edge containing nine vertices. Try covering both edges with a single point. This small example illustrates one of the problems I study with written proofs and Lean 4.",
-  ],
-} as const;
 export default function HomePage() {
   const education = educationEntries[0];
   return (
@@ -75,9 +53,19 @@ export default function HomePage() {
           </div>
           <DemoNavigator>
             {getHomepageProjects().map(
-              ({ slug, image, title, repoUrl, liveUrl }, index) => {
-                const [field, question, summary] =
-                  stories[slug as keyof typeof stories];
+              (
+                {
+                  slug,
+                  image,
+                  title,
+                  repoUrl,
+                  liveUrl,
+                  field,
+                  question,
+                  summary,
+                },
+                index,
+              ) => {
                 return (
                   <article className={"story vista-" + slug} key={slug}>
                     <Valley index={index} />
@@ -183,21 +171,17 @@ export default function HomePage() {
             </h2>
           </div>
           <div>
-            {experiences.map((job, i) => (
+            {experiences.map((job) => (
               <div className="entry" key={job.company}>
                 <div>
                   <small>{job.period}</small>
                   <strong>{job.company}</strong>
                   <p>{job.role}</p>
-                  <p>
-                    {i === 0
-                      ? "I replaced spreadsheets tracking 1,000+ clinical software licenses with an internal portal and an on-premises assistant."
-                      : job.description}
-                  </p>
-                  {i === 0 && (
+                  <p>{job.description}</p>
+                  {job.caseStudy && (
                     <Link
                       className="journal-link"
-                      href="/projects/clinical-license-tracker"
+                      href={`/projects/${job.caseStudy}`}
                     >
                       Read the case study <ArrowRight size={17} />
                     </Link>

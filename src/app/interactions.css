@@ -61,9 +61,6 @@
   transform: none !important;
   transition: none;
 }
-.archive .card-top-sheen {
-  display: none;
-}
 .archive .card-media-zoom {
   transition-duration: 200ms;
 }

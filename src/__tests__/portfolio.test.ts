@@ -68,12 +68,28 @@ describe("portfolio data and metadata integrity", () => {
     }
   });
 
+  it("keeps homepage copy on the corresponding catalog entry", () => {
+    for (const item of getHomepageProjects()) {
+      expect(projects.find((project) => project.slug === item.slug)).toBe(item);
+      for (const copy of [item.field, item.question, item.summary])
+        expect(copy.trim()).not.toBe("");
+    }
+    expect(
+      getHomepageProjects().find((p) => p.slug === "ripple")?.question,
+    ).toMatch(/volatility forecast/i);
+  });
+
   it("records Trillium Health Partners with completed dates (no stale Present)", () => {
     const thp = experiences.find((entry) =>
       entry.company.toLowerCase().includes("trillium health partners"),
     );
 
-    expect(thp).toBeDefined();
+    expect(thp?.caseStudy).toBe("clinical-license-tracker");
+    expect(thp?.description).toContain("1,000+");
+    for (const job of experiences) {
+      if (job.caseStudy)
+        expect(projects.some((p) => p.slug === job.caseStudy)).toBe(true);
+    }
     expect(thp?.period).not.toMatch(/present/i);
   });
 
