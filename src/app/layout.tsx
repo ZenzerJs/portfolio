@@ -2,13 +2,12 @@ import type { Metadata } from "next";
 import { JetBrains_Mono, Manrope, Syne } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { siteConfig } from "@/lib/site";
-import { ScrollProgress } from "@/components/ui/ScrollProgress";
 import { SmoothScrollProvider } from "@/components/boreal/SmoothScrollProvider";
 import { BorealAtmosphereProvider } from "@/components/boreal/BorealAtmosphereContext";
-import { BorealBackdropCanvas } from "@/components/boreal/BorealBackdropCanvas";
 import { PageTransitionShell } from "@/components/boreal/PageTransitionShell";
 import { CommandPalette } from "@/components/layout/CommandPalette";
 import "./globals.css";
+import "./winter.css";
 
 const syne = Syne({
   subsets: ["latin"],
@@ -83,8 +82,6 @@ export default function RootLayout({
         </a>
         <SmoothScrollProvider>
           <BorealAtmosphereProvider>
-            <BorealBackdropCanvas />
-            <ScrollProgress />
             <PageTransitionShell>{children}</PageTransitionShell>
             <CommandPalette />
           </BorealAtmosphereProvider>

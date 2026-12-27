@@ -11,12 +11,15 @@ const filters: { value: Filter; label: string }[] = [
   { value: "AI Systems", label: "AI Systems" },
   { value: "Full-Stack", label: "Full-Stack" },
   { value: "Spatial & ML", label: "Spatial & ML" },
+  { value: "Research", label: "Research" },
+  { value: "Developer Tools", label: "Developer Tools" },
   { value: "Coursework", label: "Coursework" },
 ];
 
 export interface ProjectFilterItem {
   slug: string;
   domain: ProjectDomain;
+  searchText?: string;
   hasVisual: boolean;
   node: ReactNode;
 }
@@ -26,18 +29,28 @@ interface ProjectsFilterProps {
 }
 
 export function ProjectsFilter({ items }: ProjectsFilterProps) {
+  const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [statusAnnouncement, setStatusAnnouncement] = useState<{
     message: string;
     key: number;
   }>({ message: "", key: 0 });
 
-  const handleSelectFilter = (nextFilter: Filter) => {
+  const matches = items.filter((item) =>
+    query
+      .toLowerCase()
+      .trim()
+      .split(/\s+/)
+      .every((term) =>
+        (item.searchText ?? item.slug).toLowerCase().includes(term),
+      ),
+  );
+  const handleSelectFilter = (nextFilter: Filter, source = matches) => {
     setFilter(nextFilter);
     const nextCount =
       nextFilter === "all"
-        ? items.length
-        : items.filter((item) => item.domain === nextFilter).length;
+        ? source.length
+        : source.filter((item) => item.domain === nextFilter).length;
     const activeLabel =
       filters.find((entry) => entry.value === nextFilter)?.label ?? "All";
 
@@ -57,15 +70,32 @@ export function ProjectsFilter({ items }: ProjectsFilterProps) {
   };
 
   const filtered =
-    filter === "all" ? items : items.filter((item) => item.domain === filter);
+    filter === "all"
+      ? matches
+      : matches.filter((item) => item.domain === filter);
   const visualItems = filtered.filter((item) => item.hasVisual);
   const textOnlyItems = filtered.filter((item) => !item.hasVisual);
   const showDivider = visualItems.length > 0 && textOnlyItems.length > 0;
 
   return (
     <>
+      <input
+        className="archive-search"
+        type="search"
+        aria-label="Search projects"
+        placeholder="Search by project, technology or topic"
+        value={query}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          if (!e.target.value) handleSelectFilter(filter, items);
+        }}
+      />
       <LiveStatusRegion
-        message={statusAnnouncement.message}
+        message={
+          query
+            ? filtered.length + " matching projects"
+            : statusAnnouncement.message
+        }
         announcementKey={statusAnnouncement.key}
       />
       <div
@@ -77,8 +107,8 @@ export function ProjectsFilter({ items }: ProjectsFilterProps) {
           const isActive = filter === value;
           const count =
             value === "all"
-              ? items.length
-              : items.filter((item) => item.domain === value).length;
+              ? matches.length
+              : matches.filter((item) => item.domain === value).length;
 
           return (
             <button
@@ -115,7 +145,7 @@ export function ProjectsFilter({ items }: ProjectsFilterProps) {
             <div>
               {showDivider ? (
                 <div className="mb-5 flex items-center gap-4">
-                  <span className="shrink-0 font-mono text-[13px] font-medium uppercase tracking-[0.08em] text-muted">
+                  <span className="font-mono text-[13px] font-medium uppercase tracking-[0.08em] text-muted">
                     Additional Projects &amp; Coursework
                   </span>
                   <span
@@ -140,7 +170,10 @@ export function ProjectsFilter({ items }: ProjectsFilterProps) {
           </p>
           <button
             type="button"
-            onClick={() => handleSelectFilter("all")}
+            onClick={() => {
+              setQuery("");
+              handleSelectFilter("all", items);
+            }}
             className="btn-secondary mt-4"
           >
             Reset filter

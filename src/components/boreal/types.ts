@@ -18,6 +18,8 @@ export function getAuroraPreset(strength: number): AuroraIntensity {
 }
 
 export const PROJECT_AURORA_TINTS: Record<string, RgbColor> = {
+  "open-math-lab": [205, 192, 255],
+  "note-creator": [142, 224, 225],
   "clinical-license-tracker": [52, 211, 153],
   resumeforge: [245, 158, 11],
   "stock-analyst-agent": [56, 189, 248],

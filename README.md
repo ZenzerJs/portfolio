@@ -13,9 +13,7 @@
 
 **[Open live project](https://jaydens-dev-portfolio.vercel.app/)**
 
-<img src="docs/images/screenshot.jpg" alt="Jayden Saha — Personal Engineering Portfolio interface" width="900" />
-
-<sub>Live portfolio homepage after the hero and typography finished rendering.</sub>
+<img src="public/winter/share.jpg" alt="The illustrated cabin under the northern lights" width="900" />
 
 </div>
 
@@ -35,15 +33,19 @@
 
 ## Overview
 
-Personal software engineering and AI systems portfolio built with **Next.js 16 (App Router)**, **React 19**, **TypeScript 5**, **Tailwind CSS v4**, **GSAP / ScrollTrigger**, **Lenis**, and **Vitest**. Designed around a Boreal Glassmorphism atmosphere with a live WebGL Aurora Veil & snow canvas, interactive parallax cabin horizon, filterable project archive, and deep-dive engineering case studies.
+Jayden Saha’s software engineering portfolio uses Next.js, React, TypeScript and Three.js. The homepage pairs a winter landscape with four interactive studies drawn from ResumeForge, Ai-Lab, Ripple and Open Math Lab.
 
----
+## Winter scene and project data
+
+- Run `npm run generate:winter` to rebuild the SVG-derived textures, still skies and social artwork from `scripts/winter.mjs`. Commit the output in `public/winter/`. The CSS fallback and Three.js renderer share framing and texture assets.
+- Use the search button or Ctrl/⌘ K for the project palette, snowfall, aurora strength and hearth. System reduced motion uses the still illustration.
+- Edit `src/content/projects.ts` and keep the five search fields in `src/content/projectSearchIndex.ts` synchronized. The test suite verifies these entries. Study examples live in `src/components/winter/Experiments.tsx`.
+- Run `node scripts/review-github.mjs` for candidate public projects and upstream contributions. The weekly workflow writes a review summary. Update `src/content/upstream.json` after reviewing new merges. No live GitHub requests are needed to load the website.
 
 ## Key Capabilities
 
-- **Boreal Frost Atmosphere**: Single-rail icon navigation with an aurora-intensity slider (`SidebarNav`), WebGL Aurora Veil & snow canvas with blizzard-to-airy-snow scroll progression (`BorealBackdropCanvas.tsx`), and a 5-plane parallax Nordic cabin (`CabinHorizonSvg.tsx`).
-- **Project Archive & Case Studies**: Flagship project showcase with captured screenshots and blueprint pipelines (`ProjectVisual`), filterable archive at `/projects`, and deep-dive pages at `/projects/[slug]` with sandboxed interactive demo embeds (`DemoModule`) and previous/next project navigation.
-- **Experience & Education Timeline**: Scrubbed Experience timeline spine (`ExperienceList.tsx`), coursework showcase (`EducationSection.tsx`), and copyable contact actions.
+- **Interactive studies** include an evidence check with synthetic text, paired coding-agent runs, exploratory replay results and a selectable hypergraph.
+- **Project archive** supports keyword search, domain filters and deep links to individual case studies.
 - **Automated SEO & Metadata**: Dynamic `src/app/icon.tsx`, `src/app/opengraph-image.tsx`, `src/app/sitemap.ts`, `src/app/robots.ts`, and escaped JSON-LD structured data.
 - **Security & Caching**: `Strict-Transport-Security`, `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, and `Permissions-Policy` configured in both `vercel.json` and `next.config.ts`, with `Cache-Control: public, max-age=0, must-revalidate` on PDF assets such as `/resume.pdf`.
 
@@ -54,7 +56,7 @@ Personal software engineering and AI systems portfolio built with **Next.js 16 (
 ```mermaid
 flowchart LR
     N0["Structured content (projects.ts, portfolio.ts, courses.ts)"] --> N1["Next.js 16 App Router"]
-    N1 --> N2["Boreal Atmosphere (WebGL Aurora + GSAP + Lenis)"]
+    N1 --> N2["Three.js aurora, SVG scenery and native controls"]
     N2 --> N3["Homepage, /projects Archive & /projects/[slug] Case Studies"]
 ```
 
@@ -66,7 +68,7 @@ flowchart LR
 | :--- | :--- |
 | Framework | Next.js 16 (`App Router`, Server Components, `next/og`) |
 | UI & Styling | React 19, Tailwind CSS v4 (`@tailwindcss/postcss`), `lucide-react`, `simple-icons` |
-| Typography | Syne, Manrope, JetBrains Mono (`next/font/google`) |
+| Typography | Georgia, system sans, Manrope, Syne and JetBrains Mono |
 | Motion & Graphics | GSAP + ScrollTrigger, Lenis, WebGL Aurora Veil & Snow Canvas |
 | Testing & Quality | Vitest, TypeScript 5 (`tsc --noEmit`), ESLint 9 (`eslint-config-next`) |
 | Deployment | Vercel (`vercel.json` + `next.config.ts` security headers) |
@@ -120,7 +122,7 @@ portfolio/
 │   ├── app/                   # Next.js 16 App Router pages & metadata routes
 │   │   ├── projects/          # Archive (/projects) and case studies (/projects/[slug])
 │   │   ├── globals.css        # Tailwind v4 tokens & component styles
-│   │   ├── icon.tsx           # Dynamic 32x32 PNG favicon
+│   │   ├── icon.tsx           # Dynamic 64x64 PNG favicon
 │   │   ├── layout.tsx         # Root shell & Syne / Manrope / JetBrains Mono fonts
 │   │   ├── not-found.tsx      # 404 route
 │   │   ├── opengraph-image.tsx# Dynamic 1200x630 Open Graph card

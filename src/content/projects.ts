@@ -3,6 +3,8 @@ import { laurierCourses } from "@/data/courses";
 export type ProjectDomain =
   | "AI Systems"
   | "Full-Stack"
+  | "Research"
+  | "Developer Tools"
   | "Spatial & ML"
   | "Coursework";
 export type ProjectCategory = "featured" | "coursework";
@@ -66,17 +68,65 @@ export function toProjectCardSummary(project: Project): ProjectCardSummary {
   };
 }
 
-export const HOMEPAGE_SLUGS = [
-  "clinical-license-tracker",
-  "resumeforge",
-  "ripple",
-  "ai-lab",
-  "stock-analyst-agent",
-  "arcane-hand-casting",
-  "wc26-travel-mapper",
-] as const;
+export const HOMEPAGE_SLUGS = ["resumeforge","ai-lab","ripple","open-math-lab"] as const;
 
 export const projects: Project[] = [
+{
+  "slug": "open-math-lab",
+  "title": "Open Math Lab",
+  "metric": "3 combinatorics studies",
+  "domain": "Research",
+  "tags": [
+    "Lean 4",
+    "Combinatorics",
+    "LaTeX"
+  ],
+  "repoUrl": "https://github.com/ZenzerJs/math",
+  "oneLiner": "A collection of combinatorics proofs with readable explanations, Lean formalizations and independent checks.",
+  "overview": "I use AI-assisted exploration to investigate combinatorics problems, then separate each argument into a readable proof, a machine-checked statement and a record of what was verified. The collection covers the Caro–Yuster component problem, Shan’s transversal problem at uniformity nine and thirteen-color spanning trees.",
+  "architectureMoat": "Each argument is paired with a proof map or readable source and a verification record.",
+  "highlights": [
+    "Shan’s problem asks how few vertices can meet every edge of a hypergraph.",
+    "The Caro–Yuster study examines how a component count changes as the graph grows.",
+    "The spanning-tree study treats thirteen available edge colors."
+  ],
+  "whatIBuilt": [
+    "Lean 4 formalizations and reproducible statement checks.",
+    "Proof guides, source references and independent verification records."
+  ],
+  "category": "featured",
+  "status": "shipped",
+  "year": "2026",
+  "stackSummary": "Lean 4 · Combinatorics · LaTeX"
+},
+{
+  "slug": "note-creator",
+  "title": "NoteCreator",
+  "metric": "Lecture notes to PDF",
+  "domain": "Developer Tools",
+  "tags": [
+    "Python",
+    "Typst",
+    "Docker",
+    "Anki"
+  ],
+  "repoUrl": "https://github.com/ZenzerJs/Note-Creator",
+  "oneLiner": "A local workflow that turns handwritten lectures into typeset study guides and flashcards.",
+  "overview": "I wanted to review the same lecture on a tablet, on paper and in Anki. NoteCreator separates the content from the layout so a single set of notes can become a reference guide and a workbook with room for handwritten answers.",
+  "architectureMoat": "Python renders diagrams separately from the Typst page layout.",
+  "highlights": [
+    "Landscape and portrait layouts for stylus and print use.",
+    "Practice questions and an Anki export for spaced repetition."
+  ],
+  "whatIBuilt": [
+    "A local Python and Typst pipeline for study guides.",
+    "A separate rendering step for high-resolution mathematical diagrams."
+  ],
+  "category": "featured",
+  "status": "shipped",
+  "year": "2026",
+  "stackSummary": "Python · Typst · Docker · Anki"
+},
   {
     slug: "clinical-license-tracker",
     title: "Clinical License Tracker",
@@ -478,7 +528,7 @@ export const projects: Project[] = [
     overview:
       "Stacktris is a zero-dependency Python CLI tool that compiles custom developer skill definitions into animated Tetris-style SVG boards for GitHub profile READMEs. It computes deterministic grid placements and keyframe drop timings with configurable color palettes to output self-contained SVG assets.",
     category: "featured",
-    domain: "Full-Stack",
+    domain: "Developer Tools",
     status: "shipped",
     year: "2026",
     metric: "Python CLI · SVG Boards",

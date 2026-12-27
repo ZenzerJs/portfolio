@@ -22,8 +22,8 @@ export const profile = {
   shortRole: "CS Student · Full-Stack & AI Systems",
   role: "Computer Science Student @ Wilfrid Laurier University · Full-Stack & AI Systems",
   location: "Waterloo / GTA, ON",
-  shortAvailability: "Open · Summer 2027",
-  availability: "Open to Summer 2027 SWE, Data & Finance Internships",
+  shortAvailability: "Open · 2027",
+  availability: "Open to 2027 SWE, Data & Finance Internships",
   tagline:
     "Building local-first AI tools, multi-agent research systems, and full-stack web apps.",
   intro:
@@ -47,7 +47,8 @@ export const navSections = [
   { id: "top", label: "Overview" },
   { id: "work", label: "Work" },
   { id: "experience", label: "Experience" },
-  { id: "skills", label: "Skills" },
+  { id: "skills", label: "Skills & experiments" },
+  { id: "open-source", label: "Open source" },
   { id: "education", label: "Education" },
   { id: "contact", label: "Contact" },
 ] as const;
@@ -115,7 +116,7 @@ export const educationEntries = [
     highlights: [
       "Second-year Honours Computer Science student (started September 2025), planning a Mathematics Minor and Big Data Systems concentration (not yet formally declared).",
       "Completed core coursework in Python programming (CP104), data structures & algorithms (CP164), relational databases & SQL (CP363), linear algebra (MA122), and calculus (MA103).",
-      "Currently completing Java object-oriented programming (CP213) while preparing for Summer 2027 co-op terms.",
+      "Currently completing Java object-oriented programming (CP213) while preparing for 2027 co-op terms.",
       "Participant in the University of Waterloo Euclid Mathematics Contest.",
     ],
     coursework: [

@@ -12,7 +12,7 @@ import {
   type ProjectFilterItem,
 } from "@/components/ProjectsFilter";
 import { Footer } from "@/components/layout/Footer";
-import { SidebarNav } from "@/components/layout/SidebarNav";
+import { Navigation } from "@/components/winter/Navigation";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { siteConfig } from "@/lib/site";
 
@@ -44,6 +44,7 @@ export default function ProjectsPage() {
 
     return {
       slug: summary.slug,
+      searchText: [summary.title, summary.oneLiner, summary.domain, ...summary.tags].join(" "),
       domain: summary.domain,
       hasVisual,
       node: hasVisual ? (
@@ -66,7 +67,7 @@ export default function ProjectsPage() {
 
   return (
     <div className="site-page">
-      <SidebarNav />
+      <Navigation />
 
       <div className="site-shell">
         <ViewTransition
@@ -87,7 +88,7 @@ export default function ProjectsPage() {
               <SectionHeader
                 as="h1"
                 title="Projects"
-                subtitle="Complete index of shipped systems, active research, and computer science coursework."
+                subtitle="Explore my software, research and computer science coursework."
               />
               <ProjectsFilter items={filterItems} />
             </div>

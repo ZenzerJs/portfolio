@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, FolderOpen } from "lucide-react";
 import { Footer } from "@/components/layout/Footer";
-import { SidebarNav } from "@/components/layout/SidebarNav";
+import { Navigation } from "@/components/winter/Navigation";
 
 export const metadata: Metadata = {
   title: "Page not found",
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default function NotFound() {
   return (
     <div className="site-page">
-      <SidebarNav />
+      <Navigation />
 
       <div className="site-shell">
         <main

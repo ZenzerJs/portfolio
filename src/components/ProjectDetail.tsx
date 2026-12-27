@@ -1,10 +1,11 @@
+import { Proof } from "@/components/winter/Experiments";
 import { ViewTransition } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ExternalLink, Github } from "lucide-react";
 import { getAdjacentProjects, type Project } from "@/content/projects";
 import { ProjectVisual } from "@/components/ProjectVisual";
 import { Footer } from "@/components/layout/Footer";
-import { SidebarNav } from "@/components/layout/SidebarNav";
+import { Navigation } from "@/components/winter/Navigation";
 import { ProjectAtmosphereSync } from "@/components/boreal/ProjectAtmosphereSync";
 import { ProjectReadmePlate } from "@/components/case-studies/ProjectReadmePlate";
 import { ProjectShowcaseStage } from "@/components/case-studies/ProjectShowcaseStage";
@@ -25,7 +26,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
   return (
     <div className="site-page">
       <ProjectAtmosphereSync slug={project.slug} />
-      <SidebarNav />
+      <Navigation />
 
       <div className="site-shell">
         <ViewTransition
@@ -164,6 +165,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
                     <ProjectShowcaseStage project={project} />
                   ) : null}
 
+                  {project.slug==="open-math-lab"&&<div className="experiment open-math-lab"><Proof/></div>}
                   <ProjectReadmePlate project={project} />
 
                   {hasDiagramPlate ? (

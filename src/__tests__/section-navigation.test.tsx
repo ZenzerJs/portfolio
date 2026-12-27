@@ -396,7 +396,7 @@ describe("Shared scroll lock & accessible section navigation", () => {
       });
 
       const heroCta = container.querySelector<HTMLAnchorElement>(
-        'a[href="#work"]',
+        '.winter-actions a[href="#work"]',
       );
       expect(heroCta).not.toBeNull();
 
@@ -411,7 +411,7 @@ describe("Shared scroll lock & accessible section navigation", () => {
       expect(document.activeElement).toBe(work);
 
       // Move focus away and test HeroWorkBridgeButton
-      const bridgeButton = container.querySelector<HTMLButtonElement>("button");
+      const bridgeButton = container.querySelector<HTMLButtonElement>("header + button");
       expect(bridgeButton).not.toBeNull();
       bridgeButton!.focus();
       expect(document.activeElement).toBe(bridgeButton);
