@@ -1,5 +1,6 @@
 "use client";
 
+import { Search, SlidersHorizontal } from "lucide-react";
 import { Fragment, useState, type ReactNode } from "react";
 import { LiveStatusRegion } from "@/components/ui/LiveStatusRegion";
 import type { ProjectDomain } from "@/content/projects";
@@ -77,60 +78,83 @@ export function ProjectsFilter({ items }: ProjectsFilterProps) {
   const textOnlyItems = filtered.filter((item) => !item.hasVisual);
   const showDivider = visualItems.length > 0 && textOnlyItems.length > 0;
 
+  const counts = filters.map(({ value, label }) => ({
+    value,
+    label,
+    count:
+      value === "all"
+        ? matches.length
+        : matches.filter((item) => item.domain === value).length,
+  }));
   return (
     <>
-      <input
-        className="archive-search"
-        type="search"
-        aria-label="Search projects"
-        placeholder="Search by project, technology or topic"
-        value={query}
-        onChange={(e) => {
-          setQuery(e.target.value);
-          if (!e.target.value) handleSelectFilter(filter, items);
-        }}
-      />
-      <LiveStatusRegion
-        message={
-          query
-            ? filtered.length + " matching projects"
-            : statusAnnouncement.message
-        }
-        announcementKey={statusAnnouncement.key}
-      />
-      <div
-        className="mb-8 flex flex-wrap gap-2"
-        role="group"
-        aria-label="Filter projects by domain"
-      >
-        {filters.map(({ value, label }) => {
-          const isActive = filter === value;
-          const count =
-            value === "all"
-              ? matches.length
-              : matches.filter((item) => item.domain === value).length;
-
-          return (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={isActive}
-              onClick={() => handleSelectFilter(value)}
-              className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-all duration-200 ${
-                isActive
-                  ? "border-accent/45 bg-accent/15 text-accent shadow-[inset_0_1px_0_rgba(94,234,212,0.22)]"
-                  : "border-white/10 bg-[#0c1322]/78 text-muted hover:border-white/20 hover:bg-[#131e36]/88 hover:text-foreground"
-              }`}
+      <div className="archive-tools">
+        <label className="search-field">
+          <Search size={20} aria-hidden="true" />
+          <input
+            className="archive-search"
+            type="search"
+            aria-label="Search projects"
+            placeholder="Search projects or tools"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              if (!e.target.value) handleSelectFilter(filter, items);
+            }}
+          />
+        </label>
+        <div className="archive-mobile">
+          <label>
+            <SlidersHorizontal size={16} aria-hidden="true" />
+            <select
+              aria-label="Filter projects by domain"
+              value={filter}
+              onChange={(event) =>
+                handleSelectFilter(event.target.value as Filter)
+              }
             >
-              <span>{label}</span>
-              <span className="font-mono text-[13px] tabular-nums opacity-80">
-                {count}
-              </span>
-            </button>
-          );
-        })}
+              {counts.map(({ value, label, count }) => (
+                <option key={value} value={value}>
+                  {value === "all" ? "All domains" : label} ({count})
+                </option>
+              ))}
+            </select>
+          </label>
+          <span>
+            {filtered.length} {filtered.length === 1 ? "result" : "results"}
+          </span>
+        </div>
+        <LiveStatusRegion
+          message={
+            query
+              ? filtered.length + " matching projects"
+              : statusAnnouncement.message
+          }
+          announcementKey={statusAnnouncement.key}
+        />
+        <div
+          className="archive-domains"
+          role="group"
+          aria-label="Filter projects by domain"
+        >
+          {counts.map(({ value, label, count }) => {
+            const isActive = filter === value;
+            return (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={isActive}
+                onClick={() => handleSelectFilter(value)}
+              >
+                <span>{label}</span>
+                <span className="font-mono text-[13px] tabular-nums opacity-80">
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
-
       {filtered.length > 0 ? (
         <div className="space-y-12">
           {visualItems.length > 0 ? (
@@ -146,7 +170,7 @@ export function ProjectsFilter({ items }: ProjectsFilterProps) {
               {showDivider ? (
                 <div className="mb-5 flex items-center gap-4">
                   <span className="font-mono text-[13px] font-medium uppercase tracking-[0.08em] text-muted">
-                    Additional Projects &amp; Coursework
+                    More projects &amp; coursework
                   </span>
                   <span
                     aria-hidden="true"

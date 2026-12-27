@@ -168,6 +168,25 @@ describe("Winter portfolio", () => {
       upstream.length,
     );
   });
+  it("pairs each live interface with a high-resolution phone capture", () => {
+    const previews = getHomepageProjects().filter((p) => p.image);
+    expect(previews.map((p) => p.slug)).toEqual([
+      "resumeforge",
+      "ai-lab",
+      "ripple",
+    ]);
+    for (const { image } of previews) {
+      const file = "public" + image;
+      const dimensions = (path: string) => {
+        const png = readFileSync(path);
+        return [png.readUInt32BE(16), png.readUInt32BE(20)];
+      };
+      expect(dimensions(file)).toEqual([1440, 960]);
+      expect(dimensions(file.replace(".png", "-mobile.png"))).toEqual([
+        780, 1560,
+      ]);
+    }
+  });
   it("keeps portrait artwork small", () => {
     const bytes = [
       "portrait",

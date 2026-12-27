@@ -176,6 +176,14 @@
   border: 1px solid #fff4;
   border-radius: 12px;
 }
+.screenshot {
+  cursor: zoom-in;
+}
+@media (max-width: 600px) {
+  .screenshot {
+    width: min(100%, 280px, 33svh);
+  }
+}
 .preview-link,
 .instrument-top button,
 .paper-top button,

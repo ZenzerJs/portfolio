@@ -339,10 +339,10 @@ export function Playground({
         <div key={slug} className={"side-scene " + slug}>
           <Demo />
         </div>
-        <div className="side-copy">
-          <strong>{title}</strong>
-          <p>{copy}</p>
-          {!only && (
+        {!only && (
+          <div className="side-copy">
+            <strong>{title}</strong>
+            <p>{copy}</p>
             <div className="journal-links">
               <Link href={"/projects/" + slug}>
                 Case study <ArrowRight size={16} />
@@ -353,8 +353,8 @@ export function Playground({
                 </a>
               )}
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </div>
   );

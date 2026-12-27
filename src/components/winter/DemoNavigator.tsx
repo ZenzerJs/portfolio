@@ -11,88 +11,15 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
-import {
-  Blocks,
-  ChartNoAxesCombined,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  FilePenLine,
-  Gauge,
-  Map,
-  NotebookPen,
-  Orbit,
-  Plane,
-  WandSparkles,
-  X,
-} from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Map, X } from "lucide-react";
 import { navigateToSection } from "@/lib/sectionNavigation";
 import { acquireScrollLock } from "@/lib/scrollLock";
 import { useBorealAtmosphereState } from "@/components/boreal/BorealAtmosphereContext";
 import "./navigator.css";
 
-const studies = [
-  {
-    slug: "resumeforge",
-    title: "ResumeForge",
-    action: "Check a résumé claim",
-    icon: FilePenLine,
-    color: "#ffca92",
-  },
-  {
-    slug: "ai-lab",
-    title: "Ai-Lab",
-    action: "Compare two agent runs",
-    icon: Gauge,
-    color: "#d7b6ff",
-  },
-  {
-    slug: "ripple",
-    title: "Ripple",
-    action: "Explore a market replay",
-    icon: ChartNoAxesCombined,
-    color: "#86ddff",
-  },
-  {
-    slug: "open-math-lab",
-    title: "Open Math Lab",
-    action: "Solve a graph puzzle",
-    icon: Orbit,
-    color: "#98ffdb",
-  },
-];
+import { demos, sideDemos, studies } from "./demos";
+export { demos, sideDemos };
 
-export const sideDemos = [
-  {
-    slug: "arcane-hand-casting",
-    title: "Arcane Handcasting",
-    action: "Cast a spell",
-    icon: WandSparkles,
-    color: "#ffaf88",
-  },
-  {
-    slug: "note-creator",
-    title: "NoteCreator",
-    action: "Flip study cards",
-    icon: NotebookPen,
-    color: "#bbcaff",
-  },
-  {
-    slug: "stacktris",
-    title: "Stacktris",
-    action: "Watch the blocks fall",
-    icon: Blocks,
-    color: "#ffdc84",
-  },
-  {
-    slug: "wc26-travel-mapper",
-    title: "WC26 Travel Mapper",
-    action: "Map a trip between cities",
-    icon: Plane,
-    color: "#79ebd2",
-  },
-];
-export const demos = [...studies, ...sideDemos];
 export const SideSelection = createContext<{
   index: number;
   choose: (index: number) => void;

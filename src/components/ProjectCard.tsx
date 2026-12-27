@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, ViewTransition, type FocusEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  ViewTransition,
+  type FocusEvent,
+  type ReactNode,
+} from "react";
+import { projectTheme } from "./winter/projectTheme";
 import Link from "next/link";
 import { ArrowUpRight, ExternalLink, Github } from "lucide-react";
 import type { ProjectCardSummary } from "@/content/projects";
@@ -13,6 +19,7 @@ interface ProjectCardProps {
   featuredLead?: boolean;
   headingAs?: "h2" | "h3";
   visual?: ReactNode;
+  demoAction?: string;
   techTags: ReactNode;
 }
 
@@ -21,6 +28,7 @@ export function ProjectCard({
   featuredLead = false,
   headingAs = "h3",
   visual,
+  demoAction,
   techTags,
 }: ProjectCardProps) {
   const { setAuroraTint } = useBorealAtmosphereActions();
@@ -61,7 +69,7 @@ export function ProjectCard({
       onFocus={handleActivateTint}
       onMouseLeave={handleResetTint}
       onBlur={handleBlur}
-      className={`project-card focus-ring-container slot-trigger group relative flex flex-col overflow-hidden transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
+      className={`${projectTheme(project)} project-card focus-ring-container slot-trigger group relative flex flex-col overflow-hidden transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${
         featuredLead && hasVisual ? "lg:grid lg:grid-cols-[1.15fr_1fr]" : ""
       }`}
     >
@@ -80,7 +88,7 @@ export function ProjectCard({
 
       {hasVisual ? (
         <div
-          className={`pointer-events-none ${
+          className={`project-cover pointer-events-none ${
             featuredLead
               ? "border-b border-border lg:flex lg:items-stretch lg:border-b-0 lg:border-r lg:bg-[#070d1a]/55"
               : "border-b border-border"
@@ -96,11 +104,21 @@ export function ProjectCard({
         </div>
       ) : null}
 
-      <div className="flex flex-1 flex-col justify-between p-6 sm:p-7">
+      <div className="card-copy flex flex-1 flex-col justify-between">
         <div>
           <div className="pointer-events-none relative z-20 flex items-center justify-between gap-2">
             <span className="font-mono text-[13px] font-medium tabular-nums text-accent">
-              {project.metric}
+              {demoAction ? (
+                <Link
+                  href={"/#demo-" + project.slug}
+                  className="demo-shortcut"
+                  aria-label={demoAction + " — " + project.title}
+                >
+                  <span aria-hidden="true">▶</span> {demoAction}
+                </Link>
+              ) : (
+                project.metric
+              )}
             </span>
 
             {project.repoUrl || project.liveUrl ? (
@@ -134,7 +152,7 @@ export function ProjectCard({
 
           <div className="pointer-events-none mt-2">
             <Heading
-              className={`font-semibold leading-snug tracking-[-0.015em] text-foreground transition-colors group-hover:text-accent ${
+              className={`card-title font-semibold leading-snug tracking-[-0.015em] text-foreground transition-colors group-hover:text-accent ${
                 featuredLead ? "text-2xl sm:text-[1.65rem]" : "text-xl"
               }`}
             >
@@ -144,14 +162,10 @@ export function ProjectCard({
             <p className="mt-2.5 max-w-[58ch] text-[15px] leading-relaxed text-soft">
               {project.oneLiner}
             </p>
-
-            <p className="mt-3 max-w-[58ch] text-sm leading-relaxed text-muted">
-              {project.architectureMoat}
-            </p>
           </div>
         </div>
 
-        <div className="pointer-events-none mt-6 flex items-center justify-between gap-3 border-t border-border pt-4 font-mono text-[13px] text-muted">
+        <div className="card-baseline pointer-events-none mt-6 flex items-center justify-between gap-3 border-t border-border pt-4 font-mono text-[13px] text-muted">
           <ul
             aria-label="Technologies"
             className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1"

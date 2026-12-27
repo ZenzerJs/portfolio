@@ -1,5 +1,10 @@
 "use client";
-import { useId, useState, type CSSProperties } from "react";
+import {
+  useId,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+} from "react";
 import {
   ArrowUpRight,
   RotateCcw,
@@ -477,6 +482,39 @@ export function Proof() {
     </div>
   );
 }
+const phoneQuery = "(max-width: 600px)";
+function subscribeToViewport(update: () => void) {
+  const query = window.matchMedia(phoneQuery);
+  query.addEventListener("change", update);
+  return () => query.removeEventListener("change", update);
+}
+
+function InterfacePreview({ image, title }: { image: string; title: string }) {
+  const phone = useSyncExternalStore(
+    subscribeToViewport,
+    () => window.matchMedia(phoneQuery).matches,
+    () => false,
+  );
+  const src = phone ? image.replace(".png", "-mobile.png") : image;
+  return (
+    <a
+      className="screenshot"
+      href={src}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={"Full screenshot of " + title + " (opens in a new tab)"}
+    >
+      <Image
+        src={src}
+        width={phone ? 780 : 1440}
+        height={phone ? 1560 : 960}
+        sizes="(max-width: 600px) 280px, 510px"
+        alt={title + " interface"}
+      />
+    </a>
+  );
+}
+
 export function Experiment({
   navigable,
   slug,
@@ -514,21 +552,7 @@ export function Experiment({
       </div>
       {image && (
         <>
-          {preview === 1 && (
-            <a
-              className="screenshot"
-              href={image}
-              aria-label={"Full screenshot of " + title}
-            >
-              <Image
-                src={image}
-                width={1200}
-                height={800}
-                sizes="(max-width: 820px) 90vw, 50vw"
-                alt={title + " interface"}
-              />
-            </a>
-          )}
+          {preview === 1 && <InterfacePreview image={image} title={title} />}
           <button
             className="preview-link"
             aria-pressed={!!preview}

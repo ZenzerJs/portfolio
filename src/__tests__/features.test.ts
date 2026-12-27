@@ -365,10 +365,10 @@ describe("Verified Projects & Portfolio Data Integrity", () => {
     }
   });
 
-  it("verifies resumeforge uses real preview image /projects/resumeforge-studio.png and liveUrl https://resumeforge.studio/", () => {
+  it("verifies resumeforge uses real preview image /projects/interfaces/resumeforge-studio.png and liveUrl https://resumeforge.studio/", () => {
     const rf = projects.find((p) => p.slug === "resumeforge");
     expect(rf).toBeDefined();
-    expect(rf?.image).toBe("/projects/resumeforge-studio.png");
+    expect(rf?.image).toBe("/projects/interfaces/resumeforge-studio.png");
     expect(rf?.liveUrl).toBe("https://resumeforge.studio/");
   });
 

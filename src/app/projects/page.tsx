@@ -13,7 +13,10 @@ import {
 } from "@/components/ProjectsFilter";
 import { Footer } from "@/components/layout/Footer";
 import { Navigation } from "@/components/winter/Navigation";
-import { SectionHeader } from "@/components/ui/SectionHeader";
+import { archiveOrder, demos } from "@/components/winter/demos";
+import { DemoArt } from "@/components/winter/DemoArt";
+import { ProjectSky } from "@/components/winter/ProjectSky";
+import { Snowflake } from "lucide-react";
 import { siteConfig } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -37,21 +40,30 @@ export const metadata: Metadata = {
 };
 
 export default function ProjectsPage() {
-  const summaries = projects.map(toProjectCardSummary);
+  const summaries = projects.map(toProjectCardSummary).sort(archiveOrder);
 
   const filterItems: ProjectFilterItem[] = summaries.map((summary) => {
-    const hasVisual = Boolean(summary.image || summary.diagram);
+    const demo = demos.find((d) => d.slug === summary.slug);
+    const hasVisual = Boolean(demo || summary.image || summary.diagram);
 
     return {
       slug: summary.slug,
-      searchText: [summary.title, summary.oneLiner, summary.domain, ...summary.tags].join(" "),
+      searchText: [
+        summary.title,
+        summary.oneLiner,
+        summary.domain,
+        ...summary.tags,
+      ].join(" "),
       domain: summary.domain,
       hasVisual,
       node: hasVisual ? (
         <ProjectCard
           project={summary}
           headingAs="h2"
-          visual={renderProjectVisualSlot(summary)}
+          visual={
+            renderProjectVisualSlot(summary) ?? <DemoArt slug={summary.slug} />
+          }
+          demoAction={demo?.action}
           techTags={renderProjectTechTags(summary.tags, 3)}
         />
       ) : (
@@ -66,7 +78,7 @@ export default function ProjectsPage() {
   });
 
   return (
-    <div className="site-page">
+    <div className="site-page winter-pages archive">
       <Navigation />
 
       <div className="site-shell">
@@ -83,13 +95,24 @@ export default function ProjectsPage() {
           }}
           default="none"
         >
-          <main id="main-content" className="flex-1 pb-20 pt-20 lg:pt-12">
-            <div className="page-container">
-              <SectionHeader
-                as="h1"
-                title="Projects"
-                subtitle="Explore my software, research and computer science coursework."
-              />
+          <main id="main-content" className="flex-1">
+            <header className="archive-heading">
+              <ProjectSky cabin />
+              <div className="project-wrap">
+                <div className="project-label">
+                  <Snowflake size={16} aria-hidden="true" /> {projects.length}{" "}
+                  projects · {demos.length} interactive demos
+                </div>
+                <h1>
+                  Project <i>archive</i>
+                </h1>
+                <p>
+                  Software, research and coursework. Try a demo or explore how I
+                  built each project.
+                </p>
+              </div>
+            </header>
+            <div className="project-wrap archive-catalog">
               <ProjectsFilter items={filterItems} />
             </div>
           </main>

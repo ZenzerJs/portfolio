@@ -1,102 +1,59 @@
-import { ExternalLink, FileText } from "lucide-react";
+import type { ReactNode } from "react";
+import { Telescope, Snowflake } from "lucide-react";
 import type { Project } from "@/content/projects";
+import { TechIcon } from "@/components/ui/TechIcon";
 
-interface ProjectReadmePlateProps {
+export function ProjectReadmePlate({
+  project,
+  children,
+}: {
   project: Project;
-}
-
-export function ProjectReadmePlate({ project }: ProjectReadmePlateProps) {
+  children?: ReactNode;
+}) {
   return (
-    <section
-      aria-label={`${project.title} technical README`}
-      className="glass-panel overflow-hidden rounded-xl"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-white/[0.03] px-5 py-3">
-        <div className="flex min-w-0 items-center gap-2 font-mono text-[13px]">
-          <FileText
-            size={15}
-            aria-hidden="true"
-            className="shrink-0 text-accent"
-          />
-          <span className="font-semibold text-foreground">README.md</span>
-          <span aria-hidden="true" className="text-muted">
-            ·
-          </span>
-          <span className="truncate text-muted">{project.domain}</span>
+    <div className="case-notes">
+      <aside>
+        <div className="project-label">
+          <Telescope size={18} aria-hidden="true" /> At a glance
         </div>
-
-        {project.repoUrl ? (
-          <a
-            href={project.repoUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 font-mono text-[13px] text-accent transition-colors hover:text-accent-hover"
-          >
-            <span>View on GitHub</span>
-            <ExternalLink size={14} aria-hidden="true" />
-          </a>
-        ) : null}
+        <h2>{project.metric}</h2>
+        <p>{project.architectureMoat}</p>
+        <ul aria-label="Technologies used">
+          {project.tags.map((tag) => (
+            <li key={tag}>
+              <TechIcon name={tag} size={15} />
+              {tag}
+            </li>
+          ))}
+        </ul>
+      </aside>
+      <div className="case-sections">
+        <section>
+          <h2>Overview</h2>
+          <p>{project.overview ?? project.oneLiner}</p>
+        </section>
+        {children}
+        {[
+          { title: "What I built", items: project.whatIBuilt },
+          {
+            title:
+              project.category === "coursework" ? "Key topics" : "Highlights",
+            items: project.highlights,
+          },
+        ].map(({ title, items }) => (
+          <section key={title}>
+            <h2>{title}</h2>
+            <ul>
+              {items.map((item) => (
+                <li key={item}>
+                  <Snowflake size={15} aria-hidden="true" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
       </div>
-
-      <div className="space-y-6 p-5 sm:p-7">
-        <div className="space-y-3">
-          <h2 className="font-mono text-[13px] font-semibold uppercase tracking-[0.08em] text-accent">
-            Overview
-          </h2>
-          <p className="text-[15px] leading-relaxed text-soft">
-            {project.overview ?? project.oneLiner}
-          </p>
-        </div>
-
-        <div className="space-y-3 border-t border-border pt-5">
-          <h2 className="font-mono text-[13px] font-semibold uppercase tracking-[0.08em] text-accent">
-            Key Outcomes
-          </h2>
-          <ul className="space-y-2.5">
-            {project.highlights.map((item) => (
-              <li
-                key={item}
-                className="flex items-start gap-2.5 text-[15px] leading-relaxed text-soft"
-              >
-                <span
-                  aria-hidden="true"
-                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-accent"
-                />
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="space-y-3 border-t border-border pt-5">
-          <h2 className="font-mono text-[13px] font-semibold uppercase tracking-[0.08em] text-accent">
-            Architecture &amp; Implementation
-          </h2>
-          <ul className="space-y-2.5">
-            {project.whatIBuilt.map((item) => (
-              <li
-                key={item}
-                className="flex items-start gap-2.5 text-[15px] leading-relaxed text-soft"
-              >
-                <span
-                  aria-hidden="true"
-                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-violet"
-                />
-                <span>{item}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="space-y-2.5 border-t border-border pt-5">
-          <h2 className="font-mono text-[13px] font-semibold uppercase tracking-[0.08em] text-accent">
-            Stack
-          </h2>
-          <p className="rounded-lg border border-white/10 bg-white/[0.03] px-3.5 py-2.5 font-mono text-[13px] text-foreground">
-            {project.stackSummary}
-          </p>
-        </div>
-      </div>
-    </section>
+    </div>
   );
 }
