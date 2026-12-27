@@ -1,0 +1,447 @@
+/* The map is scoped to the work chapter. Sticky positioning releases it
+   before the open source and experience sections. */
+.journal #work {
+  background: #20162b;
+}
+.journal #work > #skills {
+  padding-inline: var(--gutter);
+}
+.journal #work > .chapter {
+  padding-bottom: 24px;
+}
+.trail {
+  position: sticky;
+  top: max(10px, env(safe-area-inset-top));
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  width: min(100% - var(--gutter) * 2, 1040px);
+  margin-inline: auto;
+  padding-inline: 20px 10px;
+  border-radius: 18px;
+  background: linear-gradient(112deg, #0d1e32, #15283c 55%, #0a192c);
+  color: #eff9ff;
+  border: 1px solid #bfdcff38;
+  box-shadow:
+    0 10px 30px #0004,
+    inset 0 1px #ffffff09;
+}
+.trail button {
+  touch-action: manipulation;
+}
+.trail-open {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 13px;
+  width: 228px;
+  min-width: 0;
+  min-height: 64px;
+}
+.trail-open > svg,
+.trail-label,
+.trail-count {
+  color: var(--star);
+}
+.trail-open > span {
+  min-width: 0;
+}
+.trail-label,
+.trail-count {
+  font:
+    500 11px/1.35 var(--font-jetbrains),
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.trail-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.trail-open strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 550;
+  letter-spacing: -0.02em;
+  line-height: 1.4;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.trail-mini {
+  display: none;
+}
+.trail-stars {
+  flex: 1;
+  display: flex;
+  height: 64px;
+  position: relative;
+  isolation: isolate;
+  background: radial-gradient(
+    ellipse 51% 110% at 50% 113%,
+    color-mix(in srgb, var(--star) 35%, transparent),
+    transparent
+  );
+}
+.trail-sky {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mask-image: linear-gradient(90deg, transparent, #000 9% 91%, transparent);
+  z-index: -1;
+}
+.trail-stars button {
+  flex: 1;
+  display: grid;
+  position: relative;
+  color: var(--star);
+}
+.trail-stars button svg,
+.trail-stars button:before {
+  position: absolute;
+  left: 50%;
+  top: var(--altitude);
+  transform: translate(-50%, -50%) scale(0.64);
+}
+.trail-stars button:before {
+  content: "";
+  width: 29px;
+  height: 29px;
+  opacity: 0;
+  border: 1px solid currentColor;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, currentColor 32%, transparent),
+    transparent
+  );
+  border-radius: 50%;
+}
+.trail-stars button[aria-current] svg,
+.trail-stars button[aria-current]:before,
+.trail-stars button:focus-visible svg {
+  transform: translate(-50%, -50%);
+  opacity: 1;
+}
+.trail-stars button span {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 7px);
+  transform: translate(-50%, 3px);
+  background: #09182b;
+  border: 1px solid #bedbfc44;
+  padding: 6px 12px;
+  border-radius: 9px;
+  font-size: 14px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+.trail-stars button:focus-visible span {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.trail-count {
+  font-size: 13px;
+  padding-inline: 24px 18px;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.trail-count span {
+  color: #becddd;
+}
+.trail-arrow,
+.trail-header button {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #cbdded;
+}
+.trail-arrow:last-of-type {
+  background: #dfefff14;
+  color: white;
+}
+.trail .trail-panel {
+  position: fixed;
+  margin: auto;
+  width: min(720px, 100vw - 32px);
+  max-width: 100%;
+  max-height: min(92dvh, 100dvh - 30px);
+  border: 1px solid #b0e3ff42;
+  padding: 0;
+  border-radius: 24px;
+  overflow: hidden;
+  background: #0a1829;
+  color: #f4f9ff;
+  box-shadow: 0 24px 90px #0008;
+}
+.trail-panel::backdrop {
+  background: #030b19b8;
+}
+.trail-sheet {
+  max-height: inherit;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(120deg, #162843, #0a1829 62%);
+}
+.trail-header {
+  flex: none;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 32px 20px 26px 30px;
+  background:
+    linear-gradient(90deg, #0b1a30 2%, #0b1a30aa 45%, #07152b33),
+    url(/winter/share.jpg) center 42% / cover;
+  border-bottom: 1px solid #bce2ff29;
+}
+.trail .trail-header h2 {
+  font:
+    normal clamp(32px, 4vw, 44px)/1.04 var(--font-newsreader),
+    Georgia,
+    serif;
+  letter-spacing: -0.04em;
+  margin: 6px 0 0;
+}
+.trail-header i {
+  color: #ffd094;
+}
+.trail-header button {
+  background: #09172cdc;
+  border: 1px solid #ffffff33;
+}
+.trail-list {
+  display: grid;
+  grid-template-rows: repeat(4, auto);
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+}
+.trail-list button {
+  display: flex;
+  text-align: left;
+  gap: 16px;
+  align-items: center;
+  padding: 17px 14px;
+  min-height: 60px;
+  border: 1px solid transparent;
+  border-radius: 13px;
+}
+.trail-list button[aria-current] {
+  background: color-mix(in srgb, var(--star) 10%, transparent);
+  border-color: color-mix(in srgb, var(--star) 35%, transparent);
+}
+.trail-list svg {
+  flex: none;
+  color: var(--star);
+}
+.trail-list svg:last-child {
+  margin-left: auto;
+  opacity: 0.6;
+}
+.trail-list strong,
+.trail-list small {
+  display: block;
+}
+.trail-list strong {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.trail-list small {
+  font-size: 14px;
+  color: #bfd2e5;
+}
+.trail-list button:focus-visible {
+  outline-offset: -1px;
+}
+#work [id^="demo-"]:focus-visible {
+  outline: 2px solid #c7f6ff8c;
+  outline-offset: 6px;
+  border-radius: 18px;
+}
+#work :is(button, a, input, select) {
+  scroll-margin-top: 70px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .trail-stars button:hover svg {
+    transform: translate(-50%, -50%) scale(1.1);
+  }
+  .trail-stars button:hover span {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  .trail-open:hover,
+  .trail-arrow:hover {
+    color: var(--star);
+  }
+  .trail-arrow:hover,
+  .trail-list button:hover,
+  .trail-header button:hover {
+    background-color: #ffffff16;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .trail[data-paused="false"] .trail-stars :is(svg, span),
+  .trail[data-paused="false"] .trail-stars button:before {
+    transition:
+      transform 0.22s var(--ease-out),
+      opacity 0.18s ease;
+  }
+  .trail[data-paused="false"] dialog[open] {
+    animation: open-map 0.28s var(--ease-out);
+  }
+  @keyframes open-map {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+}
+@media (max-width: 960px) {
+  .trail {
+    width: calc(100% - 32px);
+    padding-inline: 14px 6px;
+  }
+  .trail-count {
+    padding-inline: 14px;
+  }
+}
+@media (max-width: 780px) {
+  .trail {
+    width: min(510px, 100% - 24px);
+    border-radius: 16px;
+  }
+  .trail-stars {
+    display: none;
+  }
+  .trail-mini {
+    display: block;
+    position: absolute;
+    inset: 0 18% 0 8%;
+    isolation: isolate;
+    pointer-events: none;
+    opacity: 0.5;
+    mask-image: linear-gradient(90deg, transparent, #000 65%, transparent);
+  }
+  .trail-open,
+  .trail-count {
+    position: relative;
+  }
+  .trail-open {
+    flex: 1;
+    gap: 10px;
+    min-height: 58px;
+  }
+  .trail-open strong {
+    font-size: 15px;
+  }
+  .trail-count {
+    padding-inline: 7px;
+    font-size: 12px;
+  }
+  .trail .trail-panel {
+    width: min(500px, 100%);
+    margin: auto auto 0;
+    border-radius: 24px 24px 0 0;
+    border-bottom: 0;
+    max-height: calc(100dvh - 16px - env(safe-area-inset-top));
+  }
+  .trail-header {
+    padding: 16px 16px 16px 20px;
+  }
+  .trail-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 10px max(12px, env(safe-area-inset-bottom));
+  }
+  .trail-list button {
+    padding: 9px 12px;
+    gap: 14px;
+    flex: none;
+  }
+  .trail-list strong {
+    font-size: 16px;
+  }
+  .trail-list small {
+    font-size: 13px;
+  }
+}
+@media (max-width: 410px) {
+  .trail-open > svg {
+    display: none;
+  }
+  .trail-open strong {
+    font-size: 14px;
+  }
+}
+@media (max-width: 360px) {
+  .trail-count {
+    display: none;
+  }
+}
+@media (max-height: 480px) {
+  .trail {
+    top: 4px;
+  }
+  .trail-open {
+    min-height: 48px;
+  }
+  .trail-stars {
+    height: 50px;
+  }
+  .trail-header {
+    padding-block: 8px;
+  }
+  .trail-list button {
+    padding-block: 8px;
+  }
+}
+@media (max-width: 780px) and (max-height: 680px) {
+  .trail-list button {
+    padding-block: 4px;
+    min-height: 54px;
+  }
+  .trail-header {
+    padding-block: 8px;
+  }
+  .trail-list {
+    gap: 0;
+  }
+}
+@media (max-height: 480px) and (min-width: 580px) {
+  .trail .trail-panel {
+    width: min(720px, 100% - 20px);
+  }
+  .trail-list {
+    display: grid;
+    gap: 0 4px;
+  }
+  .trail-list button {
+    padding: 6px 10px;
+    gap: 9px;
+    min-height: 52px;
+  }
+  .trail-list strong {
+    font-size: 15px;
+  }
+  .trail-list small {
+    font-size: 13px;
+  }
+}
+@media (forced-colors: active) {
+  .trail-list button[aria-current],
+  .trail-stars button[aria-current] {
+    outline: 2px solid Highlight;
+    outline-offset: -3px;
+  }
+}

@@ -1,15 +1,8 @@
 "use client";
 import Link from "next/link";
-import { useState, type CSSProperties } from "react";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  ArrowLeftRight,
-  WandSparkles,
-  Plane,
-  NotebookPen,
-  Blocks,
-} from "lucide-react";
+import { useContext, useState, type CSSProperties } from "react";
+import { ArrowRight, ArrowUpRight, ArrowLeftRight } from "lucide-react";
+import { SideSelection, sideDemos } from "./DemoNavigator";
 import { Stack } from "./Stack";
 import { useDemoVisibility } from "./useDemoVisibility";
 import { useBorealAtmosphereState } from "@/components/boreal/BorealAtmosphereContext";
@@ -277,30 +270,22 @@ function Route() {
 }
 const projects = [
   {
-    slug: "arcane-hand-casting",
-    title: "Arcane Handcasting",
-    icon: WandSparkles,
+    ...sideDemos[0],
     copy: "A browser arena I built with a friend. Try this touch version, or use hand tracking in the full game.",
     Demo: Arcane,
   },
   {
-    slug: "note-creator",
-    title: "NoteCreator",
-    icon: NotebookPen,
+    ...sideDemos[1],
     copy: "I turn lecture notes into study guides and Anki decks. Try three sample flashcards.",
     Demo: Notes,
   },
   {
-    slug: "stacktris",
-    title: "Stacktris",
-    icon: Blocks,
+    ...sideDemos[2],
     copy: "I built a Python tool that turns a tech stack into an animated SVG. Watch 24 skills fall into place, or skip to the line clears.",
     Demo: Stack,
   },
   {
-    slug: "wc26-travel-mapper",
-    title: "WC26 Travel Mapper",
-    icon: Plane,
+    ...sideDemos[3],
     copy: "Compare straight-line distances between 16 host cities. The full app plans routes between venues.",
     Demo: Route,
   },
@@ -313,7 +298,10 @@ export function Playground({
   links?: Record<string, string>;
 }) {
   const stage = useDemoVisibility();
-  const [selected, select] = useState(0);
+  const [localIndex, setLocalIndex] = useState(0);
+  const shared = useContext(SideSelection);
+  const selected = shared?.index ?? localIndex;
+  const select = shared?.choose ?? setLocalIndex;
   const { motionPaused } = useBorealAtmosphereState();
   const project = only
     ? projects.find((p) => p.slug === only)
@@ -340,7 +328,14 @@ export function Playground({
           ))}
         </div>
       )}
-      <div className="side-show" ref={stage}>
+      <div
+        className="side-show"
+        ref={stage}
+        id={!only ? "demo-" + slug : undefined}
+        tabIndex={!only ? -1 : undefined}
+        role={!only ? "group" : undefined}
+        aria-label={!only ? title + " demo" : undefined}
+      >
         <div key={slug} className={"side-scene " + slug}>
           <Demo />
         </div>

@@ -478,10 +478,12 @@ export function Proof() {
   );
 }
 export function Experiment({
+  navigable,
   slug,
   image,
   title,
 }: {
+  navigable?: boolean;
   slug: string;
   image?: string;
   title: string;
@@ -489,7 +491,16 @@ export function Experiment({
   const stage = useDemoVisibility();
   const [preview, set] = useState(0);
   return (
-    <div className={"experiment " + slug}>
+    <div
+      className={"experiment " + slug}
+      id={navigable ? "demo-" + slug : undefined}
+      role={navigable ? "group" : undefined}
+      aria-label={navigable ? title + " demo" : undefined}
+      tabIndex={navigable ? -1 : undefined}
+      onFocus={(e) => {
+        if (e.target === e.currentTarget) set(0);
+      }}
+    >
       <div className="workbench" ref={stage} hidden={!!preview}>
         {slug === "resumeforge" ? (
           <Forge />

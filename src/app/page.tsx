@@ -9,6 +9,7 @@ import {
   experiences,
   educationEntries,
 } from "@/data/portfolio";
+import { DemoNavigator } from "@/components/winter/DemoNavigator";
 import { Playground } from "@/components/winter/Playground";
 import { Valley } from "@/components/winter/Valley";
 import { getHomepageProjects, projects } from "@/content/projects";
@@ -71,66 +72,73 @@ export default function HomePage() {
               All projects <ArrowRight size={19} />
             </Link>
           </div>
-          {getHomepageProjects().map(
-            ({ slug, image, title, repoUrl, liveUrl }, index) => {
-              const [field, question, summary] =
-                stories[slug as keyof typeof stories];
-              return (
-                <article className={"story vista-" + slug} key={slug}>
-                  <Valley index={index} />
-                  <div className="story-copy">
-                    <div className="eyebrow">{field}</div>
-                    <h3>{title}</h3>
-                    <h4>{question}</h4>
-                    <p>{summary}</p>
-                    <div className="journal-links">
-                      <Link
-                        transitionTypes={["nav-forward"]}
-                        href={"/projects/" + slug}
-                      >
-                        Case study <ArrowRight size={17} />
-                      </Link>
-                      {liveUrl && (
+          <DemoNavigator>
+            {getHomepageProjects().map(
+              ({ slug, image, title, repoUrl, liveUrl }, index) => {
+                const [field, question, summary] =
+                  stories[slug as keyof typeof stories];
+                return (
+                  <article className={"story vista-" + slug} key={slug}>
+                    <Valley index={index} />
+                    <div className="story-copy">
+                      <div className="eyebrow">{field}</div>
+                      <h3>{title}</h3>
+                      <h4>{question}</h4>
+                      <p>{summary}</p>
+                      <div className="journal-links">
+                        <Link
+                          transitionTypes={["nav-forward"]}
+                          href={"/projects/" + slug}
+                        >
+                          Case study <ArrowRight size={17} />
+                        </Link>
+                        {liveUrl && (
+                          <a
+                            href={liveUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            Visit <ArrowUpRight size={16} />
+                          </a>
+                        )}
                         <a
-                          href={liveUrl}
+                          href={repoUrl}
                           target="_blank"
                           rel="noopener noreferrer"
                         >
-                          Visit <ArrowUpRight size={16} />
+                          GitHub <ArrowUpRight size={16} />
                         </a>
-                      )}
-                      <a
-                        href={repoUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        GitHub <ArrowUpRight size={16} />
-                      </a>
+                      </div>
                     </div>
-                  </div>
-                  <Experiment slug={slug} image={image} title={title} />
-                </article>
-              );
-            },
-          )}
-        </section>
-        <section id="skills" tabIndex={-1}>
-          <div className="chapter">
-            <div>
-              <div className="eyebrow">Experiments</div>
-              <h2>
-                On the <i>side</i>
-              </h2>
-            </div>
-            <Link className="journal-link" href="/projects">
-              Explore the archive <ArrowRight size={18} />
-            </Link>
-          </div>
-          <Playground
-            links={Object.fromEntries(
-              projects.map((p) => [p.slug, p.liveUrl ?? p.repoUrl ?? ""]),
+                    <Experiment
+                      navigable
+                      slug={slug}
+                      image={image}
+                      title={title}
+                    />
+                  </article>
+                );
+              },
             )}
-          />
+            <section id="skills" tabIndex={-1}>
+              <div className="chapter">
+                <div>
+                  <div className="eyebrow">Experiments</div>
+                  <h2>
+                    On the <i>side</i>
+                  </h2>
+                </div>
+                <Link className="journal-link" href="/projects">
+                  Explore the archive <ArrowRight size={18} />
+                </Link>
+              </div>
+              <Playground
+                links={Object.fromEntries(
+                  projects.map((p) => [p.slug, p.liveUrl ?? p.repoUrl ?? ""]),
+                )}
+              />
+            </section>
+          </DemoNavigator>
         </section>
         <section className="chapter-block" id="open-source">
           <div>

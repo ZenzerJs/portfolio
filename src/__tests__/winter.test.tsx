@@ -5,6 +5,7 @@ import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { Experiment } from "@/components/winter/Experiments";
 import { getHomepageProjects } from "@/content/projects";
 import { stackIntegrity } from "@/components/winter/Stack";
+import { DemoNavigator, demos } from "@/components/winter/DemoNavigator";
 import { Playground } from "@/components/winter/Playground";
 import { BorealAtmosphereProvider } from "@/components/boreal/BorealAtmosphereContext";
 import upstream from "@/content/upstream.json";
@@ -41,6 +42,54 @@ describe("Winter portfolio", () => {
       ),
     );
   }
+  it("keeps the map in the same order as the four studies and four side demos", () => {
+    const slugs = demos.map((d) => d.slug);
+    expect(slugs.slice(0, 4)).toEqual(getHomepageProjects().map((p) => p.slug));
+    expect(new Set(slugs).size).toBe(8);
+    openGallery();
+    expect(
+      Array.from(
+        container.querySelectorAll(".chooser button"),
+        (button) => button.textContent,
+      ),
+    ).toEqual(demos.slice(4).map((d) => d.title));
+  });
+  it("wraps navigator steps and selects the matching side demo", () => {
+    const oldUrl = location.href;
+    try {
+      act(() =>
+        root.render(
+          <BorealAtmosphereProvider>
+            <DemoNavigator>
+              <Playground />
+            </DemoNavigator>
+          </BorealAtmosphereProvider>,
+        ),
+      );
+      click("Previous demo");
+      expect(container.querySelector(".side-show")?.id).toBe(
+        "demo-wc26-travel-mapper",
+      );
+      click("Next demo");
+      expect(container.querySelector(".trail-open strong")?.textContent).toBe(
+        "ResumeForge",
+      );
+      click("Jump to NoteCreator");
+      expect(container.querySelector(".side-show")?.id).toBe(
+        "demo-note-creator",
+      );
+      expect(
+        container.querySelector(".chooser [aria-pressed=true]")?.textContent,
+      ).toBe("NoteCreator");
+      click("Arcane Handcasting");
+      expect(container.querySelector(".trail-open strong")?.textContent).toBe(
+        "Arcane Handcasting",
+      );
+      expect(location.hash).toBe("#demo-arcane-hand-casting");
+    } finally {
+      history.replaceState(null, "", oldUrl);
+    }
+  });
   it("casts the selected spell without needing a camera", () => {
     openGallery();
     click("Frost");
