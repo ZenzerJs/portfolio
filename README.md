@@ -8,7 +8,7 @@
 [![React](https://img.shields.io/badge/React-19-149ECA?style=flat&logo=react&logoColor=white)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-38B2AC?style=flat&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
-[![Three.js](https://img.shields.io/badge/Three.js-WebGL2-82cbbb)](https://threejs.org/)
+[![WebGL2](https://img.shields.io/badge/Graphics-WebGL2-82cbbb)](https://developer.mozilla.org/en-US/docs/Web/API/WebGL2RenderingContext)
 [![Vercel](https://img.shields.io/badge/Deployment-Vercel-000000?style=flat&logo=vercel&logoColor=white)](https://vercel.com/)
 
 **[Open live project](https://jaydens-dev-portfolio.vercel.app/)**
@@ -33,11 +33,11 @@
 
 ## Overview
 
-Jayden Saha’s software engineering portfolio uses Next.js, React, TypeScript and Three.js. The homepage pairs a winter landscape with four interactive studies and four smaller demos. The side projects include a touch-based spellcaster, sample flashcards, the generated Stacktris board and a city distance map.
+Jayden Saha’s software engineering portfolio uses Next.js, React, TypeScript and custom WebGL2 shaders. The homepage pairs a winter landscape with four interactive studies and four smaller demos. The side projects include a touch-based spellcaster, sample flashcards, the generated Stacktris board and a city distance map.
 
 ## Winter scene and project data
 
-- Run `npm run generate:winter` to rebuild the SVG-derived textures, still skies and social artwork from `scripts/winter.mjs`. Commit the output in `public/winter/`. The CSS fallback and Three.js renderer share framing and texture assets.
+- Run `npm run generate:winter` to rebuild the SVG-derived textures, still skies and social artwork from `scripts/winter.mjs`. Commit the output in `public/winter/`. The CSS fallback and WebGL2 renderer share framing and texture assets.
 - Use the search button or Ctrl/⌘ K for the project palette, snowfall, aurora strength and hearth. System reduced motion uses the still illustration.
 - `public/winter/stack.svg` is the [generated Stacktris board](https://github.com/ZenzerJs/Stacktris/blob/490ec98c59983776bdf9860ab0f2a43e270508d9/output/stack.svg). When updating it, review the SVG, update the integrity hash in `Stack.tsx` and verify the finale timing.
 - Define each homepage study as a `HomepageProject` in `src/content/projects.ts`. Include its `field`, `question` and `summary`, then reference the same object in `homepageProjects` and `projects`. Keep the demo order in `src/components/winter/demos.ts` in sync.
@@ -60,7 +60,7 @@ Jayden Saha’s software engineering portfolio uses Next.js, React, TypeScript a
 ```mermaid
 flowchart LR
     N0["Structured content (projects.ts, portfolio.ts, courses.ts)"] --> N1["Next.js 16 App Router"]
-    N1 --> N2["Three.js aurora, SVG scenery and native controls"]
+    N1 --> N2["Custom WebGL2 aurora, SVG scenery and native controls"]
     N2 --> N3["Homepage, /projects Archive & /projects/[slug] Case Studies"]
 ```
 
@@ -73,7 +73,7 @@ flowchart LR
 | Framework | Next.js 16 (`App Router`, Server Components, `next/og`) |
 | UI & Styling | React 19, Tailwind CSS v4 (`@tailwindcss/postcss`), `lucide-react` |
 | Typography | Newsreader, Manrope and JetBrains Mono |
-| Motion & Graphics | Three.js, WebGL2 shaders, SVG, CSS animations and Lenis |
+| Motion & Graphics | Custom WebGL2 shaders, SVG, CSS animations and Lenis |
 | Testing & Quality | Vitest, TypeScript 5 (`tsc --noEmit`), ESLint 9 (`eslint-config-next`) |
 | Deployment | Vercel (`vercel.json` asset caching and `next.config.ts` security headers) |
 
@@ -109,6 +109,8 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | `npm run typecheck` | Run TypeScript type checking (`tsc --noEmit`) |
 | `npm run lint` | Run ESLint across the repository |
 | `npm test` | Run the Vitest test suite (`vitest run`) |
+| `npm run perf:lighthouse` | After building, check the homepage, archive and Ripple against the Lighthouse budgets. Requires Chrome. |
+| `npm run perf:lighthouse -- --base-url=https://jaydens-dev-portfolio.vercel.app` | Run the same checks against the live site. Reports are saved in `.lighthouse/`. |
 
 ---
 

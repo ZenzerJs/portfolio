@@ -18,6 +18,41 @@
 #work > .chapter i {
   color: #ffcb95;
 }
+.coop-highlight {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 28px;
+  flex-wrap: wrap;
+  margin-inline: var(--gutter);
+  margin-bottom: 26px;
+  padding: 15px 22px;
+  border-radius: 14px;
+  background: linear-gradient(108deg, #2b1d39d9, #1b1834c4);
+  border: 1px solid #ffcb9538;
+}
+.coop-highlight p {
+  margin: 0;
+  font-size: clamp(14px, 1.1vw, 16px);
+  line-height: 1.5;
+  color: #ebe0ee;
+  max-width: 68ch;
+}
+.coop-highlight .eyebrow {
+  display: block;
+  margin-bottom: 4px;
+  color: #ffcb95;
+}
+.coop-highlight .journal-link {
+  flex: none;
+  color: #ffcb95;
+  font-size: 15px;
+  border-bottom: 1px solid #ffcb9566;
+}
+.coop-highlight .journal-link:hover {
+  color: #fff;
+  border-bottom-color: #fff;
+}
 .chapter h2 {
   margin-bottom: 0;
 }
@@ -523,12 +558,30 @@
 .journal footer {
   isolation: isolate;
   position: relative;
+  overflow: hidden;
   padding-block: 7vw 32px;
   border: 0;
+  background: #081222;
+}
+.journal footer .footer-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 62%;
+  pointer-events: none;
+  z-index: -3;
+}
+.journal footer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -2;
   background:
     linear-gradient(#08212d, transparent 85%),
-    linear-gradient(90deg, #081222 0%, #08122285 70%),
-    url(/winter/share.jpg) center 62% / cover;
+    linear-gradient(90deg, #081222 0%, #08122285 70%);
 }
 .journal footer i,
 .journal footer .eyebrow {
@@ -646,8 +699,8 @@
   position: relative;
   display: grid;
   place-items: center;
-  padding-bottom: 40px;
-  height: 344px;
+  padding-bottom: 38px;
+  height: 318px;
   width: 100%;
   touch-action: manipulation;
   cursor: crosshair !important;
@@ -666,10 +719,19 @@
   );
   filter: drop-shadow(0 0 6px var(--glow));
 }
-.cast-count {
+.cast-action {
   position: absolute;
-  bottom: 14px;
+  bottom: 10px;
   font-size: 15px;
+  font-weight: 500;
+}
+.cast-status {
+  text-align: center;
+  font-size: 13px;
+  color: #e4def7;
+  margin: 0 auto 12px;
+  padding-inline: 12px;
+  min-height: 20px;
 }
 .blast,
 .blast i {
@@ -931,7 +993,12 @@
     font-size: 19px;
   }
   #work > .chapter {
-    padding-bottom: 0;
+    padding-bottom: 14px;
+  }
+  .coop-highlight {
+    margin-bottom: 18px;
+    padding: 14px 16px;
+    gap: 8px 16px;
   }
   .playground {
     display: block;
@@ -1029,7 +1096,7 @@
     min-height: 350px;
   }
   .arena {
-    height: 300px;
+    height: 278px;
   }
   .sigil {
     max-width: 220px;

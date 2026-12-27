@@ -1,25 +1,34 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it, vi } from "vitest";
-import { Texture, TextureLoader, type Scene } from "three";
 import { createWinterScene } from "@/components/winter/scene";
 import type { BorealAtmosphereActionsValue } from "@/components/boreal/BorealAtmosphereContext";
 
-// Keep the real geometry, materials and animation controller. Only the GPU
-// boundary and texture downloads need stand-ins in the DOM test environment.
-const gpu = vi.hoisted(() => ({
-  render: vi.fn<(scene: Scene) => void>(),
-  setDrawingBufferSize: vi.fn(),
-  dispose: vi.fn(),
-  getContext: () => ({ isContextLost: () => false }),
-}));
-vi.mock("three", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("three")>()),
-  WebGLRenderer: class {
-    constructor() {
-      return gpu;
-    }
-  },
-}));
+// Exercise the real controller and resource lifecycle. The DOM runner doesn't
+// have a GPU, so record the WebGL calls at the canvas boundary.
+function mockContext() {
+  const gpu = {
+    POINTS: 0,
+    TRIANGLE_STRIP: 5,
+    drawArrays: vi.fn(),
+    viewport: vi.fn(),
+    deleteTexture: vi.fn(),
+    deleteBuffer: vi.fn(),
+    deleteProgram: vi.fn(),
+    deleteVertexArray: vi.fn(),
+    getProgramParameter: () => true,
+    isContextLost: () => false,
+    getExtension: () => null,
+    getAttribLocation: () => 0,
+  };
+  const context = new Proxy(gpu, {
+    get(target, key) {
+      if (key in target) return Reflect.get(target, key);
+      if (String(key).startsWith("create")) return () => ({});
+      return () => undefined;
+    },
+  }) as unknown as WebGL2RenderingContext;
+  return { gpu, context };
+}
 
 let release: (() => void) | undefined;
 afterEach(() => {
@@ -40,15 +49,15 @@ async function mount(width: number, height: number) {
     clientHeight: { value: height },
   });
   vi.spyOn(window, "devicePixelRatio", "get").mockReturnValue(3);
-  const textures: Texture[] = [];
-  const load = vi
-    .spyOn(TextureLoader.prototype, "loadAsync")
-    .mockImplementation(async () => {
-      const texture = new Texture(document.createElement("img"));
-      vi.spyOn(texture, "dispose");
-      textures.push(texture);
-      return texture;
-    });
+  const { gpu, context } = mockContext();
+  const load = vi.fn(async (url: string) => new Response(url));
+  const close = vi.fn();
+  class Bitmap {
+    close = close;
+  }
+  vi.stubGlobal("fetch", load);
+  vi.stubGlobal("ImageBitmap", Bitmap);
+  vi.stubGlobal("createImageBitmap", async () => new Bitmap());
   let intersect!: (visible: boolean) => void;
   const disconnect = vi.fn();
   vi.stubGlobal(
@@ -86,7 +95,7 @@ async function mount(width: number, height: number) {
       return unsubscribe;
     },
   };
-  release = await createWinterScene(canvas, state);
+  release = await createWinterScene(canvas, state, context);
   return {
     state,
     intersect,
@@ -94,7 +103,8 @@ async function mount(width: number, height: number) {
     refresh,
     header,
     canvas,
-    textures,
+    gpu,
+    close,
     unsubscribe,
     disconnect,
     load,
@@ -102,23 +112,24 @@ async function mount(width: number, height: number) {
 }
 
 it("loads small textures and caps drawing resolution on portrait phones", async () => {
-  const { load } = await mount(390, 844);
+  const { load, gpu, close } = await mount(390, 844);
   expect(load.mock.calls.map(([url]) => url)).toEqual(
     ["ridge", "lodge", "pines"].map(
       (name) => "/winter/" + name + "-small.webp",
     ),
   );
-  expect(gpu.setDrawingBufferSize).toHaveBeenCalledWith(390, 844, 1.5);
+  expect(gpu.viewport).toHaveBeenCalledWith(0, 0, 585, 1266);
+  expect(close).toHaveBeenCalledTimes(3);
 });
 
 it("caps the desktop drawing buffer even at high pixel ratios", async () => {
-  await mount(2560, 1440);
-  const [width, height, ratio] = gpu.setDrawingBufferSize.mock.calls[0];
-  expect(width * height * ratio * ratio).toBeLessThanOrEqual(2560001);
+  const { gpu } = await mount(2560, 1440);
+  const [, , width, height] = gpu.viewport.mock.calls[0];
+  expect(width * height).toBeLessThanOrEqual(2560001);
 });
 
 it("stops offscreen, resumes once, and redraws paused changes without a continuous frame loop", async () => {
-  const { frames, state, intersect, refresh } = await mount(390, 844);
+  const { frames, state, intersect, refresh, gpu } = await mount(390, 844);
   expect(frames.size).toBe(1);
   intersect(false);
   expect(frames.size).toBe(0);
@@ -128,33 +139,39 @@ it("stops offscreen, resumes once, and redraws paused changes without a continuo
   state.motionPausedRef.current = true;
   refresh();
   expect(frames.size).toBe(0);
-  gpu.render.mockClear();
+  expect(gpu.drawArrays.mock.calls.slice(-7).map(([mode]) => mode)).toEqual([
+    5, 5, 0, 5, 0, 5, 0,
+  ]);
+  gpu.drawArrays.mockClear();
   state.snowRef.current = "still";
   refresh();
-  expect(gpu.render).toHaveBeenCalledTimes(1);
+  expect(gpu.drawArrays).toHaveBeenCalledTimes(4);
+  expect(
+    gpu.drawArrays.mock.calls.every(([mode]) => mode === gpu.TRIANGLE_STRIP),
+  ).toBe(true);
   expect(frames.size).toBe(0);
-  const snow = gpu.render.mock.calls[0][0].children.filter(
-    (obj) => obj.type === "Points",
-  );
-  expect(snow).toHaveLength(3);
-  expect(snow.every((layer) => !layer.visible)).toBe(true);
 });
 
 it("shows the still scene on context loss and releases GPU resources on teardown", async () => {
-  const { header, canvas, frames, textures, unsubscribe, disconnect } =
+  const { header, canvas, frames, gpu, close, unsubscribe, disconnect } =
     await mount(1440, 900);
   expect(header.hasAttribute("data-live")).toBe(true);
-  canvas.dispatchEvent(new Event("webglcontextlost"));
+  const lost = new Event("webglcontextlost", { cancelable: true });
+  canvas.dispatchEvent(lost);
+  expect(lost.defaultPrevented).toBe(true);
   expect(header.hasAttribute("data-live")).toBe(false);
   expect(frames.size).toBe(0);
   canvas.dispatchEvent(new Event("webglcontextrestored"));
+  await vi.waitFor(() => expect(header.hasAttribute("data-live")).toBe(true));
   expect(frames.size).toBe(1);
+  expect(close).toHaveBeenCalledTimes(6);
   release?.();
   release = undefined;
   expect(disconnect).toHaveBeenCalledOnce();
   expect(unsubscribe).toHaveBeenCalledOnce();
-  expect(gpu.dispose).toHaveBeenCalledOnce();
-  for (const texture of textures)
-    expect(texture.dispose).toHaveBeenCalledOnce();
+  expect(gpu.deleteProgram).toHaveBeenCalledTimes(3);
+  expect(gpu.deleteTexture).toHaveBeenCalledTimes(3);
+  expect(gpu.deleteBuffer).toHaveBeenCalledTimes(4);
+  expect(gpu.deleteVertexArray).toHaveBeenCalledTimes(5);
   expect(frames.size).toBe(0);
 });

@@ -13,6 +13,14 @@ import { useBorealAtmosphereState } from "@/components/boreal/BorealAtmosphereCo
 // Only the active demo rerenders while dragging, never the whole portfolio.
 const Memory = createContext<Map<string, unknown> | null>(null);
 
+export const ARCHIVE_RETURN_KEY = "archive-return";
+
+export interface ArchiveReturnState {
+  search: string;
+  cardPath: string | null;
+  focusOnReturn: boolean;
+}
+
 export function DemoSession({ children }: { children: ReactNode }) {
   const [memory] = useState(() => new Map<string, unknown>());
   const { motionPaused, stoked } = useBorealAtmosphereState();
@@ -27,6 +35,10 @@ export function DemoSession({ children }: { children: ReactNode }) {
       </div>
     </Memory.Provider>
   );
+}
+
+export function useDemoMemory() {
+  return useContext(Memory);
 }
 
 export function useDemoState<T>(key: string, initial: T) {

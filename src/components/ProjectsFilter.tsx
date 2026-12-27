@@ -3,6 +3,11 @@
 import { Search, SlidersHorizontal } from "lucide-react";
 import { Fragment, useState, useLayoutEffect, type ReactNode } from "react";
 import { LiveStatusRegion } from "@/components/ui/LiveStatusRegion";
+import {
+  ARCHIVE_RETURN_KEY,
+  useDemoMemory,
+  type ArchiveReturnState,
+} from "@/components/winter/DemoSession";
 import type { ProjectDomain } from "@/content/projects";
 
 type Filter = "all" | ProjectDomain;
@@ -30,6 +35,7 @@ interface ProjectsFilterProps {
 }
 
 export function ProjectsFilter({ items }: ProjectsFilterProps) {
+  const memory = useDemoMemory();
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [statusAnnouncement, setStatusAnnouncement] = useState<{
@@ -37,7 +43,7 @@ export function ProjectsFilter({ items }: ProjectsFilterProps) {
     key: number;
   }>({ message: "", key: 0 });
 
-  // Restore only on return to this history entry, after the matching cards mount.
+  // Restore query/filter and card focus on browser Back or Project archive return link.
   useLayoutEffect(() => {
     function restore() {
       const params = new URLSearchParams(location.search);
@@ -48,14 +54,27 @@ export function ProjectsFilter({ items }: ProjectsFilterProps) {
     }
     restore();
     window.addEventListener("popstate", restore);
+
+    const saved = memory?.get(ARCHIVE_RETURN_KEY) as
+      | ArchiveReturnState
+      | undefined;
+    const returnCardPath =
+      (history.state?.archiveCard as string | undefined) ??
+      (saved?.focusOnReturn ? saved.cardPath : null);
+    if (memory && saved?.focusOnReturn) {
+      memory.set(ARCHIVE_RETURN_KEY, {
+        ...saved,
+        focusOnReturn: false,
+      } satisfies ArchiveReturnState);
+    }
+
     const frame = requestAnimationFrame(() => {
-      const path = history.state?.archiveCard;
-      if (!path) return;
+      if (!returnCardPath) return;
       const card = Array.from(
         document.querySelectorAll<HTMLAnchorElement>(
           "main a.focus-ring-target",
         ),
-      ).find((a) => a.pathname === path);
+      ).find((a) => a.pathname === returnCardPath);
       card?.focus({ preventScroll: true });
       if (
         card &&
@@ -68,11 +87,17 @@ export function ProjectsFilter({ items }: ProjectsFilterProps) {
       const link =
         event.target instanceof Element &&
         event.target.closest<HTMLAnchorElement>("a.focus-ring-target");
-      if (link && !event.metaKey && !event.ctrlKey)
+      if (link && !event.metaKey && !event.ctrlKey) {
         history.replaceState(
           { ...history.state, archiveCard: link.pathname },
           "",
         );
+        memory?.set(ARCHIVE_RETURN_KEY, {
+          search: location.search,
+          cardPath: link.pathname,
+          focusOnReturn: false,
+        } satisfies ArchiveReturnState);
+      }
     }
     document.addEventListener("click", remember, true);
     return () => {
@@ -80,7 +105,7 @@ export function ProjectsFilter({ items }: ProjectsFilterProps) {
       cancelAnimationFrame(frame);
       document.removeEventListener("click", remember, true);
     };
-  }, []);
+  }, [memory]);
 
   function save(text: string, domain: Filter) {
     const url = new URL(location.href);
@@ -88,7 +113,17 @@ export function ProjectsFilter({ items }: ProjectsFilterProps) {
     else url.searchParams.delete("q");
     if (domain !== "all") url.searchParams.set("domain", domain);
     else url.searchParams.delete("domain");
-    history.replaceState(null, "", url);
+    history.replaceState(history.state, "", url);
+    if (memory) {
+      const prev = memory.get(ARCHIVE_RETURN_KEY) as
+        | ArchiveReturnState
+        | undefined;
+      memory.set(ARCHIVE_RETURN_KEY, {
+        search: url.search,
+        cardPath: prev?.cardPath ?? null,
+        focusOnReturn: false,
+      } satisfies ArchiveReturnState);
+    }
   }
 
   const matches = items.filter((item) =>

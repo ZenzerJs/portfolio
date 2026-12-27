@@ -250,6 +250,45 @@
   border-left: 2px solid #86ddff;
   text-align: left;
 }
+.shared-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--tint, #9ff3da) 42%, transparent);
+  background: color-mix(in srgb, var(--tint, #9ff3da) 14%, transparent);
+  color: #f0f9ff;
+  font:
+    500 11px/1.4 var(--font-jetbrains),
+    monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.share-demo {
+  display: flex;
+  justify-content: center;
+  margin-top: 12px;
+}
+.share-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 15px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--tint, #9ff3da) 44%, transparent);
+  background: color-mix(in srgb, var(--tint, #9ff3da) 12%, transparent);
+  color: #eef9ff;
+  font-size: 13px;
+  font-weight: 500;
+}
+.share-copy:hover {
+  background: color-mix(in srgb, var(--tint, #9ff3da) 22%, transparent);
+  border-color: color-mix(in srgb, var(--tint, #9ff3da) 74%, transparent);
+}
 .proof .hypergraph {
   aspect-ratio: 1.62;
   margin: 16px auto;
@@ -266,19 +305,47 @@
   width: 48%;
   height: 48%;
 }
+.proof .hypergraph button[aria-pressed="true"]::before {
+  box-shadow:
+    0 0 0 2.5px #041621,
+    0 0 0 5px #ffd28a,
+    0 0 22px #ffbe69;
+}
 .proof .hypergraph[data-solved="true"] button[aria-pressed="true"]::before {
   background: #9affda;
-  box-shadow: 0 0 24px 6px #5affcd8c;
+  box-shadow:
+    0 0 0 2.5px #041621,
+    0 0 0 5px #9affda,
+    0 0 24px 6px #5affcd8c;
   border-color: #dbfff7;
 }
 .puzzle-actions {
   color: #adfdea;
   flex-wrap: wrap;
-  gap: 0;
-  margin-block: 5px;
+  gap: 8px;
+  margin-block: 8px 6px;
 }
 .puzzle-actions button {
   font-size: 13px;
+}
+.puzzle-actions .puzzle-enlarge {
+  border: 1px solid #9ff3da55;
+  background: #9ff3da14;
+  color: #e4fff8;
+  border-radius: 999px;
+  padding-inline: 14px;
+}
+@media (max-width: 600px) {
+  .puzzle-actions .puzzle-enlarge {
+    width: 100%;
+    order: -1;
+    min-height: 46px;
+    border-color: #9ff3da8c;
+    background: #9ff3da24;
+    color: #f4fffa;
+    font-size: 14px;
+    font-weight: 600;
+  }
 }
 .puzzle-zoom {
   width: min(100%, 920px);

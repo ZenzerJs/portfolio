@@ -1,4 +1,5 @@
 import { ProjectSky } from "./winter/ProjectSky";
+import { ArchiveBackLink } from "./winter/ArchiveBackLink";
 import { projectTheme } from "./winter/projectTheme";
 import { archiveOrder, demos, sideDemos } from "./winter/demos";
 import { Valley } from "./winter/Valley";
@@ -63,13 +64,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
                 <ProjectSky />
                 <Valley index={1} />
                 <div className="project-wrap">
-                  <Link
-                    href="/projects"
-                    transitionTypes={["nav-back"]}
-                    className="case-back"
-                  >
-                    <ArrowLeft size={16} aria-hidden="true" /> Project archive
-                  </Link>
+                  <ArchiveBackLink />
                   <div
                     className={
                       "case-lead" +

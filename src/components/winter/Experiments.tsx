@@ -1,6 +1,7 @@
 "use client";
 import {
   ViewTransition,
+  useEffect,
   useLayoutEffect,
   useId,
   useState,
@@ -22,12 +23,21 @@ import {
   ImageIcon,
   Timer,
   ArrowRight,
+  Link2,
+  Check,
 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { useDemoState } from "./DemoSession";
 import { acquireScrollLock } from "@/lib/scrollLock";
+import { copyTextToClipboard } from "@/lib/clipboard";
 import { useDemoVisibility } from "./useDemoVisibility";
+import {
+  buildAiLabSharePath,
+  buildRippleSharePath,
+  parseAiLabShareSearch,
+  parseRippleShareSearch,
+} from "./shareDemo";
 import equity from "@/content/ripple-equity.json";
 
 function Switch({
@@ -166,17 +176,73 @@ const runs = [
     seconds: [135.9, 57.48],
   },
 ];
-function Lab() {
+function subscribeToPopstate(update: () => void) {
+  window.addEventListener("popstate", update);
+  return () => window.removeEventListener("popstate", update);
+}
+
+const searchSnapshot = () => window.location.search;
+
+function Lab({ home }: { home: boolean }) {
   const [index, set] = useDemoState("lab-task", 2),
     [round, replay] = useState(0),
+    [copied, setCopied] = useState(false),
+    [interacted, setInteracted] = useState(false),
+    copyTimer = useRef<number | null>(null),
     run = runs[index];
+  const urlSearch = useSyncExternalStore(
+    subscribeToPopstate,
+    searchSnapshot,
+    () => "",
+  );
+  const sharedView = Boolean(!home && !interacted && parseAiLabShareSearch(urlSearch));
   const faster = run.seconds[0] < run.seconds[1] ? 0 : 1;
   const labels = ["Plain prompt", "Structured"];
+
+  useLayoutEffect(() => {
+    const parsed = parseAiLabShareSearch(urlSearch);
+    if (parsed) set(parsed.taskIndex);
+  }, [urlSearch, set]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
+    };
+  }, []);
+
+  function selectTask(nextIndex: number) {
+    set(nextIndex);
+    setInteracted(true);
+    if (!home && window.location.pathname === "/projects/ai-lab") {
+      history.replaceState(
+        history.state,
+        "",
+        buildAiLabSharePath(runs[nextIndex].task),
+      );
+    }
+  }
+
+  async function copyComparison() {
+    const shareUrl = `${window.location.origin}${buildAiLabSharePath(run.task)}`;
+    const ok = await copyTextToClipboard(shareUrl);
+    if (!ok) return;
+    setCopied(true);
+    if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
+    copyTimer.current = window.setTimeout(() => setCopied(false), 2600);
+  }
+
   return (
     <div className="lab">
+      {sharedView && (
+        <div className="shared-badge">Shared comparison · {run.task}</div>
+      )}
       <div className="instrument-top">
         <small>{run.name}</small>
-        <button className="replay-gauges" onClick={() => replay(round + 1)}>
+        <button
+          type="button"
+          className="replay-gauges"
+          onClick={() => replay(round + 1)}
+        >
           <RotateCcw size={14} />
           Replay
         </button>
@@ -274,8 +340,25 @@ function Lab() {
         choices={runs.map((r) => r.task)}
         label="Choose coding task"
         value={index}
-        select={set}
+        select={selectTask}
       />
+      <div className="share-demo">
+        <button
+          type="button"
+          className="share-copy"
+          onClick={copyComparison}
+        >
+          {copied ? (
+            <Check size={14} aria-hidden="true" />
+          ) : (
+            <Link2 size={14} aria-hidden="true" />
+          )}
+          {copied ? "Comparison link copied" : "Copy this comparison"}
+        </button>
+        <span className="sr-only" role="status" aria-live="polite">
+          {copied ? `Link copied for ${run.task} comparison.` : ""}
+        </span>
+      </div>
       <a
         className="source"
         target="_blank"
@@ -349,17 +432,85 @@ const turns = [
 ];
 function Ripple({ home }: { home: boolean }) {
   const [index, set] = useDemoState("replay-view", 0),
-    [sample, scrub] = useDemoState("replay-date", last);
+    [sample, scrub] = useDemoState("replay-date", last),
+    [copied, setCopied] = useState(false),
+    [interacted, setInteracted] = useState(false),
+    copyTimer = useRef<number | null>(null);
+  const urlSearch = useSyncExternalStore(
+    subscribeToPopstate,
+    searchSnapshot,
+    () => "",
+  );
+  const sharedView = Boolean(
+    !home && !interacted && parseRippleShareSearch(urlSearch),
+  );
   const id = useId(),
     row = equity[sample];
+
+  useLayoutEffect(() => {
+    const parsed = parseRippleShareSearch(urlSearch);
+    if (!parsed) return;
+    if (parsed.view !== undefined) set(parsed.view === "costs" ? 1 : 0);
+    if (parsed.sampleIndex !== undefined) scrub(parsed.sampleIndex);
+  }, [urlSearch, set, scrub]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
+    };
+  }, []);
+
+  function syncUrl(nextIndex: number, nextSample: number) {
+    setInteracted(true);
+    if (!home && window.location.pathname === "/projects/ripple") {
+      history.replaceState(
+        history.state,
+        "",
+        buildRippleSharePath(
+          nextIndex === 1 ? "costs" : "equity",
+          String(equity[nextSample][0]),
+        ),
+      );
+    }
+  }
+
+  function updateView(nextIndex: number) {
+    set(nextIndex);
+    syncUrl(nextIndex, sample);
+  }
+
+  function updateSample(nextSample: number) {
+    scrub(nextSample);
+    syncUrl(index, nextSample);
+  }
+
+  async function copyReplay() {
+    const shareUrl = `${window.location.origin}${buildRippleSharePath(
+      index === 1 ? "costs" : "equity",
+      String(row[0]),
+    )}`;
+    const ok = await copyTextToClipboard(shareUrl);
+    if (!ok) return;
+    setCopied(true);
+    if (copyTimer.current !== null) window.clearTimeout(copyTimer.current);
+    copyTimer.current = window.setTimeout(() => setCopied(false), 2600);
+  }
+
   return (
     <div className="ticker">
+      {sharedView && (
+        <div className="shared-badge">
+          Shared replay · {index === 1 ? "Trading costs" : String(row[0])}
+        </div>
+      )}
       <div className="instrument-top">
         <small>$10,000 start · USD</small>
         <button
+          type="button"
           onClick={() => {
             scrub(last);
             set(0);
+            syncUrl(0, last);
           }}
         >
           <RotateCcw size={14} />
@@ -425,7 +576,7 @@ function Ripple({ home }: { home: boolean }) {
               value={sample}
               aria-label="Replay date"
               aria-valuetext={String(row[0])}
-              onChange={(e) => scrub(+e.target.value)}
+              onChange={(e) => updateSample(+e.target.value)}
             />
           </>
         ) : (
@@ -459,15 +610,16 @@ function Ripple({ home }: { home: boolean }) {
         choices={["Final equity", "Trading costs"]}
         label="Choose backtest measure"
         value={index}
-        select={set}
+        select={updateView}
       />
       {index === 0 ? (
         <div className="milestones">
           {turns.map(({ label, i }) => (
             <button
+              type="button"
               key={label}
               aria-pressed={sample === i}
-              onClick={() => scrub(i)}
+              onClick={() => updateSample(i)}
             >
               {label}
             </button>
@@ -494,6 +646,21 @@ function Ripple({ home }: { home: boolean }) {
             "Each line tracks the same $10,000 investment after trading costs."}
         </p>
       )}
+      <div className="share-demo">
+        <button type="button" className="share-copy" onClick={copyReplay}>
+          {copied ? (
+            <Check size={14} aria-hidden="true" />
+          ) : (
+            <Link2 size={14} aria-hidden="true" />
+          )}
+          {copied ? "Replay link copied" : "Copy this replay"}
+        </button>
+        <span className="sr-only" role="status" aria-live="polite">
+          {copied
+            ? `Link copied for Ripple ${index === 1 ? "trading costs" : String(row[0])} view.`
+            : ""}
+        </span>
+      </div>
       <a
         href={source}
         target="_blank"
@@ -649,6 +816,7 @@ export function Proof() {
             ([x, y], i) =>
               !(split && i === 0) && (
                 <button
+                  type="button"
                   key={i}
                   style={{ left: x + "%", top: y + "%" }}
                   aria-label={
@@ -686,13 +854,14 @@ export function Proof() {
             {selected.length} selected · {hit.filter(Boolean).length} of 2 edges
             hit
           </span>
-          <button onClick={() => set([])}>
+          <button type="button" onClick={() => set([])}>
             <RotateCcw size={15} />
             Reset
           </button>
         </div>
         <div className="puzzle-actions">
           <button
+            type="button"
             onClick={() => {
               puzzle(!split);
               set([]);
@@ -702,8 +871,12 @@ export function Proof() {
             <ArrowRight size={14} />
           </button>
           {!expanded && (
-            <button onClick={() => enlarge(true)}>
-              <Maximize2 size={15} /> Enlarge
+            <button
+              type="button"
+              className="puzzle-enlarge"
+              onClick={() => enlarge(true)}
+            >
+              <Maximize2 size={15} aria-hidden="true" /> Enlarge puzzle
             </button>
           )}
         </div>
@@ -863,7 +1036,7 @@ export function Experiment({
           {slug === "resumeforge" ? (
             <Forge />
           ) : slug === "ai-lab" ? (
-            <Lab />
+            <Lab home={!!navigable} />
           ) : slug === "ripple" ? (
             <Ripple home={!!navigable} />
           ) : (

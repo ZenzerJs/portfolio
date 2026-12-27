@@ -73,9 +73,9 @@ function Arcane() {
           : "Chain three different elements"}
       </div>
       <button
+        type="button"
         className="arena"
         data-triad={new Set(chain).size === 3}
-        aria-label="Cast a spell"
         onClick={(e) => {
           const rect = e.currentTarget.getBoundingClientRect();
           link((old) => [...old.slice(-2), type]);
@@ -125,15 +125,16 @@ function Arcane() {
             />
           ))}
         </span>
-        <span className="cast-count" aria-live="polite">
-          {pulse.count
-            ? spells[type][0] +
-              " · " +
-              pulse.count +
-              (pulse.count === 1 ? " cast" : " casts")
-            : "Tap anywhere to cast"}
-        </span>
+        <span className="cast-action">Cast a spell</span>
       </button>
+      <div className="cast-status" role="status" aria-live="polite">
+        {pulse.count
+          ? spells[type][0] +
+            " · " +
+            pulse.count +
+            (pulse.count === 1 ? " cast" : " casts")
+          : spells[type][0] + " selected · Tap the sigil above"}
+      </div>
       <div className="switcher">
         {spells.map(([name], i) => (
           <button

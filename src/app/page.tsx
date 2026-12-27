@@ -1,4 +1,5 @@
 import { ViewTransition } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -37,6 +38,48 @@ export default function HomePage() {
   const education = educationEntries[0];
   return (
     <main id="main-content" className="portfolio-home">
+      <link
+        rel="preload"
+        as="image"
+        href="/winter/lodge-small.webp"
+        media="(max-width: 820px)"
+        fetchPriority="high"
+      />
+      <link
+        rel="preload"
+        as="image"
+        href="/winter/ridge-small.webp"
+        media="(max-width: 820px)"
+        fetchPriority="high"
+      />
+      <link
+        rel="preload"
+        as="image"
+        href="/winter/pines-small.webp"
+        media="(max-width: 820px)"
+        fetchPriority="high"
+      />
+      <link
+        rel="preload"
+        as="image"
+        href="/winter/lodge.webp"
+        media="(min-width: 821px)"
+        fetchPriority="high"
+      />
+      <link
+        rel="preload"
+        as="image"
+        href="/winter/ridge.webp"
+        media="(min-width: 821px)"
+        fetchPriority="high"
+      />
+      <link
+        rel="preload"
+        as="image"
+        href="/winter/pines.webp"
+        media="(min-width: 821px)"
+        fetchPriority="high"
+      />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -55,6 +98,22 @@ export default function HomePage() {
             </div>
             <Link className="journal-link" href="/projects">
               All projects <ArrowRight size={19} />
+            </Link>
+          </div>
+          <div className="coop-highlight">
+            <p>
+              <span className="eyebrow">
+                Co-op impact · Trillium Health Partners
+              </span>
+              Replaced spreadsheets tracking 1,000+ clinical software licenses
+              with an on-premises Next.js, Prisma, and Ollama portal.
+            </p>
+            <Link
+              className="journal-link"
+              href="/projects/clinical-license-tracker"
+              transitionTypes={["nav-forward"]}
+            >
+              Read case study <ArrowRight size={17} />
             </Link>
           </div>
           <DemoNavigator>
@@ -207,6 +266,15 @@ export default function HomePage() {
           </div>
         </section>
         <footer id="contact" tabIndex={-1}>
+          <Image
+            src="/winter/share.jpg"
+            alt=""
+            aria-hidden="true"
+            fill
+            loading="lazy"
+            sizes="100vw"
+            className="footer-art"
+          />
           <Link
             className="hidden-snowflake"
             href="/evolution"

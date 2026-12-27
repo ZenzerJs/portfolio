@@ -195,10 +195,13 @@
   align-items: center;
   justify-content: space-between;
   padding: 32px 20px 26px 30px;
+  background: linear-gradient(90deg, #0b1a30 2%, #0b1a30aa 45%, #07152b33);
+  border-bottom: 1px solid #bce2ff29;
+}
+.trail-panel[open] .trail-header {
   background:
     linear-gradient(90deg, #0b1a30 2%, #0b1a30aa 45%, #07152b33),
     url(/winter/share.jpg) center 42% / cover;
-  border-bottom: 1px solid #bce2ff29;
 }
 .trail .trail-header h2 {
   font:

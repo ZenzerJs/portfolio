@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { JetBrains_Mono, Manrope, Newsreader } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { siteConfig } from "@/lib/site";
 import { SmoothScrollProvider } from "@/components/boreal/SmoothScrollProvider";
 import { BorealAtmosphereProvider } from "@/components/boreal/BorealAtmosphereContext";
@@ -34,7 +35,7 @@ const jetbrainsMono = JetBrains_Mono({
   weight: "variable",
   variable: "--font-jetbrains",
   display: "swap",
-  preload: true,
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -93,7 +94,12 @@ export default function RootLayout({
           </BorealAtmosphereProvider>
         </SmoothScrollProvider>
         {process.env.VERCEL === "1" &&
-          process.env.NODE_ENV === "production" && <Analytics />}
+          process.env.NODE_ENV === "production" && (
+            <>
+              <Analytics />
+              <SpeedInsights />
+            </>
+          )}
       </body>
     </html>
   );

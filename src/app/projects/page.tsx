@@ -31,11 +31,20 @@ export const metadata: Metadata = {
     url: new URL("/projects", siteConfig.url).toString(),
     siteName: siteConfig.name,
     type: "website",
+    images: [
+      {
+        url: "/projects/opengraph-image",
+        width: 1200,
+        height: 630,
+        alt: `Project archive | ${siteConfig.name}`,
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
     title: `Projects | ${siteConfig.name}`,
     description: "Browse all of Jayden Saha's projects, demos, and coursework.",
+    images: ["/projects/opengraph-image"],
   },
 };
 

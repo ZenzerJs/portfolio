@@ -15,6 +15,7 @@ const eslintConfig = defineConfig([
     // Local agent skills & tooling:
     ".agents/**",
     ".taste-skill/**",
+    ".lighthouse/**",
   ]),
 ]);
 

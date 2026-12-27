@@ -17,6 +17,15 @@ export async function generateMetadata({ params }: Props) {
   if (!project) return {};
 
   const url = new URL(`/projects/${slug}`, siteConfig.url);
+  const socialImage = project.image ?? `/projects/${slug}/opengraph-image`;
+  const openGraphImage = project.image
+    ? { url: project.image, alt: `${project.title} preview` }
+    : {
+        url: socialImage,
+        width: 1200,
+        height: 630,
+        alt: `${project.title} preview`,
+      };
 
   return {
     title: project.title,
@@ -30,15 +39,13 @@ export async function generateMetadata({ params }: Props) {
       url: url.toString(),
       siteName: siteConfig.name,
       type: "article",
-      ...(project.image
-        ? { images: [{ url: project.image, alt: `${project.title} preview` }] }
-        : {}),
+      images: [openGraphImage],
     },
     twitter: {
       card: "summary_large_image",
       title: project.title,
       description: project.oneLiner,
-      ...(project.image ? { images: [project.image] } : {}),
+      images: [socialImage],
     },
   };
 }
