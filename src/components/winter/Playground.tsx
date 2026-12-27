@@ -353,7 +353,7 @@ export function Playground({
                 Case study <ArrowRight size={16} />
               </Link>
               {links?.[slug] && (
-                <a href={links[slug]}>
+                <a href={links[slug]} target="_blank" rel="noopener noreferrer">
                   Open project <ArrowUpRight size={16} />
                 </a>
               )}

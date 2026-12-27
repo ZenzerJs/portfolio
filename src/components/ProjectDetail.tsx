@@ -1,9 +1,13 @@
 import { Playground } from "@/components/winter/Playground";
-import { Proof } from "@/components/winter/Experiments";
+import { Experiment } from "@/components/winter/Experiments";
 import { ViewTransition } from "react";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ExternalLink, Github } from "lucide-react";
-import { getAdjacentProjects, type Project } from "@/content/projects";
+import {
+  getAdjacentProjects,
+  HOMEPAGE_SLUGS,
+  type Project,
+} from "@/content/projects";
 import { ProjectVisual } from "@/components/ProjectVisual";
 import { Footer } from "@/components/layout/Footer";
 import { Navigation } from "@/components/winter/Navigation";
@@ -21,6 +25,7 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
   const statusLabel = project.status === "shipped" ? "Shipped" : "In progress";
   const { prev, next } = getAdjacentProjects(project.slug);
 
+  const hasDemo = HOMEPAGE_SLUGS.some((slug) => slug === project.slug);
   const hasShowcasePlate = Boolean(project.image || project.diagram);
   const hasDiagramPlate = Boolean(project.image && project.diagram);
 
@@ -162,20 +167,21 @@ export function ProjectDetail({ project }: ProjectDetailProps) {
                 </div>
 
                 <div className="mt-10 min-w-0 space-y-10 lg:mt-0">
-                  <Playground only={project.slug}/>
-                  {hasShowcasePlate ? (
+                  <Playground only={project.slug} />
+                  {hasDemo ? (
+                    <Experiment
+                      slug={project.slug}
+                      title={project.title}
+                      image={project.image}
+                    />
+                  ) : hasShowcasePlate ? (
                     <ProjectShowcaseStage project={project} />
                   ) : null}
 
-                  {project.slug==="open-math-lab"&&<div className="experiment open-math-lab"><Proof/></div>}
                   <ProjectReadmePlate project={project} />
 
                   {hasDiagramPlate ? (
-                    <ProjectVisual
-                      project={project}
-                      mode="diagram"
-                      framed
-                    />
+                    <ProjectVisual project={project} mode="diagram" framed />
                   ) : null}
                 </div>
               </div>

@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { ArrowDown, ArrowUpRight, Pause, Play } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Flame, Pause, Play } from "lucide-react";
 import {
   useBorealAtmosphereActions,
   useBorealAtmosphereState,
@@ -101,18 +101,27 @@ export function Hero() {
       />
       <div className="winter-foot">
         <span>Waterloo, Ontario</span>
-        <button
-          type="button"
-          disabled={osReducedMotion}
-          onClick={actions.toggleMotionPaused}
-        >
-          {motionPaused ? <Play size={13} /> : <Pause size={13} />}
-          {osReducedMotion
-            ? "Reduced motion"
-            : motionPaused
-              ? "Play motion"
-              : "Pause motion"}
-        </button>
+        <div className="scene-controls">
+          <button
+            type="button"
+            aria-pressed={stoked}
+            onClick={actions.toggleStoked}
+          >
+            <Flame size={14} aria-hidden="true" /> Hearth
+          </button>
+          <button
+            type="button"
+            disabled={osReducedMotion}
+            onClick={actions.toggleMotionPaused}
+          >
+            {motionPaused ? <Play size={13} /> : <Pause size={13} />}
+            {osReducedMotion
+              ? "Reduced motion"
+              : motionPaused
+                ? "Play motion"
+                : "Pause motion"}
+          </button>
+        </div>
       </div>
     </header>
   );

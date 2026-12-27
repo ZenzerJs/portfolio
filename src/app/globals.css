@@ -33,7 +33,7 @@
   --color-accent-soft: var(--accent-soft);
   --color-violet: var(--violet);
   --color-violet-soft: var(--violet-soft);
-  --font-display: var(--font-syne), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-newsreader), Georgia, serif;
   --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 }
@@ -82,7 +82,7 @@
   h1,
   h2,
   h3 {
-    font-family: var(--font-syne), ui-sans-serif, system-ui, sans-serif;
+    font-family: var(--font-newsreader), Georgia, serif;
     text-wrap: balance;
     color: var(--foreground);
   }
@@ -142,7 +142,7 @@
     padding: 0.75rem 1.25rem;
     background-color: var(--accent);
     color: #022c22;
-    font-family: var(--font-syne), ui-sans-serif, sans-serif;
+    font-family: var(--font-manrope), ui-sans-serif, sans-serif;
     font-size: 0.875rem;
     font-weight: 600;
     text-decoration: none;
@@ -223,7 +223,7 @@
     background-color: var(--accent);
     color: #022c22;
     padding: 0.625rem 1.25rem;
-    font-family: var(--font-syne), ui-sans-serif, sans-serif;
+    font-family: var(--font-manrope), ui-sans-serif, sans-serif;
     font-size: 0.9375rem;
     font-weight: 600;
     line-height: 1.25;

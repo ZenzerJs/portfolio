@@ -29,12 +29,12 @@ const stories = {
   resumeforge: [
     "Local-first editor",
     "Can a résumé editor defend its edits?",
-    "I built ResumeForge to match a résumé to a job without inventing experience. Try adding a claim that the original note can’t support.",
+    "ResumeForge checks résumé edits against the original notes. I wrote 524 unit and integration tests. See what happens when you add an unsupported claim.",
   ],
   "ai-lab": [
     "Agent evaluation",
     "When is a plan worth the extra tokens?",
-    "I ran the same coding tasks with and without a structured workflow. In these paired runs both approaches passed, but the cheaper one changed with the task.",
+    "I ran each coding task with and without a structured workflow. Both approaches passed, but the cheaper one varied by task. The evaluation pipeline has 126 automated tests.",
   ],
   ripple: [
     "Financial ML",
@@ -91,11 +91,19 @@ export default function HomePage() {
                         Case study <ArrowRight size={17} />
                       </Link>
                       {liveUrl && (
-                        <a href={liveUrl}>
+                        <a
+                          href={liveUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
                           Visit <ArrowUpRight size={16} />
                         </a>
                       )}
-                      <a href={repoUrl}>
+                      <a
+                        href={repoUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
                         GitHub <ArrowUpRight size={16} />
                       </a>
                     </div>
@@ -134,6 +142,8 @@ export default function HomePage() {
           <div>
             {contributions.map(({ repo, number, title }) => (
               <a
+                target="_blank"
+                rel="noopener noreferrer"
                 key={repo + number}
                 className="entry"
                 href={"https://github.com/" + repo + "/pull/" + number}
@@ -196,19 +206,28 @@ export default function HomePage() {
           <h2>
             Get in <i>touch</i>
           </h2>
+          {profile.available && (
+            <p className="availability">
+              {profile.availability} · {profile.location}
+            </p>
+          )}
           <div className="journal-links">
             <a href={"mailto:" + profile.email}>{profile.email}</a>
             <CopyEmailButton email={profile.email} />
           </div>
           <div className="chapter">
             <div className="journal-links">
-              <a href={links.linkedin}>
+              <a
+                href={links.linkedin}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
                 LinkedIn <ArrowUpRight size={16} />
               </a>
-              <a href={links.github}>
+              <a href={links.github} target="_blank" rel="noopener noreferrer">
                 GitHub <ArrowUpRight size={16} />
               </a>
-              <a href={links.resume}>
+              <a href={links.resume} target="_blank" rel="noopener noreferrer">
                 Résumé <ArrowUpRight size={16} />
               </a>
             </div>

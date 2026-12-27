@@ -200,7 +200,7 @@ export const projects: Project[] = [
       "Tailors a protected master resume against job descriptions while verifying every bullet claim against Evidence Bank records.",
       "Engineered deterministic job-description parsing and a 100-point ATS evaluation rubric paired with a BYOK AI patch gateway.",
       "Renders instant in-browser PDF previews through Typst WASM alongside clean DOCX and PDF exports.",
-      "Maintains automated Vitest unit and Playwright E2E test suites covering SSRF defense, redaction, and private-evidence isolation.",
+      "Validated the editor with 524 unit and integration tests, plus end-to-end tests in Playwright.",
     ],
     whatIBuilt: [
       "Next.js and React split-pane workspace with real-time client-side Typst WASM compilation.",
@@ -510,13 +510,13 @@ export const projects: Project[] = [
     diagram: "ailab-pipeline",
     highlights: [
       "Designed an A/B evaluation harness comparing governed AI coding agents against baseline agent runs across controlled software tasks.",
-      "Captured per-task token cost, wall-clock runtime, and Pytest defect counts into public telemetry datasets.",
+      "Recorded run provenance in SQLite so fixture data and unverified runs stay out of reported results.",
       "Observed task-dependent tradeoffs: added structure cut defects on harder tasks while introducing overhead on simpler ones.",
       "Shipped a public dashboard on GitHub Pages to explore task-level outcomes and cost-quality curves.",
     ],
     whatIBuilt: [
       "Python A/B runner orchestrating governed and baseline agent trials with Pytest verification.",
-      "Telemetry collector logging per-task cost, runtime, and defect rates.",
+      "A suite of 126 automated CI tests, including regression checks for cost accounting and aggregation.",
       "Public GitHub Pages evaluation dashboard visualizing task-by-task tradeoffs.",
     ],
   },

@@ -700,7 +700,7 @@ export function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
             <span>·</span>
             <span>ESC Close</span>
           </div>
-          <span className="hidden text-[13px] sm:inline">Boreal Navigator</span>
+          <span className="hidden text-[13px] sm:inline">Portfolio search</span>
         </div>
       </div>
     </div>

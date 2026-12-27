@@ -344,7 +344,8 @@
 }
 .dial strong {
   font:
-    normal clamp(26px, 2.6vw, 40px)/1.1 Georgia,
+    normal clamp(26px, 2.6vw, 40px)/1.1 var(--font-newsreader),
+    Georgia,
     serif;
   letter-spacing: -0.045em;
   color: white;
@@ -383,6 +384,11 @@
 .ticker {
   background: linear-gradient(145deg, #092c46, #041428);
   border-color: #8fd8ef5c;
+}
+.plot,
+.plot * {
+  -webkit-user-select: none;
+  user-select: none;
 }
 .plot {
   height: clamp(120px, 12vw, 165px);
@@ -466,7 +472,7 @@
 }
 .proof-hint {
   font-size: 18px;
-  font-family: Georgia, serif;
+  font-family: var(--font-newsreader), Georgia, serif;
   color: #fff6da;
 }
 .proof-result {
@@ -581,7 +587,8 @@
 }
 .side-copy strong {
   font:
-    normal 32px Georgia,
+    normal 32px var(--font-newsreader),
+    Georgia,
     serif;
   letter-spacing: -0.03em;
 }
@@ -676,7 +683,8 @@
 }
 .study-card strong {
   font:
-    normal clamp(30px, 3vw, 48px) Georgia,
+    normal clamp(30px, 3vw, 48px) var(--font-newsreader),
+    Georgia,
     serif;
 }
 .study-card small {
@@ -762,7 +770,8 @@
 }
 .trip b {
   font:
-    normal 26px Georgia,
+    normal 26px var(--font-newsreader),
+    Georgia,
     serif;
   color: #ffdb8a;
 }
@@ -774,7 +783,8 @@
   font-size: 13px;
 }
 .itinerary select {
-  display: block;
+  border: 1px solid #94fbdf40;
+  min-height: 44px;
   margin-top: 4px;
   width: 100%;
   font-size: 16px;
@@ -1128,5 +1138,54 @@
   }
   .story .experiment .source {
     font-size: 11px;
+  }
+}
+.site-shell .experiment {
+  padding: clamp(22px, 4vw, 48px) 5%;
+  gap: 20px;
+  background:
+    radial-gradient(
+      ellipse at 20% 100%,
+      color-mix(in srgb, var(--tint) 26%, transparent),
+      transparent 75%
+    ),
+    #101d32;
+}
+.site-shell .experiment .preview-link {
+  margin-top: 0;
+}
+.site-shell .experiment.resumeforge {
+  background-color: #3c2031;
+}
+.site-shell .experiment.ai-lab {
+  background-color: #261942;
+}
+.site-shell .experiment.ripple {
+  background-color: #073049;
+}
+.site-shell .experiment.open-math-lab {
+  background-color: #0b393d;
+}
+@media (max-width: 550px) {
+  .site-shell .experiment {
+    padding: 22px 0;
+  }
+  .site-shell .experiment:not(.resumeforge) {
+    background: none;
+    border: none;
+    padding-block: 0;
+    min-height: 0;
+  }
+  .site-shell .experiment .switcher button {
+    padding-inline: 7px;
+  }
+  .site-shell .experiment .paper-top {
+    padding-left: 26px;
+  }
+  .site-shell .experiment .paper-top button {
+    gap: 3px;
+  }
+  .site-shell .experiment .paper-top button svg {
+    display: none;
   }
 }

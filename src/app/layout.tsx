@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { JetBrains_Mono, Manrope, Syne } from "next/font/google";
+import { JetBrains_Mono, Manrope, Newsreader } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { siteConfig } from "@/lib/site";
 import { SmoothScrollProvider } from "@/components/boreal/SmoothScrollProvider";
@@ -10,17 +10,18 @@ import "./globals.css";
 import "./winter.css";
 import "./gallery.css";
 
-const syne = Syne({
+const newsreader = Newsreader({
   subsets: ["latin"],
-  weight: ["600", "700"],
-  variable: "--font-syne",
+  weight: "variable",
+  style: ["normal", "italic"],
+  variable: "--font-newsreader",
   display: "swap",
   preload: true,
 });
 
 const manrope = Manrope({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: "variable",
   variable: "--font-manrope",
   display: "swap",
   preload: true,
@@ -28,7 +29,7 @@ const manrope = Manrope({
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
-  weight: ["400", "500"],
+  weight: "variable",
   variable: "--font-jetbrains",
   display: "swap",
   preload: true,
@@ -72,7 +73,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`h-full antialiased ${syne.variable} ${manrope.variable} ${jetbrainsMono.variable}`}
+      className={`h-full antialiased ${newsreader.variable} ${manrope.variable} ${jetbrainsMono.variable}`}
     >
       <body
         suppressHydrationWarning
@@ -87,7 +88,8 @@ export default function RootLayout({
             <CommandPalette />
           </BorealAtmosphereProvider>
         </SmoothScrollProvider>
-        <Analytics />
+        {process.env.VERCEL === "1" &&
+          process.env.NODE_ENV === "production" && <Analytics />}
       </body>
     </html>
   );

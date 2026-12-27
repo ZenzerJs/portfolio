@@ -36,7 +36,7 @@ export function Navigation({ home = false }: { home?: boolean }) {
         ) : (
           <Link href="/projects">Projects</Link>
         )}
-        <a href={links.github}>
+        <a href={links.github} target="_blank" rel="noopener noreferrer">
           GitHub <ArrowUpRight size={15} />
         </a>
         <Link

@@ -213,6 +213,8 @@ function Lab() {
       />
       <a
         className="source"
+        target="_blank"
+        rel="noopener noreferrer"
         href="https://github.com/ZenzerJs/Ai-Lab/blob/2c56bf7bbf58406105c97b644a970f9fbf285ff8/dashboard/public/data.json"
       >
         gemini-3.8-flash-low · Data <ArrowUpRight size={13} />
@@ -362,7 +364,12 @@ function Ripple() {
           scrub(last);
         }}
       />
-      <a href={source} className="source">
+      <a
+        href={source}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="source"
+      >
         2019–2026 · Exploratory replay <ArrowUpRight size={13} />
       </a>
     </div>
@@ -461,6 +468,8 @@ export function Proof() {
       </div>
       <a
         href="https://github.com/ZenzerJs/math/tree/main/shan-transversal-r9"
+        target="_blank"
+        rel="noopener noreferrer"
         className="source"
       >
         Shan’s transversal problem <ArrowUpRight size={13} />

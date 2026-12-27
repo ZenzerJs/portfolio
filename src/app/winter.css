@@ -8,7 +8,7 @@
 }
 .portfolio-home,
 .winter-nav {
-  font-family: "Segoe UI", Arial, sans-serif;
+  font-family: var(--font-manrope), Arial, sans-serif;
   line-height: 1.55;
 }
 .winter {
@@ -190,9 +190,10 @@
 .story h3,
 .site-shell h1 {
   font:
-    normal clamp(70px, min(8vw, 15svh), 150px)/1.06 Georgia,
+    normal clamp(70px, min(8vw, 15svh), 150px)/1.06 var(--font-newsreader),
+    Georgia,
     serif;
-  letter-spacing: -0.065em;
+  letter-spacing: -0.055em;
 }
 .winter h1 {
   margin: 14px 0 19px -0.055em;
@@ -349,7 +350,7 @@
 }
 .story h4 {
   font:
-    500 clamp(20px, 1.8vw, 32px)/1.25 "Segoe UI",
+    500 clamp(20px, 1.8vw, 32px)/1.25 var(--font-manrope),
     Arial,
     sans-serif;
   letter-spacing: -0.035em;
@@ -457,7 +458,8 @@
 }
 .paper p {
   font:
-    clamp(18px, 1.5vw, 25px)/1.35 Georgia,
+    clamp(18px, 1.5vw, 25px)/1.35 var(--font-newsreader),
+    Georgia,
     serif;
   margin-top: 5px;
 }
@@ -588,7 +590,8 @@
 }
 .journal footer > .journal-links > a {
   font:
-    clamp(20px, 3vw, 48px) Georgia,
+    clamp(20px, 3vw, 48px) var(--font-newsreader),
+    Georgia,
     serif;
   letter-spacing: -0.03em;
   overflow-wrap: anywhere;
@@ -857,7 +860,8 @@
 }
 .site-shell article.editorial-surface h2 {
   font:
-    normal clamp(26px, 2.4vw, 38px)/1.12 Georgia,
+    normal clamp(26px, 2.4vw, 38px)/1.12 var(--font-newsreader),
+    Georgia,
     serif;
   letter-spacing: -0.042em;
 }
@@ -966,4 +970,49 @@
   .palette-overlay kbd {
     display: none;
   }
+}
+.site-page {
+  --accent: #ffcf9e;
+  --accent-hover: #ffe0bd;
+}
+.site-page .project-card :is(h2, h3) {
+  font-size: clamp(1.65rem, 2.4vw, 2rem);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+.site-page .project-card {
+  background: linear-gradient(155deg, #19243c, #0b1927);
+}
+.winter-foot .scene-controls,
+.winter-foot .scene-controls button {
+  display: flex;
+  align-items: center;
+}
+.scene-controls {
+  gap: clamp(14px, 2.3vw, 32px);
+}
+.scene-controls button[aria-pressed="true"] {
+  color: #ffd494;
+}
+@media (max-width: 520px) {
+  .winter-foot .scene-controls button {
+    gap: 5px;
+  }
+  .winter-foot {
+    letter-spacing: 0.04em;
+  }
+  .winter-nav div {
+    gap: clamp(7px, 3vw, 16px);
+  }
+}
+@media (max-width: 370px) {
+  .winter-foot > span {
+    max-width: 67px;
+  }
+}
+.availability {
+  color: #ffdbac;
+  margin-bottom: 16px;
+  text-wrap: balance;
 }

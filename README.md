@@ -8,7 +8,7 @@
 [![React](https://img.shields.io/badge/React-19-149ECA?style=flat&logo=react&logoColor=white)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-38B2AC?style=flat&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
-[![GSAP](https://img.shields.io/badge/GSAP-3.15-88CE02?style=flat&logo=greensock&logoColor=black)](https://gsap.com/)
+[![Three.js](https://img.shields.io/badge/Three.js-WebGL2-82cbbb)](https://threejs.org/)
 [![Vercel](https://img.shields.io/badge/Deployment-Vercel-000000?style=flat&logo=vercel&logoColor=white)](https://vercel.com/)
 
 **[Open live project](https://jaydens-dev-portfolio.vercel.app/)**
@@ -48,7 +48,7 @@ Jayden Saha’s software engineering portfolio uses Next.js, React, TypeScript a
 - **Interactive studies** include an evidence check with synthetic text, paired coding-agent runs, exploratory replay results and a selectable hypergraph.
 - **Project archive** supports keyword search, domain filters and deep links to individual case studies.
 - **Automated SEO & Metadata**: Dynamic `src/app/icon.tsx`, `src/app/opengraph-image.tsx`, `src/app/sitemap.ts`, `src/app/robots.ts`, and escaped JSON-LD structured data.
-- **Security & Caching**: `Strict-Transport-Security`, `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, and `Permissions-Policy` configured in both `vercel.json` and `next.config.ts`, with `Cache-Control: public, max-age=0, must-revalidate` on PDF assets such as `/resume.pdf`.
+- **Security & Caching**: `Strict-Transport-Security`, `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, and `Permissions-Policy` configured in `next.config.ts`, with `Cache-Control: public, max-age=0, must-revalidate` on PDF assets such as `/resume.pdf`.
 
 ---
 
@@ -69,10 +69,10 @@ flowchart LR
 | :--- | :--- |
 | Framework | Next.js 16 (`App Router`, Server Components, `next/og`) |
 | UI & Styling | React 19, Tailwind CSS v4 (`@tailwindcss/postcss`), `lucide-react`, `simple-icons` |
-| Typography | Georgia, system sans, Manrope, Syne and JetBrains Mono |
-| Motion & Graphics | GSAP + ScrollTrigger, Lenis, WebGL Aurora Veil & Snow Canvas |
+| Typography | Newsreader, Manrope and JetBrains Mono |
+| Motion & Graphics | Three.js, WebGL2 shaders, SVG, CSS animations and Lenis |
 | Testing & Quality | Vitest, TypeScript 5 (`tsc --noEmit`), ESLint 9 (`eslint-config-next`) |
-| Deployment | Vercel (`vercel.json` + `next.config.ts` security headers) |
+| Deployment | Vercel (`vercel.json` asset caching and `next.config.ts` security headers) |
 
 ---
 
@@ -124,7 +124,7 @@ portfolio/
 │   │   ├── projects/          # Archive (/projects) and case studies (/projects/[slug])
 │   │   ├── globals.css        # Tailwind v4 tokens & component styles
 │   │   ├── icon.tsx           # Dynamic 64x64 PNG favicon
-│   │   ├── layout.tsx         # Root shell & Syne / Manrope / JetBrains Mono fonts
+│   │   ├── layout.tsx         # Root shell & Newsreader / Manrope / JetBrains Mono fonts
 │   │   ├── not-found.tsx      # 404 route
 │   │   ├── opengraph-image.tsx# Dynamic 1200x630 Open Graph card
 │   │   ├── page.tsx           # Portfolio homepage
@@ -134,8 +134,8 @@ portfolio/
 │   ├── content/               # Project metadata & case study entries (projects.ts)
 │   ├── data/                  # Profile, experience, skills & coursework data
 │   └── lib/                   # Site configuration and URL helpers
-├── next.config.ts             # Next.js config & mirrored security headers
-├── vercel.json                # Vercel deployment headers & cache rules
+├── next.config.ts             # Next.js config & security headers
+├── vercel.json                # Vercel asset cache rules
 └── vitest.config.mts          # Vitest configuration with @/* path alias
 ```
 
