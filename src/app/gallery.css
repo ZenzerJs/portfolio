@@ -537,6 +537,28 @@
 .journal footer .chapter {
   padding-bottom: 0;
 }
+.hidden-snowflake {
+  position: absolute;
+  inset: 26px var(--gutter) auto auto;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  color: #bce9ff;
+  filter: drop-shadow(0 0 7px #77ceffbb);
+}
+.hidden-snowflake:is(:hover, :focus-visible) {
+  color: #ffd39c;
+  filter: drop-shadow(0 0 8px #ffbd6c);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .winter-session[data-paused="false"] .hidden-snowflake {
+    transition: transform 480ms ease, color 300ms, filter 300ms;
+  }
+  .winter-session[data-paused="false"] .hidden-snowflake:is(:hover, :focus-visible) {
+    transform: rotate(60deg) scale(1.18);
+  }
+}
 
 .playground {
   display: grid;

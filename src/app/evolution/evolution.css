@@ -1,0 +1,633 @@
+.evolution {
+  --base: #061325;
+  --horizon: #76bed4;
+  --hill: #153f5a;
+  --glint: #b3edfc;
+  --gold: #ffd79f;
+  --mono: var(--font-jetbrains), monospace;
+  isolation: isolate;
+  position: relative;
+  overflow: clip;
+  min-height: 100svh;
+  padding: clamp(16px, 3vh, 42px) 0 18px;
+  display: flex;
+  flex-direction: column;
+  background: var(--base);
+}
+.evolution .winter-nav {
+  width: min(88%, 1440px);
+  margin: 0 auto;
+  position: relative;
+  inset: auto;
+}
+.evolution .project-sky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #030e22e0, #04122696 37%, transparent 78%),
+    linear-gradient(#020a1880, transparent 45%, #07203a77 65%, #061325 95%);
+}
+.evolution .valley {
+  height: clamp(255px, 24vw, 430px);
+}
+.evolution .valley::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent, #061325c7 52%, var(--base) 88%);
+}
+.time-trail {
+  margin: auto;
+  width: min(86%, 1330px);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  --light: #b1e7fc;
+}
+.time-trail[data-stop="2"] {
+  --light: #85f7d9;
+}
+.time-trail[data-stop="3"] {
+  --light: #d3bdff;
+}
+.time-trail[data-stop="4"] {
+  --light: var(--gold);
+}
+.time-trail[data-stop="5"] {
+  --light: #99ffe4;
+}
+.evolution:has([data-stop="2"]) .still-sky {
+  filter: hue-rotate(-24deg) saturate(1.2);
+}
+.evolution:has([data-stop="3"]) .still-sky {
+  filter: hue-rotate(48deg);
+}
+.evolution:has([data-stop="4"]) .still-sky {
+  filter: hue-rotate(-42deg);
+}
+.evolution:has([data-stop="5"]) .still-sky {
+  filter: saturate(1.5) brightness(1.1);
+}
+.time-stage {
+  display: grid;
+  grid-template-columns: 38% 58%;
+  align-items: center;
+  justify-content: space-between;
+  flex: 1;
+  padding-block: clamp(54px, 6vh, 120px) 36px;
+  touch-action: pan-y pinch-zoom;
+}
+.time-story h1,
+.time-details,
+.time-exit,
+.time-tools span {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font: 500 13px/1.4 var(--mono);
+}
+.time-story h1 {
+  letter-spacing: 0.095em;
+  text-transform: uppercase;
+  font-size: clamp(11px, 0.92vw, 14px);
+  color: var(--accent);
+}
+.time-story h1 span {
+  color: #c2daea;
+}
+.time-story h2 {
+  margin: 22px 0 15px -0.045em;
+  font:
+    400 clamp(56px, 6.3vw, 100px)/0.98 var(--font-newsreader),
+    Georgia,
+    serif;
+  letter-spacing: -0.055em;
+}
+.time-story i {
+  color: var(--light);
+}
+.time-copy p {
+  max-width: 38ch;
+  color: #deecf9;
+  font-size: clamp(16px, 1.26vw, 20px);
+  text-wrap: pretty;
+}
+.time-details {
+  margin-top: 20px;
+  color: #c2d7ed;
+  gap: 16px;
+}
+.time-details strong {
+  border: 1px solid #caecff55;
+  padding: 3px 9px;
+  border-radius: 7px;
+  color: var(--light);
+}
+.time-details a,
+.time-exit a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--accent);
+}
+.time-details a:hover,
+.time-exit a:hover {
+  color: var(--gold);
+}
+.time-gallery {
+  min-width: 0;
+}
+.time-pair {
+  position: relative;
+  aspect-ratio: 1.62;
+  isolation: isolate;
+}
+.time-trail button {
+  cursor: pointer;
+}
+.time-pair button {
+  position: absolute;
+  padding: clamp(3px, 0.48vw, 8px);
+  background: linear-gradient(
+    148deg,
+    #74859a,
+    #28364a 27%,
+    #101c30 66%,
+    #586c83
+  );
+  border: 1px solid #c3eaff77;
+  box-shadow:
+    inset 0 0 0 2px #07101f85,
+    0 18px 38px #010c1e88;
+  cursor: zoom-in;
+}
+.time-desktop {
+  top: 0;
+  left: 0;
+  width: 89%;
+  border-radius: 3% / 5%;
+}
+.time-phone {
+  bottom: 0;
+  right: 0;
+  width: 21.5%;
+  border-radius: 15% / 7.5%;
+}
+.time-pair img {
+  width: 100%;
+  height: auto;
+  border-radius: inherit;
+}
+.time-pair svg {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  padding: 6px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #091426de;
+  color: white;
+  opacity: 0;
+}
+.time-desktop svg {
+  left: 12px;
+}
+.time-pair button:is(:hover, :focus-visible) svg {
+  opacity: 1;
+}
+.time-pair button:is(:hover, :focus-visible) {
+  border-color: var(--accent);
+}
+.time-tabs {
+  display: flex;
+  justify-content: center;
+  width: fit-content;
+  margin: 10px auto 0;
+  border: 1px solid #aeecff45;
+  border-radius: 32px;
+  background: #06162fe6;
+  box-shadow: 0 5px 15px #0713212e;
+  color: #d9ecff;
+}
+.time-tabs button {
+  font-size: 14px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 28px;
+}
+.time-tabs button[aria-pressed="true"] {
+  background: #c6edff21;
+  box-shadow: inset 0 0 0 1px #c6edff52;
+  color: var(--light);
+  font-weight: 700;
+}
+.time-tabs button:hover {
+  color: white;
+}
+
+/* The star centers sit on the plotted trail at the five dates. */
+.snow-route,
+.time-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.snow-route {
+  margin-top: 20px;
+}
+.snow-path {
+  flex: 1;
+  margin-inline: 8%;
+  position: relative;
+  height: 119px;
+  color: #deebff;
+}
+.route-line {
+  position: absolute;
+  width: 100%;
+  height: 64px;
+  overflow: visible;
+  fill: none;
+  stroke: #d1edffab;
+  stroke-dasharray: 2 6;
+  stroke-linecap: round;
+}
+.route-line path {
+  vector-effect: non-scaling-stroke;
+}
+.route-line path:last-child {
+  stroke: var(--gold);
+  stroke-dasharray: none;
+  stroke-width: 1.4;
+}
+.snow-path button {
+  position: absolute;
+  transform: translate(-50%, -24px);
+  min-width: 56px;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font: 500 13px/1.5 var(--mono);
+  text-transform: uppercase;
+  white-space: nowrap;
+  letter-spacing: 0.05em;
+  text-shadow: 0 1px 4px #061325;
+}
+.snow-path button span {
+  height: 48px;
+  width: 48px;
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+.snow-path button span::before {
+  content: "";
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #102039;
+  border: 1px solid #9dbdda9c;
+}
+.snow-path button span svg {
+  width: 16px;
+  filter: drop-shadow(0 0 5px currentColor);
+}
+.snow-path button:is(:hover, [aria-current]) {
+  color: var(--gold);
+}
+.snow-path button[aria-current] span::before {
+  border-color: currentColor;
+  width: 42px;
+  height: 42px;
+  background: radial-gradient(#9a6147, #3c3041 69%);
+  box-shadow:
+    0 0 25px #ffad5377,
+    0 0 0 5px #ffcc7521;
+}
+.snow-path button[aria-current] span svg {
+  width: 26px;
+}
+.trail-cabin {
+  position: absolute;
+  width: 84px;
+  max-width: none;
+  bottom: 100%;
+  pointer-events: none;
+}
+.snow-path button:last-child::before {
+  content: "";
+  position: absolute;
+  inset: -40px 0 100%;
+}
+.trail-fire {
+  filter: drop-shadow(0 0 4px #ffaf40);
+}
+.snow-path [aria-current] .trail-fire {
+  fill: #fff4bc;
+  filter: drop-shadow(0 0 7px #ff9215) drop-shadow(0 0 4px #ff9518);
+}
+.snow-arrow,
+.time-tools button {
+  display: grid;
+  place-items: center;
+  height: 48px;
+  width: 48px;
+  border-radius: 50%;
+  border: 1px solid #b8d6ff59;
+  background: #0b1a2dbd;
+  color: white;
+}
+.snow-arrow {
+  margin-top: -50px;
+}
+.snow-arrow:hover,
+.time-tools button:is(:hover, [aria-pressed="true"]) {
+  color: #08192b;
+  background: #d2fff1;
+}
+.time-exit {
+  justify-content: space-between;
+  color: #c2d7ed;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.time-exit a {
+  font:
+    500 14px var(--font-manrope),
+    sans-serif;
+  color: #d5e5f5;
+}
+
+.time-viewer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  background: #041023f7;
+  color: white;
+  padding: max(8px, env(safe-area-inset-top)) 2vw
+    max(10px, env(safe-area-inset-bottom));
+}
+.time-viewer[open] {
+  display: flex;
+  flex-direction: column;
+}
+.time-viewer::backdrop {
+  background: #061327cc;
+}
+.time-tools {
+  gap: 8px;
+  margin: 0 auto 8px;
+  width: min(100%, 1440px);
+}
+.time-tools span {
+  margin-right: auto;
+}
+.time-tools button {
+  width: 44px;
+  height: 44px;
+}
+.time-tools svg {
+  width: 19px;
+}
+.time-zoom {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.time-zoom img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  margin: auto;
+  flex: none;
+  object-fit: contain;
+}
+.time-zoom[data-zoom="true"] img {
+  max-width: none;
+  max-height: none;
+  width: max(150%, 960px);
+}
+.time-zoom[data-zoom="true"][data-device="phone"] img {
+  width: clamp(600px, 140%, 820px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .winter-session[data-paused="false"] .time-pair img,
+  .winter-session[data-paused="false"] .time-copy {
+    animation: snow-arrive 0.42s ease-out both;
+  }
+  .winter-session[data-paused="false"] .snow-path button span::before,
+  .winter-session[data-paused="false"] .snow-path button span svg {
+    transition:
+      width 0.25s,
+      height 0.25s,
+      box-shadow 0.3s;
+  }
+  .winter-session[data-paused="false"] .route-line path:last-child {
+    transition: clip-path 0.52s var(--ease-out);
+  }
+  .winter-session[data-paused="false"] .evolution .still-sky {
+    transition: filter 0.8s;
+  }
+  .winter-session[data-paused="false"] .time-pair button {
+    transition:
+      transform 0.35s var(--ease-out),
+      border-color 0.2s;
+  }
+  @media (hover: hover) {
+    .winter-session[data-paused="false"] .time-pair button:hover {
+      transform: translateY(-5px);
+    }
+  }
+}
+@keyframes snow-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (min-width: 901px) {
+  .time-story h2 i {
+    display: block;
+  }
+  .time-copy p {
+    min-height: 6.6em;
+  }
+}
+@media (max-width: 900px) {
+  .evolution .project-sky::after {
+    background: linear-gradient(#041025c9 15%, #06183270 52%, #061325 97%);
+  }
+  .time-trail {
+    width: min(89%, 620px);
+  }
+  .time-stage {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding-block: 32px 0;
+    align-content: center;
+  }
+  .time-story h2 {
+    font-size: clamp(40px, 10vw, 65px);
+    margin: 14px 0 8px -0.035em;
+  }
+  .time-copy p {
+    font-size: 15px;
+    max-width: none;
+    min-height: 4.95em;
+    line-height: 1.55;
+  }
+  .time-details {
+    margin-top: 2px;
+    font-size: 12px;
+  }
+  .time-tabs {
+    margin-top: 12px;
+  }
+  .time-gallery {
+    width: min(100%, 520px);
+    margin: auto;
+  }
+  .time-pair svg {
+    opacity: 1;
+    width: 24px;
+    height: 24px;
+    padding: 5px;
+  }
+  .snow-route {
+    margin-top: 36px;
+  }
+  .snow-path {
+    margin-inline: 44px;
+    height: 105px;
+  }
+  .evolution .valley {
+    width: 180%;
+    left: -40%;
+    height: 212px;
+  }
+}
+@media (max-width: 540px) {
+  .evolution {
+    padding: 12px 0 8px;
+  }
+  .trail-cabin {
+    width: 61px;
+  }
+  .time-stage {
+    padding-top: 21px;
+    gap: 6px;
+  }
+  .time-trail {
+    width: 90%;
+  }
+  .time-story h1 {
+    gap: 8px;
+    font-size: 10px;
+  }
+  .time-copy p {
+    min-height: 6.2em;
+  }
+  .snow-arrow {
+    width: 44px;
+    height: 44px;
+  }
+  .snow-arrow svg {
+    width: 19px;
+  }
+  .snow-path {
+    margin-inline: 26px;
+  }
+  .snow-path button {
+    font-size: clamp(10px, 2.8vw, 12px);
+    min-width: 44px;
+    letter-spacing: 0;
+    gap: 1px;
+  }
+  .snow-path button span {
+    width: 44px;
+  }
+  .snow-path button[aria-current] span::before {
+    width: 36px;
+    height: 36px;
+  }
+  .snow-path button[aria-current] span svg {
+    width: 21px;
+  }
+  .time-tools {
+    gap: 4px;
+  }
+  .time-tools span {
+    font-size: 12px;
+  }
+  .time-gallery {
+    width: 98%;
+  }
+}
+@media (max-width: 370px) {
+  .evolution .winter-nav {
+    width: 92%;
+    font-size: 13px;
+  }
+  .evolution .winter-nav .winter-mark svg {
+    width: 30px;
+  }
+  .time-story h2 {
+    font-size: 36px;
+  }
+  .time-copy p {
+    font-size: 14px;
+  }
+  .snow-route {
+    margin-inline: -12px;
+  }
+  .snow-path {
+    margin-inline: 24px;
+  }
+  .time-tabs button {
+    padding-inline: 12px;
+  }
+}
+@media (min-width: 600px) and (max-width: 900px) and (max-height: 500px) {
+  .evolution {
+    padding-block: 5px;
+  }
+  .time-trail {
+    width: 94%;
+  }
+  .time-stage {
+    grid-template-columns: 45% 52%;
+    padding-top: 10px;
+  }
+  .time-story h2 {
+    font-size: 37px;
+  }
+  .time-copy p {
+    font-size: 14px;
+    min-height: 6.2em;
+  }
+  .time-details {
+    font-size: 11px;
+    gap: 10px;
+  }
+  .time-tabs {
+    margin-top: 4px;
+  }
+  .time-tabs button {
+    padding-inline: 12px;
+  }
+  .snow-route {
+    margin-top: 22px;
+  }
+  .trail-cabin {
+    width: 58px;
+  }
+}

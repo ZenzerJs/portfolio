@@ -1,6 +1,12 @@
 import { ViewTransition } from "react";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, ArrowUp, GitMerge } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  ArrowUp,
+  GitMerge,
+  Snowflake,
+} from "lucide-react";
 import { Hero } from "@/components/hero/Hero";
 import { Experiment } from "@/components/winter/Experiments";
 import { CopyEmailButton } from "@/components/layout/CopyEmailButton";
@@ -201,6 +207,15 @@ export default function HomePage() {
           </div>
         </section>
         <footer id="contact" tabIndex={-1}>
+          <Link
+            className="hidden-snowflake"
+            href="/evolution"
+            prefetch={false}
+            aria-label="Discover the portfolio’s evolution"
+            title="Follow the snowflake"
+          >
+            <Snowflake size={21} aria-hidden="true" />
+          </Link>
           <div className="eyebrow">Contact</div>
           <h2>
             Get in <i>touch</i>

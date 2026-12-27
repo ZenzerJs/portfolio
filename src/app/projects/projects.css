@@ -33,31 +33,6 @@
   isolation: isolate;
   overflow: clip;
 }
-.project-sky {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  isolation: isolate;
-  z-index: -2;
-  pointer-events: none;
-}
-.project-sky .still-snow {
-  z-index: 0;
-}
-.project-sky .still-land[data-stoked="true"] {
-  filter: brightness(1.16) saturate(1.3);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .project-sky[data-paused="false"] .still-snow:before {
-    animation: near-flurry 6s linear infinite;
-  }
-  .project-sky[data-paused="false"] .still-snow:after {
-    animation: flurry 9s linear infinite;
-  }
-  .project-sky[data-paused="false"] .still-sky {
-    animation: drift 12s ease-in-out infinite alternate;
-  }
-}
 .project-label,
 .archive-mobile > span {
   display: flex;
