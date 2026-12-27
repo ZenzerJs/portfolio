@@ -31,12 +31,12 @@ const stories = {
   resumeforge: [
     "Local-first editor",
     "Can a résumé editor defend its edits?",
-    "ResumeForge checks résumé edits against the original notes. I wrote 524 unit and integration tests. See what happens when you add an unsupported claim.",
+    "ResumeForge checks résumé edits against the original notes. Main CI passes 1,374 unit, 18 PostgreSQL integration, and 10 browser tests. See what happens when you add an unsupported claim.",
   ],
   "ai-lab": [
     "Agent evaluation",
     "When is a plan worth the extra tokens?",
-    "I ran each coding task with and without a structured workflow. Both approaches passed, but the cheaper one varied by task. The evaluation pipeline has 126 automated tests.",
+    "I ran each coding task with and without a structured workflow across 1,008 recorded runs, 41 tasks, and 9 models. Both approaches passed here, but the cheaper one varied by task.",
   ],
   ripple: [
     "Financial ML",

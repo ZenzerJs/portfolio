@@ -42,7 +42,7 @@ export const metadata: Metadata = {
 export default function ProjectsPage() {
   const summaries = projects.map(toProjectCardSummary).sort(archiveOrder);
 
-  const filterItems: ProjectFilterItem[] = summaries.map((summary) => {
+  const filterItems: ProjectFilterItem[] = summaries.map((summary, index) => {
     const demo = demos.find((d) => d.slug === summary.slug);
     const hasVisual = Boolean(demo || summary.image || summary.diagram);
 
@@ -61,7 +61,9 @@ export default function ProjectsPage() {
           project={summary}
           headingAs="h2"
           visual={
-            renderProjectVisualSlot(summary) ?? <DemoArt slug={summary.slug} />
+            renderProjectVisualSlot(summary, { priority: index < 2 }) ?? (
+              <DemoArt slug={summary.slug} />
+            )
           }
           demoAction={demo?.action}
           techTags={renderProjectTechTags(summary.tags, 3)}

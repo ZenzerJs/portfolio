@@ -497,16 +497,12 @@
     padding-inline: 14px;
   }
   .archive-mobile select {
-    appearance: none;
-    -webkit-appearance:none;
-    padding-right:18px;
+    padding-right: 4px;
     font-size: 16px;
     color-scheme: dark;
     min-height: 44px;
     background: transparent;
   }
-  .archive-mobile label {position:relative}
-  .archive-mobile label:after {content:"";position:absolute;right:15px;pointer-events:none; width:7px;height:7px;transform:translateY(-2px) rotate(45deg);border: solid currentColor; border-width:0 1.5px 1.5px 0}
   .archive-mobile option {
     background: #0c1b2b;
   }
