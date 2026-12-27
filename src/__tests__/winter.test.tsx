@@ -1,13 +1,15 @@
 // @vitest-environment happy-dom
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import { describe, it, expect, afterEach, beforeEach } from "vitest";
+import { describe, it, expect, afterEach, beforeEach, vi } from "vitest";
 import { Experiment } from "@/components/winter/Experiments";
 import { getHomepageProjects } from "@/content/projects";
+import { stackIntegrity } from "@/components/winter/Stack";
 import { Playground } from "@/components/winter/Playground";
 import { BorealAtmosphereProvider } from "@/components/boreal/BorealAtmosphereContext";
 import upstream from "@/content/upstream.json";
-import { statSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { readFileSync, statSync } from "node:fs";
 
 describe("Winter portfolio", () => {
   const container = document.createElement("div");
@@ -16,7 +18,10 @@ describe("Winter portfolio", () => {
     Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
     root = createRoot(container);
   });
-  afterEach(() => act(() => root.unmount()));
+  afterEach(() => {
+    act(() => root.unmount());
+    vi.unstubAllGlobals();
+  });
   function show(slug: string) {
     act(() => root.render(<Experiment slug={slug} title={slug} />));
   }
@@ -51,13 +56,31 @@ describe("Winter portfolio", () => {
     expect(container.textContent).toContain("Calculate the dot product");
     expect(container.textContent).toContain("Reveal answer");
   });
-  it("switches between technology sets", () => {
+  it("loads the reviewed Stacktris output with its two-stage finale", () => {
+    const fetchBoard = vi.fn(() => new Promise<Response>(() => {}));
+    vi.stubGlobal("fetch", fetchBoard);
     openGallery();
     click("Stacktris");
-    click("Backend");
-    click("Replay");
-    expect(container.textContent).toContain("FastAPI");
-    expect(container.textContent).not.toContain("React");
+    expect(fetchBoard).toHaveBeenCalledWith(
+      "/winter/stack.svg",
+      expect.objectContaining({ integrity: stackIntegrity }),
+    );
+    const board = readFileSync("public/winter/stack.svg");
+    const hash = createHash("sha256").update(board).digest("base64");
+    expect(stackIntegrity).toBe("sha256-" + hash);
+    expect(board.toString()).toContain("lc-flash-s1");
+    expect(container.textContent).toContain("Finale");
+    expect(container.querySelector(".stack-board")).toBeTruthy();
+  });
+  it("leaves the original available if the inline board fails to load", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Unavailable")));
+    openGallery();
+    await act(async () => click("Stacktris"));
+    expect(
+      container.querySelector(".stack-original")?.getAttribute("href"),
+    ).toBe("/winter/stack.svg");
+    expect(container.textContent).toContain("View the board on GitHub");
+    expect(container.querySelector(".builder button")).toBeNull();
   });
   it("reverses the selected cities without changing their distance", () => {
     openGallery();

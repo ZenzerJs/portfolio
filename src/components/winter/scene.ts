@@ -205,7 +205,10 @@ export async function createWinterScene(
     const w = canvas.clientWidth,
       h = canvas.clientHeight;
     if (!w || !h) return;
-    const phone = w / h <= 1.1 || w <= 740;
+    const landscape = window.matchMedia(
+      "(min-width: 540px) and (max-height: 500px) and (min-aspect-ratio: 3/2)",
+    ).matches;
+    const phone = !landscape && (w / h <= 1.1 || w <= 740);
     const scale = phone
       ? Math.min(w / 565, h / 590)
       : Math.max(w / 1960, Math.min(w / 1370, h / 765));
@@ -222,11 +225,10 @@ export async function createWinterScene(
     u.ratio.value =
       Math.min(
         window.devicePixelRatio,
-        phone ? 1.65 : 1.35,
+        phone ? 1.5 : 1.35,
         Math.sqrt(2560000 / (w * h)),
       ) * quality;
-    renderer.setPixelRatio(u.ratio.value);
-    renderer.setSize(w, h, false);
+    renderer.setDrawingBufferSize(w, h, u.ratio.value);
     Object.assign(camera, {
       left: -w / 2,
       right: w / 2,
@@ -242,10 +244,10 @@ export async function createWinterScene(
         Math.min(240, Math.ceil((w * h * quality) / [4700, 8100, 22000][i])),
       ),
     );
-    onScroll();
     refresh();
   }
   function onScroll() {
+    if (!active || state.motionPausedRef.current) return;
     scroll = Math.min(
       1,
       Math.max(0, -target.getBoundingClientRect().top / target.clientHeight),
@@ -277,10 +279,14 @@ export async function createWinterScene(
   }
   function tick(now: number) {
     const elapsed = now - prev;
-    if (elapsed >= (quality < 1 || u.portrait.value ? 32 : 16)) {
-      if (elapsed > 42 && elapsed < 250 && quality === 1) slow++;
+    const interval =
+      quality < 1 || u.portrait.value || compact ? 1000 / 30 : 1000 / 60;
+    if (elapsed >= interval - 1.5) {
+      // Allow occasional missed frames, but adapt to sustained GPU pressure.
+      if (elapsed > interval * 1.22 && elapsed < 250 && quality === 1)
+        slow += 2;
       else slow = Math.max(0, slow - 1);
-      if (slow > 20) {
+      if (slow > 24) {
         quality = 0.72;
         resize();
         return;
@@ -294,6 +300,7 @@ export async function createWinterScene(
     cancelAnimationFrame(frame);
     if (!active || document.hidden || renderer.getContext().isContextLost())
       return;
+    onScroll();
     draw(0);
     if (!state.motionPausedRef.current) {
       prev = performance.now();

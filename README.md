@@ -33,12 +33,13 @@
 
 ## Overview
 
-Jayden Saha’s software engineering portfolio uses Next.js, React, TypeScript and Three.js. The homepage pairs a winter landscape with four interactive studies and four smaller demos. The side projects include a touch-based spellcaster, sample flashcards, animated stack tiles and a city distance map.
+Jayden Saha’s software engineering portfolio uses Next.js, React, TypeScript and Three.js. The homepage pairs a winter landscape with four interactive studies and four smaller demos. The side projects include a touch-based spellcaster, sample flashcards, the generated Stacktris board and a city distance map.
 
 ## Winter scene and project data
 
 - Run `npm run generate:winter` to rebuild the SVG-derived textures, still skies and social artwork from `scripts/winter.mjs`. Commit the output in `public/winter/`. The CSS fallback and Three.js renderer share framing and texture assets.
 - Use the search button or Ctrl/⌘ K for the project palette, snowfall, aurora strength and hearth. System reduced motion uses the still illustration.
+- `public/winter/stack.svg` is the [generated Stacktris board](https://github.com/ZenzerJs/Stacktris/blob/490ec98c59983776bdf9860ab0f2a43e270508d9/output/stack.svg). When updating it, review the SVG, update the integrity hash in `Stack.tsx` and verify the finale timing.
 - Edit `src/content/projects.ts` and keep the five search fields in `src/content/projectSearchIndex.ts` synchronized. The test suite verifies these entries. Study examples live in `src/components/winter/Experiments.tsx` and `Playground.tsx`. `src/content/ripple-equity.json` contains 390 aligned session dates with equal weight, EWMA and random forest equity values from the [published run](https://github.com/ZenzerJs/Ripple/blob/ac5b51bf3a52c7d0db4df6117501c0448c539550/frontend/public/runs/ripple-phase4b-to-6-lab.json).
 - Run `node scripts/review-github.mjs` for candidate public projects and upstream contributions. The weekly workflow writes a review summary. Update `src/content/upstream.json` after reviewing new merges. No live GitHub requests are needed to load the website.
 

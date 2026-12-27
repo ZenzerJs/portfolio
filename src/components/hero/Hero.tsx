@@ -20,6 +20,7 @@ export function Hero() {
       !canvas ||
       !window.WebGL2RenderingContext ||
       osReducedMotion ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
       (navigator as Navigator & { connection?: { saveData?: boolean } })
         .connection?.saveData
     )

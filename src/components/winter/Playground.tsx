@@ -5,13 +5,13 @@ import {
   ArrowRight,
   ArrowUpRight,
   ArrowLeftRight,
-  RotateCcw,
   WandSparkles,
   Plane,
   NotebookPen,
   Blocks,
 } from "lucide-react";
-import { TechIcon } from "@/components/ui/TechIcon";
+import { Stack } from "./Stack";
+import { useDemoVisibility } from "./useDemoVisibility";
 import { useBorealAtmosphereState } from "@/components/boreal/BorealAtmosphereContext";
 
 const spells = [
@@ -67,12 +67,12 @@ function Arcane() {
           style={{ left: pulse.x + "%", top: pulse.y + "%" }}
           aria-hidden="true"
         >
-          {Array.from({ length: 30 }, (_, i) => (
+          {Array.from({ length: pulse.count ? 24 : 0 }, (_, i) => (
             <i
               key={i}
               style={
                 {
-                  "--angle": i * 12 + "deg",
+                  "--angle": i * 15 + "deg",
                   "--distance": 60 + ((i * 47) % 120) + "px",
                 } as CSSProperties
               }
@@ -81,7 +81,10 @@ function Arcane() {
         </span>
         <span className="cast-count" aria-live="polite">
           {pulse.count
-            ? spells[type][0] + " · " + pulse.count + " cast"
+            ? spells[type][0] +
+              " · " +
+              pulse.count +
+              (pulse.count === 1 ? " cast" : " casts")
             : "Tap anywhere to cast"}
         </span>
       </button>
@@ -149,55 +152,6 @@ function Notes() {
           }}
         >
           Next card →
-        </button>
-      </div>
-    </div>
-  );
-}
-const kits = [
-  [
-    "React",
-    "TypeScript",
-    "Next.js",
-    "Git",
-    "Vercel",
-    "JavaScript",
-    "HTML",
-    "CSS",
-  ],
-  [
-    "Python",
-    "FastAPI",
-    "Pytest",
-    "Docker",
-    "Linux",
-    "PostgreSQL",
-    "Ollama",
-    "PyTorch",
-  ],
-];
-function Stack() {
-  const [kit, choose] = useState(0),
-    [run, set] = useState(0);
-  return (
-    <div className="builder">
-      <div className="tile-grid" key={kit + "-" + run}>
-        {kits[kit].map((name, i) => (
-          <span key={name} style={{ animationDelay: (7 - i) * 85 + "ms" }}>
-            <TechIcon name={name} size={25} />
-            {name}
-          </span>
-        ))}
-      </div>
-      <div className="switcher">
-        {["Web", "Backend"].map((name, i) => (
-          <button key={name} aria-pressed={kit === i} onClick={() => choose(i)}>
-            {name}
-          </button>
-        ))}
-        <button onClick={() => set(run + 1)}>
-          <RotateCcw size={14} />
-          Replay
         </button>
       </div>
     </div>
@@ -340,7 +294,7 @@ const projects = [
     slug: "stacktris",
     title: "Stacktris",
     icon: Blocks,
-    copy: "A Python tool for animated GitHub READMEs. Pick a stack to replay the tile animation.",
+    copy: "I built a Python tool that turns a tech stack into an animated SVG. Watch 24 skills fall into place, or skip to the line clears.",
     Demo: Stack,
   },
   {
@@ -358,6 +312,7 @@ export function Playground({
   only?: string;
   links?: Record<string, string>;
 }) {
+  const stage = useDemoVisibility();
   const [selected, select] = useState(0);
   const { motionPaused } = useBorealAtmosphereState();
   const project = only
@@ -385,7 +340,7 @@ export function Playground({
           ))}
         </div>
       )}
-      <div className="side-show">
+      <div className="side-show" ref={stage}>
         <div key={slug} className={"side-scene " + slug}>
           <Demo />
         </div>

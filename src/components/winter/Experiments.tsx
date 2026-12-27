@@ -11,6 +11,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import Image from "next/image";
+import { useDemoVisibility } from "./useDemoVisibility";
 import equity from "@/content/ripple-equity.json";
 
 function Switch({
@@ -476,10 +477,11 @@ export function Experiment({
   image?: string;
   title: string;
 }) {
+  const stage = useDemoVisibility();
   const [preview, set] = useState(0);
   return (
     <div className={"experiment " + slug}>
-      <div className="workbench" hidden={!!preview}>
+      <div className="workbench" ref={stage} hidden={!!preview}>
         {slug === "resumeforge" ? (
           <Forge />
         ) : slug === "ai-lab" ? (

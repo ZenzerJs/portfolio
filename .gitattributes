@@ -12,3 +12,4 @@
 *.woff2 binary
 *.webp binary
 public/boreal/*.svg text eol=lf
+public/winter/stack.svg binary
