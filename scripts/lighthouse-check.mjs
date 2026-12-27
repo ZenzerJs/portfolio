@@ -10,7 +10,10 @@ const getArg = (prefix, fallback) => {
 
 const baseUrlArg = getArg("--base-url", "").replace(/\/+$/, "");
 const outDir = path.resolve(process.cwd(), getArg("--out-dir", ".lighthouse"));
-const homeMobileRuns = Math.max(1, Number(getArg("--runs", "3")) || 3);
+const mobileRuns = Number(getArg("--runs", "3"));
+if (!Number.isSafeInteger(mobileRuns) || mobileRuns < 1) {
+  throw new Error("--runs must be a positive integer");
+}
 const port = Number(getArg("--port", "3099")) || 3099;
 
 const CHECKS = [
@@ -18,7 +21,7 @@ const CHECKS = [
     name: "Homepage (mobile)",
     route: "/",
     preset: "mobile",
-    runs: homeMobileRuns,
+    runs: mobileRuns,
     budget: {
       performance: 90,
       accessibility: 100,
@@ -48,7 +51,7 @@ const CHECKS = [
     name: "Project archive (mobile)",
     route: "/projects",
     preset: "mobile",
-    runs: 1,
+    runs: mobileRuns,
     budget: {
       performance: 95,
       accessibility: 100,
@@ -63,7 +66,7 @@ const CHECKS = [
     name: "Ripple case study (mobile)",
     route: "/projects/ripple",
     preset: "mobile",
-    runs: 1,
+    runs: mobileRuns,
     budget: {
       performance: 95,
       accessibility: 100,
@@ -229,9 +232,9 @@ async function main() {
         name: check.name,
         runs: check.runs,
         performance: Math.round(median(samples.map((s) => s.performance))),
-        accessibility: Math.round(median(samples.map((s) => s.accessibility))),
-        bestPractices: Math.round(median(samples.map((s) => s.bestPractices))),
-        seo: Math.round(median(samples.map((s) => s.seo))),
+        accessibility: Math.min(...samples.map((s) => s.accessibility)),
+        bestPractices: Math.min(...samples.map((s) => s.bestPractices)),
+        seo: Math.min(...samples.map((s) => s.seo)),
         lcpMs: Math.round(median(samples.map((s) => s.lcpMs))),
         tbtMs: Math.round(median(samples.map((s) => s.tbtMs))),
         cls: Number(median(samples.map((s) => s.cls)).toFixed(4)),

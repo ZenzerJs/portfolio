@@ -109,7 +109,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 | `npm run typecheck` | Run TypeScript type checking (`tsc --noEmit`) |
 | `npm run lint` | Run ESLint across the repository |
 | `npm test` | Run the Vitest test suite (`vitest run`) |
-| `npm run perf:lighthouse` | After building, check the homepage, archive and Ripple against the Lighthouse budgets. Requires Chrome. |
+| `npm run perf:lighthouse` | After building, check the homepage, archive and Ripple in Chrome. Mobile performance uses the median of three runs per page. Accessibility, best practices and SEO must pass every run. |
 | `npm run perf:lighthouse -- --base-url=https://jaydens-dev-portfolio.vercel.app` | Run the same checks against the live site. Reports are saved in `.lighthouse/`. |
 
 ---

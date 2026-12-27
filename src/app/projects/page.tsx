@@ -89,6 +89,13 @@ export default function ProjectsPage() {
 
   return (
     <div className="site-page winter-pages archive">
+      <link
+        rel="preload"
+        as="image"
+        href="/winter/portrait.webp"
+        media="(max-aspect-ratio: 11/10)"
+        fetchPriority="high"
+      />
       <Navigation />
 
       <div className="site-shell">
