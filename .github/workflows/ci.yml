@@ -43,7 +43,7 @@ jobs:
         run: npm run lint
 
       - name: Run tests
-        run: npm test
+        run: npm test -- --reporter=default --reporter=json --outputFile.json="$RUNNER_TEMP/profile-vitest.json"
 
       - name: Cache Next.js build
         uses: actions/cache@v5
@@ -56,3 +56,24 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      # A successful public Actions step exposes this verified count without artifacts.
+      - name: Count passed vitest cases
+        id: profile_count
+        run: |
+          python3 - <<'PYCOUNT'
+          import json, os
+          from pathlib import Path
+          data = json.loads((Path(os.environ["RUNNER_TEMP"]) / "profile-vitest.json").read_text())
+          cases = [case["status"] for result in data["testResults"] for case in result["assertionResults"]]
+          passed = sum(status == "passed" for status in cases)
+          if (data["success"] is not True or passed <= 0 or passed != data["numPassedTests"]
+                  or len(cases) != data["numTotalTests"] or data["numFailedTests"] != 0
+                  or any(status not in {"passed", "skipped", "pending", "todo", "disabled"} for status in cases)):
+              raise SystemExit("Incomplete or inconsistent Vitest report; not reporting a count.")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              print(f"passed={passed}", file=output)
+          PYCOUNT
+
+      - name: profile-tests/v1 vitest ${{ steps.profile_count.outputs.passed }}
+        run: ":"
